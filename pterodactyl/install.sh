@@ -133,7 +133,7 @@ if os.path.exists(admin_tpl):
     if "admin.comet" not in ah and "layouts.comet-admin-nav" not in ah:
         if "@include('layouts.comet-admin-nav')" not in ah:
             ah = re.sub(r"(<ul class=\"sidebar-menu\"[^>]*>)", r"\1\n                @include('layouts.comet-admin-nav')", ah, count=1)
-    if "comet:favicon_url" not in ah:
+    if "__cometFav" not in ah:
         fav_snippet = """@php $__cometFav = app(\\Pterodactyl\\Http\\Controllers\\Admin\\CometThemeController::class)->getConfigArray()['favicon_url'] ?? ''; @endphp
         @if(!empty($__cometFav))
             <link rel="icon" type="image/png" href="{{ $__cometFav }}" />
@@ -168,7 +168,9 @@ chown -R "${WEB_USER}:${WEB_USER}" \
 chmod -R 775 "${PTERO_DIR}/public/themes/comet/uploads" || true
 
 echo "==> Clearing Laravel caches ..."
+rm -f "${PTERO_DIR}/storage/framework/views/"*.php || true
 (cd "${PTERO_DIR}" && php artisan view:clear && php artisan route:clear && php artisan config:clear && php artisan cache:clear)
+chown -R "${WEB_USER}:${WEB_USER}" "${PTERO_DIR}/storage/framework" "${PTERO_DIR}/storage/logs" || true
 
 echo ""
 echo "[DONE] Comet Nodes Theme installed successfully!"
