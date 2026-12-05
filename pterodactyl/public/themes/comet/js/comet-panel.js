@@ -326,25 +326,32 @@
         if (modalBackdrop) modalBackdrop.classList.remove('open');
     }
 
-    // 5. Static White Outline Icons
+    // 5. Redesigned Precision 1.65px Stroke Icons (Clean Carbon Aesthetic)
     var ICONS = {
-        console: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><polyline points="7.5 9.5 11 12.2 7.5 15"/><line x1="12.5" y1="15" x2="16.5" y2="15"/></svg>',
-        files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.2L11 7.5H19C20.1 7.5 21 8.4 21 9.5V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"/></svg>',
-        databases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5V18.5C4.5 20 7.9 21.2 12 21.2C16.1 21.2 19.5 20 19.5 18.5V5.5"/><path d="M4.5 12C4.5 13.5 7.9 14.7 12 14.7C16.1 14.7 19.5 13.5 19.5 12"/></svg>',
-        schedules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15.2 13.8"/></svg>',
-        users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="3.5"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a3.5 3.5 0 0 1 0 6.75"/></svg>',
-        backups: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
-        players: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-        worlds: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18z"/></svg>',
-        plugins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19.4 13.5H20a1.5 1.5 0 0 0 0-3h-.6a1 1 0 0 1-1-1V7a2 2 0 0 0-2-2h-2.5a1 1 0 0 1-1-1v-.6a1.5 1.5 0 0 0-3 0V4a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v2.5a1 1 0 0 1-1 1h-.6a1.5 1.5 0 0 0 0 3H3a1 1 0 0 1 1 1V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5a1 1 0 0 1 1-1z"/></svg>',
-        network: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M10.7 7.1 6.3 16.9M13.3 7.1l4.4 9.8M7.5 19h9"/></svg>',
-        startup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
-        settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-        activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
-        servers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><circle cx="7" cy="17.5" r="1" fill="currentColor"/></svg>',
-        cpu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="1" y1="9" x2="4" y2="9"/></svg>',
-        ram: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v2m5-2v2m5-2v2"/></svg>',
-        disk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7" cy="17" r="1" fill="currentColor"/></svg>'
+        overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="9" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg>',
+        console: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><polyline points="7.5 9.5 11 12.2 7.5 15"/><line x1="12.5" y1="15" x2="16.5" y2="15"/></svg>',
+        files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+        sftp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4"/><path d="M10.85 12.15 20 3"/><path d="M16 7l3 3"/><path d="M18.5 4.5 21 7"/></svg>',
+        properties: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>',
+        databases: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.6"/><path d="M4.5 5.5v13c0 1.4 3.4 2.6 7.5 2.6s7.5-1.2 7.5-2.6v-13"/><path d="M4.5 12c0 1.4 3.4 2.6 7.5 2.6s7.5-1.2 7.5-2.6"/></svg>',
+        schedules: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><polyline points="12 7.5 12 12 15.2 13.8"/></svg>',
+        users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9.5 12.2 11.3 14l3.5-3.8"/></svg>',
+        backups: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="4.5" rx="1.2"/><path d="M5 8.5v10a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18.5v-10"/><line x1="10" y1="12.5" x2="14" y2="12.5"/></svg>',
+        players: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M17 20v-2a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 5 18v2"/><circle cx="11" cy="7.5" r="3.2"/><path d="M21 20v-1.8a3.2 3.2 0 0 0-2.5-3.1"/><path d="M16.2 4.6a3.2 3.2 0 0 1 0 5.8"/></svg>',
+        versions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5 12 12l8-4.5L12 3z"/><path d="M4 12.5 12 17l8-4.5"/><path d="M4 17 12 21.5 20 17"/></svg>',
+        plugins: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 13h1a1.5 1.5 0 0 0 0-3h-1a1 1 0 0 1-1-1V7a1.5 1.5 0 0 0-1.5-1.5h-2a1 1 0 0 1-1-1v-1a1.5 1.5 0 0 0-3 0v1a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 0 5 7v2a1 1 0 0 1-1 1H3a1.5 1.5 0 0 0 0 3h1a1 1 0 0 1 1 1v3a1.5 1.5 0 0 0 1.5 1.5h10A1.5 1.5 0 0 0 18 17v-3a1 1 0 0 1 1-1z"/></svg>',
+        mods: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.8L19 9.7l-4.8 1.9L12 16.5l-1.9-4.9L5.2 9.7l4.9-1.9L12 3z"/><path d="M19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2z"/></svg>',
+        modpacks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 7v10l7.5 4.2 7.5-4.2V7L12 2.8z"/><path d="M4.5 7 12 11.2 19.5 7"/><path d="M12 11.2v10"/></svg>',
+        worlds: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4"/><path d="M12 3.5a12 12 0 0 1 0 17 12 12 0 0 1 0-17z"/></svg>',
+        addons: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9"/><line x1="9" y1="14" x2="15" y2="14"/></svg>',
+        network: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><circle cx="8" cy="7" r="0.8" fill="currentColor"/><circle cx="8" cy="17" r="0.8" fill="currentColor"/></svg>',
+        startup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+        settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
+        servers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><circle cx="7" cy="17.5" r="1" fill="currentColor"/></svg>',
+        cpu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="1" y1="9" x2="4" y2="9"/></svg>',
+        ram: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v2m5-2v2m5-2v2"/></svg>',
+        disk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7" cy="17" r="1" fill="currentColor"/></svg>'
     };
 
     var EYE_OPEN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -530,17 +537,20 @@
                 iconSvg + '<span>' + esc(label) + '</span></button>';
         }
 
-        var chevSvg = '<svg class="cn-side-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
-        var overviewIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>';
+        var chevSvg = '<svg class="cn-side-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>';
 
         var mcGroup = currentIsMinecraft
-            ? '<div class="cn-drawer-group-lbl">Minecraft</div>' +
+            ? '<div class="cn-drawer-group-lbl">Addons</div>' +
               navBtn('players', 'Players', ICONS.players, true, 'players') +
+              navBtn('versions', 'Versions', ICONS.versions, true, 'versions') +
+              navBtn('plugins', 'Plugins', ICONS.plugins, true, 'plugins') +
+              navBtn('mods', 'Mods', ICONS.mods, true, 'mods') +
+              navBtn('modpacks', 'Modpacks', ICONS.modpacks, true, 'modpacks') +
               navBtn('worlds', 'Worlds', ICONS.worlds, true, 'worlds') +
-              navBtn('plugins', 'Plugins', ICONS.plugins, true, 'plugins')
+              navBtn('addons', 'Addons', ICONS.addons, true, 'addons')
             : '';
 
-        var filesExpanded = activeSub === 'files';
+        var filesExpanded = activeSub === 'files' || activeSub === 'properties';
         var settingsExpanded = activeSub === 'settings' || activeSub === 'startup';
 
         dr.innerHTML =
@@ -549,18 +559,19 @@
                 '<button type="button" class="cn-nav-icon-btn" id="cn-drawer-close-btn" style="width:30px;height:30px;">&times;</button>' +
             '</div>' +
             '<a href="/" class="cn-sidebar-back-btn">' +
-                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 18 9 12 15 6"/></svg>' +
                 '<span>All Servers</span>' +
             '</a>' +
             '<div class="cn-drawer-group-lbl">General</div>' +
-            navBtn('console', 'Overview', overviewIco, false, '') +
+            navBtn('console', 'Overview', ICONS.overview, false, '') +
             '<div class="cn-side-row' + (filesExpanded ? ' expanded' : '') + '" id="cn-row-files">' +
                 '<button type="button" class="cn-side-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-expand="cn-row-files">' +
                     ICONS.files + '<span>Files</span>' + chevSvg +
                 '</button>' +
                 '<div class="cn-side-sub-list">' +
-                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-nav="files" data-mc="0" data-path="/files">File Manager</button>' +
-                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="settings" data-mc="0" data-path="/settings">SFTP Details</button>' +
+                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-nav="files" data-mc="0" data-path="/files">' + ICONS.files + '<span>File Manager</span></button>' +
+                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="settings" data-mc="0" data-path="/settings">' + ICONS.sftp + '<span>SFTP</span></button>' +
+                    (currentIsMinecraft ? '<button type="button" class="cn-side-sub-btn' + (activeSub === 'properties' ? ' active' : '') + '" data-cn-nav="properties" data-mc="1" data-path="properties">' + ICONS.properties + '<span>Properties</span></button>' : '') +
                 '</div>' +
             '</div>' +
             '<div class="cn-side-row' + (settingsExpanded ? ' expanded' : '') + '" id="cn-row-settings">' +
@@ -568,8 +579,8 @@
                     ICONS.settings + '<span>Settings</span>' + chevSvg +
                 '</button>' +
                 '<div class="cn-side-sub-list">' +
-                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-nav="settings" data-mc="0" data-path="/settings">General &amp; Info</button>' +
-                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'startup' ? ' active' : '') + '" data-cn-nav="startup" data-mc="0" data-path="/startup">Startup Flags</button>' +
+                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-nav="settings" data-mc="0" data-path="/settings">' + ICONS.settings + '<span>General &amp; Info</span></button>' +
+                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'startup' ? ' active' : '') + '" data-cn-nav="startup" data-mc="0" data-path="/startup">' + ICONS.startup + '<span>Startup</span></button>' +
                 '</div>' +
             '</div>' +
             mcGroup +
@@ -580,7 +591,6 @@
             '<div class="cn-drawer-group-lbl">Configuration</div>' +
             navBtn('schedules', 'Schedules', ICONS.schedules, false, '/schedules') +
             navBtn('users', 'Users', ICONS.users, false, '/users') +
-            navBtn('startup', 'Variables', ICONS.startup, false, '/startup') +
             navBtn('activity', 'Activity', ICONS.activity, false, '/activity');
 
         var closeBtn = dr.querySelector('#cn-drawer-close-btn');
@@ -960,18 +970,18 @@
             btn.style.setProperty('border-radius', '9px', 'important');
             btn.style.setProperty('font-weight', '600', 'important');
             if (bg.b > bg.r + 35 && bg.b > 120) {
-                btn.style.setProperty('background', '#7dd3fc', 'important');
+                btn.style.setProperty('background', '#38bdf8', 'important');
                 btn.style.setProperty('color', '#06111c', 'important');
-                btn.style.setProperty('border', '1px solid #7dd3fc', 'important');
+                btn.style.setProperty('border', '1px solid #38bdf8', 'important');
                 btn.style.setProperty('font-weight', '700', 'important');
             } else if (bg.r > bg.g + 45 && bg.r > 120) {
                 btn.style.setProperty('background', 'rgba(48, 16, 26, 0.72)', 'important');
                 btn.style.setProperty('border', '1px solid rgba(244, 63, 94, 0.36)', 'important');
                 btn.style.setProperty('color', '#fda4af', 'important');
             } else if (bg.r >= 35 && bg.r <= 125 && bg.g >= 35 && bg.g <= 125 && bg.b >= 40 && bg.b <= 145) {
-                btn.style.setProperty('background', '#121826', 'important');
-                btn.style.setProperty('border', '1px solid #1e2a40', 'important');
-                btn.style.setProperty('color', '#f8fafc', 'important');
+                btn.style.setProperty('background', '#14171e', 'important');
+                btn.style.setProperty('border', '1px solid #222630', 'important');
+                btn.style.setProperty('color', '#f3f4f6', 'important');
             }
         });
 
@@ -982,8 +992,8 @@
             if (!bg || bg.a < 0.4) return;
             if (bg.r >= 28 && bg.r <= 95 && bg.g >= 30 && bg.g <= 105 && bg.b >= 36 && bg.b <= 125) {
                 box.dataset.cnSkinBox = '1';
-                box.style.setProperty('background-color', '#0c1018', 'important');
-                box.style.setProperty('border-color', '#1a2233', 'important');
+                box.style.setProperty('background-color', '#111318', 'important');
+                box.style.setProperty('border-color', '#1e222b', 'important');
             }
         });
         });
@@ -1268,7 +1278,7 @@
         }).catch(function () {});
     }
 
-    // 9. MINECRAFT-ONLY MODULES (Players, Worlds, Modrinth Plugins)
+    // 9. MINECRAFT-ONLY MODULES (Players, Versions, Plugins, Mods, Modpacks, Worlds, Addons, Properties)
     function openMcModule(uuid, tab) {
         var container = document.getElementById('cn-mc-drawer-panel');
         if (!container) {
@@ -1278,10 +1288,15 @@
             var stage = document.getElementById('cn-server-stage');
             document.body.insertBefore(container, stage ? stage.nextSibling : null);
         }
-        container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Loading Minecraft ' + esc(tab) + '...</div></div>';
+        container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Loading ' + esc(tab) + '...</div></div>';
         if (tab === 'players') renderPlayersModule(uuid, container);
         else if (tab === 'worlds') renderWorldsModule(uuid, container);
-        else if (tab === 'plugins') renderPluginsModule(uuid, container);
+        else if (tab === 'versions') renderVersionsModule(uuid, container);
+        else if (tab === 'properties') renderPropertiesModule(uuid, container);
+        else if (tab === 'plugins') renderModrinthSuiteModule(uuid, container, 'plugins', { title: 'Plugins', sublabel: 'Spigot / Paper / Velocity', hasLoaders: false });
+        else if (tab === 'mods') renderModrinthSuiteModule(uuid, container, 'mods', { title: 'Mods', sublabel: 'Fabric / Forge / NeoForge', hasLoaders: true });
+        else if (tab === 'modpacks') renderModrinthSuiteModule(uuid, container, 'modpacks', { title: 'Modpacks', sublabel: 'Modrinth Server Packs', hasLoaders: true });
+        else if (tab === 'addons') renderModrinthSuiteModule(uuid, container, 'addons', { title: 'Addons & Packs', sublabel: 'Datapacks & Resource Packs', hasSubkind: true });
     }
 
     function renderPlayersModule(uuid, container) {
@@ -1306,8 +1321,9 @@
         function render() {
             if (!data) return;
             var q = query.toLowerCase();
+            var onlineArr = data.online_players || data.online || [];
             var counts = {
-                online: (data.online || []).length,
+                online: onlineArr.length,
                 whitelist: (data.whitelist || []).length,
                 ops: (data.ops || []).length,
                 banned: (data.banned || []).length,
@@ -1316,9 +1332,9 @@
 
             var toolbar =
                 '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<input type="text" id="cn-mc-psearch" value="' + esc(query) + '" placeholder="Search player, UUID, or IP..." style="flex:1;min-width:200px;padding:9px 12px;border-radius:9px;background:#080c14;border:1px solid #1a2233;color:#f8fafc;" />' +
+                    '<input type="text" id="cn-mc-psearch" value="' + esc(query) + '" placeholder="Search player, UUID, or IP..." class="cn-field-input" style="flex:1;min-width:200px;" />' +
                     '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                        '<button type="button" class="cn-btn" id="cn-mc-wl-toggle">Whitelist: <strong style="color:' + (data.whitelist_enabled ? '#34d399' : '#7dd3fc') + '">' + (data.whitelist_enabled ? 'ON' : 'OFF') + '</strong></button>' +
+                        '<button type="button" class="cn-btn" id="cn-mc-wl-toggle">Whitelist: <strong style="color:' + (data.whitelist_enabled ? '#34d399' : '#38bdf8') + '">' + (data.whitelist_enabled ? 'ON' : 'OFF') + '</strong></button>' +
                         '<button type="button" class="cn-btn light" id="cn-mc-padd">Add Entry</button>' +
                     '</div>' +
                 '</div>' +
@@ -1331,7 +1347,7 @@
 
             var cardsHtml = '';
             if (subTab === 'online') {
-                var list = (data.online || []).filter(function (p) { return !q || (p.name || '').toLowerCase().indexOf(q) !== -1; });
+                var list = onlineArr.filter(function (p) { return !q || (p.name || '').toLowerCase().indexOf(q) !== -1; });
                 cardsHtml = list.length ? list.map(function (p) {
                     var skin = encodeURIComponent(p.name || 'MHF_Steve');
                     return '<div class="cn-mc-card">' +
@@ -1352,7 +1368,7 @@
                 var arr = data[subTab] || [];
                 cardsHtml = arr.length ? arr.map(function (row) {
                     var targetName = row.name || row.ip || 'Unknown';
-                    var actKey = subTab === 'whitelist' ? 'whitelist_remove' : (subTab === 'ops' ? 'deop' : (subTab === 'banned' ? 'unban' : 'unban_ip'));
+                    var actKey = subTab === 'whitelist' ? 'whitelist-remove' : (subTab === 'ops' ? 'deop' : (subTab === 'banned' ? 'pardon' : 'pardon-ip'));
                     return '<div class="cn-mc-card"><div class="cn-mc-card-top">' +
                         '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(targetName) + '</div><div class="cn-mc-sub">' + esc(row.reason || row.uuid || (row.level ? 'OP Level ' + row.level : 'Saved entry')) + '</div></div>' +
                         '<button type="button" class="cn-btn danger" data-pa="' + actKey + '" data-pname="' + esc(targetName) + '">Remove</button>' +
@@ -1362,11 +1378,11 @@
 
             container.innerHTML = toolbar + '<div class="cn-mc-card-grid">' + cardsHtml + '</div>';
             container.querySelector('#cn-mc-psearch').oninput = function (e) { query = e.target.value; render(); };
-            container.querySelector('#cn-mc-wl-toggle').onclick = function () { postAction({ action: 'whitelist_toggle', enabled: !data.whitelist_enabled }); };
+            container.querySelector('#cn-mc-wl-toggle').onclick = function () { postAction({ action: 'whitelist-toggle', value: data.whitelist_enabled ? 'off' : 'on' }); };
             container.querySelector('#cn-mc-padd').onclick = function () {
                 openModal('Add Player / IP Entry',
-                    '<input id="cn-m-pname" placeholder="Username or IP..." style="padding:9px 12px;border-radius:9px;background:#080c14;border:1px solid #1a2233;color:#f8fafc;" />' +
-                    '<select id="cn-m-ptype" style="padding:9px 12px;border-radius:9px;background:#080c14;border:1px solid #1a2233;color:#f8fafc;"><option value="whitelist_add">Whitelist Player</option><option value="op">Make Operator (OP)</option><option value="ban">Ban Player</option><option value="ban_ip">Ban IP Address</option></select>' +
+                    '<input id="cn-m-pname" placeholder="Username or IP..." class="cn-field-input" />' +
+                    '<select id="cn-m-ptype" class="cn-field-input"><option value="whitelist-add">Whitelist Player</option><option value="op">Make Operator (OP)</option><option value="ban">Ban Player</option><option value="ban-ip">Ban IP Address</option></select>' +
                     '<button type="button" class="cn-btn light" id="cn-m-psubmit">Execute Command</button>',
                     function (b) {
                         b.querySelector('#cn-m-psubmit').onclick = function () {
@@ -1394,7 +1410,7 @@
             container.innerHTML = '<div class="cn-mc-card-grid">' + worlds.map(function (w) {
                 return '<div class="cn-mc-card">' +
                     '<div class="cn-mc-card-top"><div class="cn-mc-meta">' +
-                        '<div class="cn-mc-title">' + esc(w.name) + (w.active ? ' <span class="cn-badge cyan">Active</span>' : '') + ' <span class="cn-badge">' + esc(w.dimension) + '</span></div>' +
+                        '<div class="cn-mc-title">' + esc(w.name) + (w.is_default ? ' <span class="cn-badge cyan">Active</span>' : '') + ' <span class="cn-badge">' + esc(w.env || 'Overworld') + '</span></div>' +
                         '<div class="cn-mc-sub">' + esc(w.seed ? 'Seed: ' + w.seed : 'Random Seed') + ' &bull; Difficulty: ' + esc(w.difficulty) + '</div>' +
                     '</div></div>' +
                     '<div class="cn-mc-foot">' +
@@ -1408,8 +1424,8 @@
                 b.onclick = function () {
                     var wName = b.getAttribute('data-wcfg');
                     openModal('Configure World — ' + wName,
-                        '<label style="font-size:12px;color:var(--cn-secondary);">Difficulty</label>' +
-                        '<select id="cn-w-diff" style="padding:9px;border-radius:8px;background:#080c14;border:1px solid #1a2233;color:#fff;"><option value="peaceful">Peaceful</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>' +
+                        '<label class="cn-field-lbl">Difficulty</label>' +
+                        '<select id="cn-w-diff" class="cn-field-input"><option value="peaceful">Peaceful</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>' +
                         '<label><input type="checkbox" id="cn-w-pvp" checked /> Allow PvP</label>' +
                         '<label><input type="checkbox" id="cn-w-cb" /> Enable Command Blocks</label>' +
                         '<label><input type="checkbox" id="cn-w-ki" /> Keep Inventory (gamerule)</label>' +
@@ -1420,12 +1436,11 @@
                                 api('/api/client/servers/' + uuid + '/comet/worlds/configure', {
                                     method: 'POST',
                                     body: JSON.stringify({
-                                        world: wName,
                                         difficulty: mb.querySelector('#cn-w-diff').value,
                                         pvp: mb.querySelector('#cn-w-pvp').checked,
-                                        command_blocks: mb.querySelector('#cn-w-cb').checked,
+                                        enable_command_block: mb.querySelector('#cn-w-cb').checked,
                                         keep_inventory: mb.querySelector('#cn-w-ki').checked,
-                                        set_default: mb.querySelector('#cn-w-def').checked
+                                        default_world: mb.querySelector('#cn-w-def').checked ? wName : ''
                                     })
                                 }).then(function () { closeModal(); renderWorldsModule(uuid, container); });
                             };
@@ -1452,70 +1467,253 @@
         }).catch(function (err) { container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
     }
 
-    function renderPluginsModule(uuid, container) {
+    function renderModrinthSuiteModule(uuid, container, itemType, opts) {
         var mode = 'installed';
         var query = '';
+        var loader = opts.hasLoaders ? 'fabric' : '';
+        var subkind = opts.hasSubkind ? 'datapack' : '';
 
         function renderInstalled() {
-            api('/api/client/servers/' + uuid + '/comet/plugins/installed').then(function (data) {
-                var list = data.plugins || [];
+            var endpoint = itemType === 'plugins'
+                ? ('/api/client/servers/' + uuid + '/comet/plugins/installed')
+                : ('/api/client/servers/' + uuid + '/comet/items/installed?type=' + encodeURIComponent(itemType));
+
+            api(endpoint).then(function (data) {
+                var list = (itemType === 'plugins' ? data.plugins : data.items) || [];
                 var head = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<div style="font-size:15px;font-weight:700;">Installed Plugins (' + list.length + ')</div>' +
-                    '<div style="display:flex;gap:6px;"><button type="button" class="cn-mc-nav-pill active" data-plm="installed">Installed</button><button type="button" class="cn-mc-nav-pill" data-plm="browse">Modrinth Browser</button></div></div>';
+                    '<div><div style="font-size:15px;font-weight:700;">Installed ' + esc(opts.title) + ' (' + list.length + ')</div>' +
+                    '<div class="cn-mc-sub">' + esc(opts.sublabel) + '</div></div>' +
+                    '<div style="display:flex;gap:6px;">' +
+                        '<button type="button" class="cn-mc-nav-pill active" data-plm="installed">Installed</button>' +
+                        '<button type="button" class="cn-mc-nav-pill" data-plm="browse">Browse Modrinth</button>' +
+                    '</div></div>';
+
                 var rows = list.length ? list.map(function (pl) {
-                    return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-meta"><div class="cn-mc-title">' + esc(pl.name) + ' <span class="cn-badge ' + (pl.enabled ? 'green' : 'amber') + '">' + (pl.enabled ? 'Enabled' : 'Disabled') + '</span></div><div class="cn-mc-sub">' + esc(pl.file) + ' &bull; ' + Math.round((pl.size || 0) / 1024) + ' KB</div></div></div>' +
-                        '<div class="cn-mc-foot"><button type="button" class="cn-btn" data-ptog="' + esc(pl.file) + '" data-pen="' + (pl.enabled ? '0' : '1') + '">' + (pl.enabled ? 'Disable' : 'Enable') + '</button><button type="button" class="cn-btn danger" data-pdel="' + esc(pl.file) + '">Uninstall</button></div></div>';
-                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No plugins in /plugins yet. Switch to Modrinth Browser!</div></div>';
+                    var itemDir = pl.dir || (itemType === 'plugins' ? '/plugins' : '/mods');
+                    return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-meta">' +
+                        '<div class="cn-mc-title">' + esc(pl.name) +
+                            ' <span class="cn-badge ' + (pl.enabled ? 'green' : 'amber') + '">' + (pl.enabled ? 'Enabled' : 'Disabled') + '</span>' +
+                            (pl.kind ? ' <span class="cn-badge">' + esc(pl.kind) + '</span>' : '') +
+                        '</div>' +
+                        '<div class="cn-mc-sub">' + esc(itemDir + '/' + pl.file) + ' &bull; ' + Math.round((pl.size || 0) / 1024) + ' KB</div></div></div>' +
+                        '<div class="cn-mc-foot">' +
+                            '<button type="button" class="cn-btn" data-itog="' + esc(pl.file) + '" data-idir="' + esc(itemDir) + '">' + (pl.enabled ? 'Disable' : 'Enable') + '</button>' +
+                            '<button type="button" class="cn-btn danger" data-idel="' + esc(pl.file) + '" data-idir="' + esc(itemDir) + '">Remove</button>' +
+                        '</div></div>';
+                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No ' + esc(opts.title.toLowerCase()) + ' installed yet. Switch to Browse Modrinth to install directly.</div></div>';
 
                 container.innerHTML = head + '<div class="cn-mc-card-grid">' + rows + '</div>';
                 container.querySelector('[data-plm="browse"]').onclick = function () { mode = 'browse'; renderBrowser(); };
-                container.querySelectorAll('[data-ptog]').forEach(function (b) {
+
+                container.querySelectorAll('[data-itog]').forEach(function (b) {
                     b.onclick = function () {
-                        api('/api/client/servers/' + uuid + '/comet/plugins/toggle', { method: 'POST', body: JSON.stringify({ file: b.getAttribute('data-ptog'), enabled: b.getAttribute('data-pen') === '1' }) }).then(renderInstalled);
+                        var url = itemType === 'plugins'
+                            ? '/api/client/servers/' + uuid + '/comet/plugins/toggle'
+                            : '/api/client/servers/' + uuid + '/comet/items/toggle';
+                        api(url, { method: 'POST', body: JSON.stringify({ file: b.getAttribute('data-itog'), dir: b.getAttribute('data-idir') }) })
+                            .then(renderInstalled).catch(function (e) { alert(e.message); });
                     };
                 });
-                container.querySelectorAll('[data-pdel]').forEach(function (b) {
+                container.querySelectorAll('[data-idel]').forEach(function (b) {
                     b.onclick = function () {
-                        var fl = b.getAttribute('data-pdel');
-                        if (confirm('Remove ' + fl + '?')) api('/api/client/servers/' + uuid + '/comet/plugins/delete', { method: 'POST', body: JSON.stringify({ file: fl }) }).then(renderInstalled);
+                        var fl = b.getAttribute('data-idel');
+                        if (!confirm('Remove ' + fl + '?')) return;
+                        var url = itemType === 'plugins'
+                            ? '/api/client/servers/' + uuid + '/comet/plugins/delete'
+                            : '/api/client/servers/' + uuid + '/comet/items/delete';
+                        api(url, { method: 'POST', body: JSON.stringify({ file: fl, dir: b.getAttribute('data-idir') }) })
+                            .then(renderInstalled).catch(function (e) { alert(e.message); });
                     };
                 });
+            }).catch(function (err) {
+                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
             });
         }
 
         function renderBrowser() {
+            var filterSelect = '';
+            if (opts.hasLoaders) {
+                filterSelect = '<select id="cn-modrinth-loader" class="cn-field-input" style="width:auto;min-width:120px;">' +
+                    ['fabric', 'forge', 'neoforge', 'quilt'].map(function (ld) {
+                        return '<option value="' + ld + '"' + (loader === ld ? ' selected' : '') + '>' + ld.charAt(0).toUpperCase() + ld.slice(1) + '</option>';
+                    }).join('') + '</select>';
+            } else if (opts.hasSubkind) {
+                filterSelect = '<select id="cn-modrinth-subkind" class="cn-field-input" style="width:auto;min-width:140px;">' +
+                    '<option value="datapack"' + (subkind === 'datapack' ? ' selected' : '') + '>Datapacks</option>' +
+                    '<option value="resourcepack"' + (subkind === 'resourcepack' ? ' selected' : '') + '>Resource Packs</option>' +
+                '</select>';
+            }
+
             container.innerHTML =
                 '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<div style="display:flex;gap:8px;align-items:center;flex:1;min-width:220px;"><input type="text" id="cn-modrinth-q" value="' + esc(query) + '" placeholder="Search Modrinth plugins..." style="flex:1;padding:9px 12px;border-radius:9px;background:#080c14;border:1px solid #1a2233;color:#f8fafc;" /><button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button></div>' +
-                    '<div style="display:flex;gap:6px;"><button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button><button type="button" class="cn-mc-nav-pill active" data-plm="browse">Modrinth Browser</button></div></div>' +
-                '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching plugins from Modrinth...</div></div></div>';
+                    '<div style="display:flex;gap:8px;align-items:center;flex:1;min-width:230px;">' +
+                        filterSelect +
+                        '<input type="text" id="cn-modrinth-q" value="' + esc(query) + '" placeholder="Search Modrinth ' + esc(opts.title.toLowerCase()) + '..." class="cn-field-input" style="flex:1;" />' +
+                        '<button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:6px;">' +
+                        '<button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button>' +
+                        '<button type="button" class="cn-mc-nav-pill active" data-plm="browse">Browse Modrinth</button>' +
+                    '</div></div>' +
+                '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching ' + esc(opts.title.toLowerCase()) + ' from Modrinth...</div></div></div>';
 
             container.querySelector('[data-plm="installed"]').onclick = function () { mode = 'installed'; renderInstalled(); };
-            container.querySelector('#cn-modrinth-go').onclick = function () { query = container.querySelector('#cn-modrinth-q').value; renderBrowser(); };
+            container.querySelector('#cn-modrinth-go').onclick = function () {
+                query = container.querySelector('#cn-modrinth-q').value;
+                renderBrowser();
+            };
+            container.querySelector('#cn-modrinth-q').onkeydown = function (e) {
+                if (e.key === 'Enter') { query = e.target.value; renderBrowser(); }
+            };
+            var lSel = container.querySelector('#cn-modrinth-loader');
+            if (lSel) lSel.onchange = function (e) { loader = e.target.value; renderBrowser(); };
+            var sSel = container.querySelector('#cn-modrinth-subkind');
+            if (sSel) sSel.onchange = function (e) { subkind = e.target.value; renderBrowser(); };
 
-            api('/api/client/servers/' + uuid + '/comet/plugins/browse?q=' + encodeURIComponent(query)).then(function (data) {
-                var hits = data.plugins || [];
+            var browseUrl = itemType === 'plugins'
+                ? '/api/client/servers/' + uuid + '/comet/plugins/browse?q=' + encodeURIComponent(query)
+                : '/api/client/servers/' + uuid + '/comet/items/browse?type=' + encodeURIComponent(itemType) + '&q=' + encodeURIComponent(query) + '&loader=' + encodeURIComponent(loader) + '&subkind=' + encodeURIComponent(subkind);
+
+            api(browseUrl).then(function (data) {
+                var hits = (itemType === 'plugins' ? data.plugins : data.items) || [];
                 var resEl = container.querySelector('#cn-modrinth-results');
                 if (!resEl) return;
                 resEl.className = 'cn-mc-card-grid';
-                resEl.innerHTML = hits.map(function (h) {
+                resEl.innerHTML = hits.length ? hits.map(function (h) {
                     return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-id">' +
                         (h.icon_url ? '<div class="cn-mc-avatar"><img src="' + esc(h.icon_url) + '" alt="" /></div>' : '') +
                         '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(h.name) + ' <span class="cn-badge cyan">Modrinth</span></div><div class="cn-mc-sub">' + esc(h.author) + ' &bull; ' + (h.downloads || 0).toLocaleString() + ' downloads</div></div></div></div>' +
                         '<div style="font-size:12.5px;color:var(--cn-secondary);line-height:1.45;">' + esc(h.description) + '</div>' +
-                        '<div class="cn-mc-foot"><span class="cn-mc-sub">' + esc((h.categories || []).slice(0, 3).join(', ')) + '</span><button type="button" class="cn-btn light act-inst" data-pid="' + esc(h.id) + '">Install Jar</button></div></div>';
-                }).join('');
+                        '<div class="cn-mc-foot"><span class="cn-mc-sub">' + esc((h.categories || []).slice(0, 3).join(', ')) + '</span><button type="button" class="cn-btn light act-inst" data-pid="' + esc(h.id) + '">' + (itemType === 'modpacks' ? 'Install Pack' : 'Install') + '</button></div></div>';
+                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No Modrinth results matched your filter.</div></div>';
 
                 resEl.querySelectorAll('.act-inst').forEach(function (b) {
                     b.onclick = function () {
-                        b.disabled = true; b.textContent = 'Downloading...';
-                        api('/api/client/servers/' + uuid + '/comet/plugins/install', { method: 'POST', body: JSON.stringify({ project_id: b.getAttribute('data-pid') }) })
-                            .then(function () { b.textContent = 'Installed'; }).catch(function () { b.textContent = 'Error'; b.disabled = false; });
+                        b.disabled = true; b.textContent = 'Installing...';
+                        var instUrl = itemType === 'plugins'
+                            ? '/api/client/servers/' + uuid + '/comet/plugins/install'
+                            : '/api/client/servers/' + uuid + '/comet/items/install';
+                        api(instUrl, {
+                            method: 'POST',
+                            body: JSON.stringify({ project_id: b.getAttribute('data-pid'), type: itemType, loader: loader, subkind: subkind })
+                        }).then(function (r) {
+                            b.textContent = (r && r.queued_mods) ? ('Queued ' + r.queued_mods + ' mods') : 'Installed';
+                        }).catch(function (e) {
+                            b.textContent = 'Retry'; b.disabled = false; alert(e.message || 'Install failed');
+                        });
                     };
                 });
+            }).catch(function (err) {
+                var resEl = container.querySelector('#cn-modrinth-results');
+                if (resEl) resEl.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
             });
         }
+
         if (mode === 'installed') renderInstalled(); else renderBrowser();
+    }
+
+    function renderVersionsModule(uuid, container) {
+        var software = 'paper';
+
+        function load() {
+            container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Fetching ' + esc(software.toUpperCase()) + ' versions...</div></div>';
+            api('/api/client/servers/' + uuid + '/comet/versions?software=' + encodeURIComponent(software)).then(function (data) {
+                var list = data.versions || [];
+                var swTabs = ['paper', 'purpur', 'fabric', 'vanilla', 'velocity'].map(function (sw) {
+                    return '<button type="button" class="cn-mc-nav-pill' + (software === sw ? ' active' : '') + '" data-sw="' + sw + '">' + sw.charAt(0).toUpperCase() + sw.slice(1) + '</button>';
+                }).join('');
+
+                container.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
+                        '<div><div style="font-size:15px;font-weight:700;">Server Versions Installer</div>' +
+                        '<div class="cn-mc-sub">Target JAR: ' + esc(data.current_jar || 'server.jar') + ' &bull; Egg: ' + esc(data.egg_name || 'Minecraft') + '</div></div>' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + swTabs + '</div>' +
+                    '</div>' +
+                    '<div class="cn-mc-card-grid">' +
+                        (list.length ? list.map(function (v) {
+                            return '<div class="cn-mc-card"><div class="cn-mc-card-top">' +
+                                '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(v.label) + ' <span class="cn-badge cyan">' + esc(v.channel || 'release') + '</span></div>' +
+                                '<div class="cn-mc-sub">Overwrites /' + esc(data.current_jar || 'server.jar') + '</div></div>' +
+                                '<button type="button" class="cn-btn light act-ver" data-ver="' + esc(v.version) + '" data-meta="' + esc(v.meta_url || '') + '">Install JAR</button>' +
+                            '</div></div>';
+                        }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No versions available for this software.</div></div>') +
+                    '</div>';
+
+                container.querySelectorAll('[data-sw]').forEach(function (b) {
+                    b.onclick = function () { software = b.getAttribute('data-sw'); load(); };
+                });
+                container.querySelectorAll('.act-ver').forEach(function (b) {
+                    b.onclick = function () {
+                        var ver = b.getAttribute('data-ver');
+                        if (!confirm('Download and overwrite ' + (data.current_jar || 'server.jar') + ' with ' + software.toUpperCase() + ' ' + ver + '?')) return;
+                        b.disabled = true; b.textContent = 'Downloading...';
+                        api('/api/client/servers/' + uuid + '/comet/versions/install', {
+                            method: 'POST',
+                            body: JSON.stringify({ software: software, version: ver, meta_url: b.getAttribute('data-meta') || '' })
+                        }).then(function (r) {
+                            b.textContent = 'Installed (' + (r.file || 'server.jar') + ')';
+                        }).catch(function (e) {
+                            b.textContent = 'Error'; b.disabled = false; alert(e.message);
+                        });
+                    };
+                });
+            }).catch(function (err) {
+                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
+            });
+        }
+        load();
+    }
+
+    function renderPropertiesModule(uuid, container) {
+        api('/api/client/servers/' + uuid + '/comet/properties').then(function (data) {
+            var p = data.properties || {};
+            function boolChk(key, label) {
+                var val = (p[key] || 'false') === 'true';
+                return '<label style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#0a0c10;border:1px solid var(--cn-border);cursor:pointer;">' +
+                    '<span style="font-size:13px;font-weight:500;">' + esc(label) + '</span>' +
+                    '<input type="checkbox" class="cn-prop-chk" data-pk="' + esc(key) + '"' + (val ? ' checked' : '') + ' /></label>';
+            }
+            container.innerHTML =
+                '<div class="cn-mc-card" style="max-width:860px;">' +
+                    '<div class="cn-mc-card-top"><div><div class="cn-mc-title">server.properties Editor</div><div class="cn-mc-sub">Direct read &amp; write to /server.properties via Wings</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-prop-save">Save Properties</button></div>' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' +
+                        '<div><label class="cn-field-lbl">Server MOTD</label><input class="cn-field-input cn-prop-val" data-pk="motd" value="' + esc(p['motd'] || 'A Minecraft Server') + '" /></div>' +
+                        '<div><label class="cn-field-lbl">Max Players</label><input class="cn-field-input cn-prop-val" type="number" data-pk="max-players" value="' + esc(p['max-players'] || '20') + '" /></div>' +
+                        '<div><label class="cn-field-lbl">Gamemode</label><select class="cn-field-input cn-prop-val" data-pk="gamemode">' +
+                            ['survival', 'creative', 'adventure', 'spectator'].map(function (gm) {
+                                return '<option value="' + gm + '"' + ((p['gamemode'] || 'survival') === gm ? ' selected' : '') + '>' + gm.charAt(0).toUpperCase() + gm.slice(1) + '</option>';
+                            }).join('') + '</select></div>' +
+                        '<div><label class="cn-field-lbl">Difficulty</label><select class="cn-field-input cn-prop-val" data-pk="difficulty">' +
+                            ['peaceful', 'easy', 'normal', 'hard'].map(function (df) {
+                                return '<option value="' + df + '"' + ((p['difficulty'] || 'normal') === df ? ' selected' : '') + '>' + df.charAt(0).toUpperCase() + df.slice(1) + '</option>';
+                            }).join('') + '</select></div>' +
+                        '<div><label class="cn-field-lbl">View Distance</label><input class="cn-field-input cn-prop-val" type="number" data-pk="view-distance" value="' + esc(p['view-distance'] || '10') + '" /></div>' +
+                        '<div><label class="cn-field-lbl">Spawn Protection</label><input class="cn-field-input cn-prop-val" type="number" data-pk="spawn-protection" value="' + esc(p['spawn-protection'] || '16') + '" /></div>' +
+                    '</div>' +
+                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">' +
+                        boolChk('pvp', 'Allow PvP Combat') +
+                        boolChk('online-mode', 'Online Mode (Mojang Auth)') +
+                        boolChk('white-list', 'Enforce Whitelist') +
+                        boolChk('enable-command-block', 'Command Blocks') +
+                        boolChk('allow-nether', 'Allow Nether') +
+                        boolChk('allow-flight', 'Allow Flight') +
+                    '</div>' +
+                '</div>';
+
+            var saveBtn = container.querySelector('#cn-prop-save');
+            saveBtn.onclick = function () {
+                var updates = {};
+                container.querySelectorAll('.cn-prop-val').forEach(function (el) { updates[el.getAttribute('data-pk')] = el.value; });
+                container.querySelectorAll('.cn-prop-chk').forEach(function (el) { updates[el.getAttribute('data-pk')] = el.checked ? 'true' : 'false'; });
+                saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
+                api('/api/client/servers/' + uuid + '/comet/properties', { method: 'POST', body: JSON.stringify({ updates: updates }) })
+                    .then(function () { saveBtn.textContent = 'Saved!'; setTimeout(function () { saveBtn.disabled = false; saveBtn.textContent = 'Save Properties'; }, 1600); })
+                    .catch(function (e) { saveBtn.disabled = false; saveBtn.textContent = 'Save Properties'; alert(e.message); });
+            };
+        }).catch(function (err) {
+            container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
+        });
     }
 
     // 10. 100% ACCOUNT SETTINGS PAGE (account-preview.html)

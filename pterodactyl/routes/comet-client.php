@@ -28,4 +28,19 @@ Route::group(['prefix' => 'comet'], function () {
     Route::post('/plugins/delete', [CometMinecraftController::class, 'deletePlugin']);
     Route::get('/plugins/browse', [CometMinecraftController::class, 'browsePlugins']);
     Route::post('/plugins/install', [CometMinecraftController::class, 'installPlugin']);
+
+    // Unified Minecraft Items: Mods, Modpacks, Addons (Datapacks / Resource Packs / Bedrock)
+    Route::get('/items/installed', [CometMinecraftController::class, 'installedItems']);
+    Route::post('/items/toggle', [CometMinecraftController::class, 'toggleItem']);
+    Route::post('/items/delete', [CometMinecraftController::class, 'deleteItem']);
+    Route::get('/items/browse', [CometMinecraftController::class, 'browseItems']);
+    Route::post('/items/install', [CometMinecraftController::class, 'installItem']);
+
+    // Minecraft Server Versions Installer (Paper, Purpur, Vanilla, Fabric, Velocity)
+    Route::get('/versions', [CometMinecraftController::class, 'versions']);
+    Route::post('/versions/install', [CometMinecraftController::class, 'installVersion']);
+
+    // Server Properties Quick Editor (Minecraft server.properties)
+    Route::get('/properties', [CometMinecraftController::class, 'getProperties']);
+    Route::post('/properties', [CometMinecraftController::class, 'saveProperties']);
 });

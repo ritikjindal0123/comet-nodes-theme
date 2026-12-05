@@ -458,4 +458,535 @@ class CometMinecraftController extends ClientApiController
             'url' => $chosenFile['url'],
         ]);
     }
+
+    /**
+     * Resolve Wings target directory & Modrinth project type for mods / modpacks / addons.
+     */
+    private function resolveItemMeta(string $type): array
+    {
+        return match ($type) {
+            'mods' => ['dir' => '/mods', 'project_type' => 'mod', 'exts' => ['.jar', '.jar.disabled']],
+            'modpacks' => ['dir' => '/mods', 'project_type' => 'modpack', 'exts' => ['.jar', '.mrpack', '.zip']],
+            'addons' => ['dir' => '/packs', 'project_type' => 'datapack', 'exts' => ['.zip', '.mcpack', '.mcaddon', '.jar']],
+            default => ['dir' => '/plugins', 'project_type' => 'plugin', 'exts' => ['.jar', '.jar.disabled']],
+        };
+    }
+
+    /**
+     * Scan a single Wings directory cleanly for files matching extensions.
+     */
+    private function scanAddonDirectory(Server $server, string $dir, array $exts, string $label): array
+    {
+        $items = [];
+        try {
+            $entries = $this->fileRepository->setServer($server)->getDirectory($dir);
+            if (!is_array($entries)) {
+                return [];
+            }
+            foreach ($entries as $entry) {
+                $name = (string) ($entry['name'] ?? '');
+                if (empty($entry['file']) || $name === '') {
+                    continue;
+                }
+                $lower = strtolower($name);
+                $matched = false;
+                foreach ($exts as $ext) {
+                    if (str_ends_with($lower, $ext)) {
+                        $matched = true;
+                        break;
+                    }
+                }
+                if (!$matched) {
+                    continue;
+                }
+                $enabled = !str_ends_with($lower, '.disabled');
+                $display = preg_replace('/\.(jar|zip|mcpack|mcaddon)(\.disabled)?$/i', '', $name);
+                $items[] = [
+                    'file' => $name,
+                    'dir' => $dir,
+                    'name' => $display,
+                    'kind' => $label,
+                    'size' => (int) ($entry['size'] ?? 0),
+                    'modified' => $entry['modified_at'] ?? null,
+                    'enabled' => $enabled,
+                ];
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        return $items;
+    }
+
+    /**
+     * GET /api/client/servers/{server}/comet/items/installed?type=mods|modpacks|addons
+     */
+    public function installedItems(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.read', $server)) {
+            throw new HttpException(403, 'Missing file.read permission.');
+        }
+
+        $type = $request->query('type', 'mods');
+        if (!in_array($type, ['plugins', 'mods', 'modpacks', 'addons'], true)) {
+            $type = 'mods';
+        }
+
+        $props = $this->mc->readProperties($this->fileRepository, $server);
+        $defaultWorld = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($props['level-name'] ?? 'world')) ?: 'world';
+
+        $items = [];
+        if ($type === 'addons') {
+            $items = array_merge(
+                $this->scanAddonDirectory($server, '/' . $defaultWorld . '/datapacks', ['.zip', '.zip.disabled'], 'Datapack'),
+                $this->scanAddonDirectory($server, '/plugins/Geyser-Spigot/packs', ['.mcpack', '.mcaddon', '.zip', '.zip.disabled'], 'Geyser Pack'),
+                $this->scanAddonDirectory($server, '/resource_packs', ['.mcpack', '.mcaddon', '.zip'], 'Resource Pack'),
+                $this->scanAddonDirectory($server, '/behavior_packs', ['.mcpack', '.mcaddon', '.zip'], 'Behavior Pack'),
+                $this->scanAddonDirectory($server, '/packs', ['.mcpack', '.mcaddon', '.zip', '.jar'], 'Pack')
+            );
+        } else {
+            $meta = $this->resolveItemMeta($type);
+            $items = $this->scanAddonDirectory($server, $meta['dir'], ['.jar', '.jar.disabled', '.zip', '.mrpack'], ucfirst(rtrim($type, 's')));
+        }
+
+        usort($items, fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+
+        return new JsonResponse(['type' => $type, 'items' => $items]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/items/toggle
+     */
+    public function toggleItem(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.update', $server)) {
+            throw new HttpException(403, 'Missing file.update permission.');
+        }
+
+        $data = $request->validate([
+            'file' => 'required|string|max:200',
+            'dir' => 'required|string|max:160',
+        ]);
+
+        $dir = '/' . trim((string) $data['dir'], '/');
+        if (str_contains($dir, '..')) {
+            return new JsonResponse(['error' => 'Invalid directory path.'], 422);
+        }
+
+        $file = basename($data['file']);
+        $lower = strtolower($file);
+        $next = str_ends_with($lower, '.disabled') ? preg_replace('/\.disabled$/i', '', $file) : ($file . '.disabled');
+
+        $this->fileRepository->setServer($server)->renameFiles($dir, [['from' => $file, 'to' => $next]]);
+
+        return new JsonResponse(['ok' => true, 'file' => $next]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/items/delete
+     */
+    public function deleteItem(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.delete', $server)) {
+            throw new HttpException(403, 'Missing file.delete permission.');
+        }
+
+        $data = $request->validate([
+            'file' => 'required|string|max:200',
+            'dir' => 'required|string|max:160',
+        ]);
+
+        $dir = '/' . trim((string) $data['dir'], '/');
+        if (str_contains($dir, '..')) {
+            return new JsonResponse(['error' => 'Invalid directory path.'], 422);
+        }
+
+        $this->fileRepository->setServer($server)->deleteFiles($dir, [basename($data['file'])]);
+
+        return new JsonResponse(['ok' => true]);
+    }
+
+    /**
+     * GET /api/client/servers/{server}/comet/items/browse?type=mods|modpacks|addons&q=&loader=&subkind=
+     */
+    public function browseItems(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+
+        $type = $request->query('type', 'mods');
+        $query = trim((string) $request->query('q', ''));
+        $loader = strtolower(trim((string) $request->query('loader', '')));
+        $subkind = strtolower(trim((string) $request->query('subkind', 'datapack')));
+
+        $facets = [];
+        if ($type === 'mods') {
+            $facets[] = ['project_type:mod'];
+            $facets[] = ['server_side:required', 'server_side:optional'];
+            if (in_array($loader, ['fabric', 'forge', 'neoforge', 'quilt'], true)) {
+                $facets[] = ['categories:' . $loader];
+            }
+        } elseif ($type === 'modpacks') {
+            $facets[] = ['project_type:modpack'];
+            $facets[] = ['server_side:required', 'server_side:optional'];
+            if (in_array($loader, ['fabric', 'forge', 'neoforge', 'quilt'], true)) {
+                $facets[] = ['categories:' . $loader];
+            }
+        } elseif ($type === 'addons') {
+            $pt = $subkind === 'resourcepack' ? 'resourcepack' : 'datapack';
+            $facets[] = ['project_type:' . $pt];
+        } else {
+            $facets[] = ['project_type:plugin'];
+            $facets[] = ['server_side:required', 'server_side:optional'];
+        }
+
+        $res = Http::timeout(10)
+            ->withHeaders(['User-Agent' => 'CometNodes-Pterodactyl-Theme/1.0 (https://modrinth.com)'])
+            ->get('https://api.modrinth.com/v2/search', [
+                'query' => $query,
+                'facets' => json_encode($facets),
+                'index' => $query === '' ? 'downloads' : 'relevance',
+                'limit' => 24,
+            ]);
+
+        if (!$res->successful()) {
+            return new JsonResponse(['error' => 'Modrinth API returned HTTP ' . $res->status()], 502);
+        }
+
+        $hits = $res->json('hits', []);
+        $items = array_map(fn ($h) => [
+            'id' => $h['project_id'] ?? $h['slug'],
+            'slug' => $h['slug'] ?? '',
+            'name' => $h['title'] ?? '',
+            'description' => $h['description'] ?? '',
+            'author' => $h['author'] ?? 'Modrinth',
+            'downloads' => (int) ($h['downloads'] ?? 0),
+            'icon_url' => $h['icon_url'] ?? null,
+            'categories' => $h['categories'] ?? [],
+            'versions' => array_slice($h['versions'] ?? [], -4),
+        ], $hits);
+
+        return new JsonResponse(['items' => $items]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/items/install
+     */
+    public function installItem(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.create', $server)) {
+            throw new HttpException(403, 'Missing file.create permission.');
+        }
+
+        $data = $request->validate([
+            'project_id' => 'required|string|max:64',
+            'type' => 'required|string|in:mods,modpacks,addons,plugins',
+            'loader' => 'nullable|string|max:32',
+            'subkind' => 'nullable|string|max:32',
+        ]);
+
+        $projectId = preg_replace('/[^a-zA-Z0-9_-]/', '', $data['project_id']);
+        $type = $data['type'];
+        $loaderPref = strtolower(trim((string) ($data['loader'] ?? '')));
+
+        $res = Http::timeout(12)
+            ->withHeaders(['User-Agent' => 'CometNodes-Pterodactyl-Theme/1.0'])
+            ->get("https://api.modrinth.com/v2/project/{$projectId}/version");
+
+        if (!$res->successful() || !is_array($res->json()) || count($res->json()) === 0) {
+            return new JsonResponse(['error' => 'No downloadable release found on Modrinth.'], 404);
+        }
+
+        $versions = $res->json();
+        $chosenFile = null;
+
+        foreach ($versions as $ver) {
+            $loaders = array_map('strtolower', $ver['loaders'] ?? []);
+            if ($loaderPref !== '' && count($loaders) > 0 && !in_array($loaderPref, $loaders, true)) {
+                continue;
+            }
+            foreach ($ver['files'] ?? [] as $f) {
+                if (!empty($f['url'])) {
+                    $chosenFile = $f;
+                    break 2;
+                }
+            }
+        }
+
+        if (!$chosenFile) {
+            foreach ($versions[0]['files'] ?? [] as $f) {
+                if (!empty($f['url'])) {
+                    $chosenFile = $f;
+                    break;
+                }
+            }
+        }
+
+        if (!$chosenFile) {
+            return new JsonResponse(['error' => 'No downloadable file artifact in this release.'], 422);
+        }
+
+        $filename = basename($chosenFile['filename'] ?? ($projectId . '.jar'));
+
+        // Handle .mrpack modpack archives by reading modrinth.index.json and pulling server mods to /mods
+        if ($type === 'modpacks' && str_ends_with(strtolower($filename), '.mrpack') && class_exists(\ZipArchive::class)) {
+            $tmp = tempnam(sys_get_temp_dir(), 'cometpack_');
+            $dl = Http::timeout(30)->sink($tmp)->get($chosenFile['url']);
+            if ($dl->successful()) {
+                $zip = new \ZipArchive();
+                if ($zip->open($tmp) === true) {
+                    $rawIdx = $zip->getFromName('modrinth.index.json');
+                    $zip->close();
+                    @unlink($tmp);
+                    $idx = json_decode((string) $rawIdx, true);
+                    if (is_array($idx) && !empty($idx['files'])) {
+                        try {
+                            $this->fileRepository->setServer($server)->createDirectory('mods', '/');
+                        } catch (\Throwable $ignored) {
+                        }
+                        $pulledCount = 0;
+                        foreach (array_slice($idx['files'], 0, 85) as $mf) {
+                            if (($mf['env']['server'] ?? 'required') === 'unsupported') {
+                                continue;
+                            }
+                            $url = $mf['downloads'][0] ?? null;
+                            if (!$url) {
+                                continue;
+                            }
+                            $relPath = ltrim((string) ($mf['path'] ?? ''), '/');
+                            $destDir = str_starts_with($relPath, 'mods/') ? '/mods' : '/';
+                            $this->fileRepository->setServer($server)->pull($url, $destDir, [
+                                'filename' => basename($relPath ?: 'mod.jar'),
+                                'use_header' => false,
+                                'foreground' => false,
+                            ]);
+                            $pulledCount++;
+                        }
+                        return new JsonResponse([
+                            'ok' => true,
+                            'file' => $filename,
+                            'queued_mods' => $pulledCount,
+                            'message' => "Queued {$pulledCount} server mods from {$filename} into /mods.",
+                        ]);
+                    }
+                }
+            }
+            @unlink($tmp);
+        }
+
+        // Standard direct pull for mods, addons, plugins, or zip modpacks
+        $targetDir = '/mods';
+        if ($type === 'plugins') {
+            $targetDir = '/plugins';
+        } elseif ($type === 'modpacks') {
+            $targetDir = '/';
+        } elseif ($type === 'addons') {
+            $props = $this->mc->readProperties($this->fileRepository, $server);
+            $defWorld = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($props['level-name'] ?? 'world')) ?: 'world';
+            $targetDir = ($data['subkind'] ?? 'datapack') === 'resourcepack' ? '/packs' : ('/' . $defWorld . '/datapacks');
+        }
+
+        $parts = array_values(array_filter(explode('/', trim($targetDir, '/'))));
+        $walk = '/';
+        foreach ($parts as $seg) {
+            try {
+                $this->fileRepository->setServer($server)->createDirectory($seg, $walk);
+            } catch (\Throwable $ignored) {
+            }
+            $walk = rtrim($walk, '/') . '/' . $seg;
+        }
+
+        $this->fileRepository->setServer($server)->pull($chosenFile['url'], $targetDir, [
+            'filename' => $filename,
+            'use_header' => true,
+            'foreground' => true,
+        ]);
+
+        return new JsonResponse(['ok' => true, 'file' => $filename, 'dir' => $targetDir]);
+    }
+
+    /**
+     * GET /api/client/servers/{server}/comet/versions?software=paper
+     */
+    public function versions(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+
+        $software = strtolower(trim((string) $request->query('software', 'paper')));
+        $server->loadMissing(['variables', 'egg']);
+        $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
+        $currentJar = ($jarVar ? $jarVar->server_value : null) ?: 'server.jar';
+
+        $versions = [];
+        try {
+            if ($software === 'paper' || $software === 'velocity') {
+                $res = Http::timeout(10)->get("https://api.papermc.io/v2/projects/{$software}");
+                $list = array_reverse($res->json('versions', []));
+                foreach (array_slice($list, 0, 24) as $v) {
+                    $versions[] = ['version' => (string) $v, 'label' => ucfirst($software) . ' ' . $v, 'channel' => 'release'];
+                }
+            } elseif ($software === 'purpur') {
+                $res = Http::timeout(10)->get('https://api.purpurmc.org/v2/purpur');
+                $list = array_reverse($res->json('versions', []));
+                foreach (array_slice($list, 0, 24) as $v) {
+                    $versions[] = ['version' => (string) $v, 'label' => 'Purpur ' . $v, 'channel' => 'release'];
+                }
+            } elseif ($software === 'fabric') {
+                $res = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/game');
+                $list = array_values(array_filter($res->json() ?: [], fn ($x) => !empty($x['stable'])));
+                foreach (array_slice($list, 0, 24) as $x) {
+                    $versions[] = ['version' => (string) $x['version'], 'label' => 'Fabric ' . $x['version'], 'channel' => 'stable'];
+                }
+            } else {
+                $res = Http::timeout(10)->get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+                $list = array_values(array_filter($res->json('versions', []), fn ($x) => ($x['type'] ?? '') === 'release'));
+                foreach (array_slice($list, 0, 24) as $x) {
+                    $versions[] = ['version' => (string) $x['id'], 'label' => 'Vanilla ' . $x['id'], 'channel' => 'release', 'meta_url' => $x['url'] ?? ''];
+                }
+            }
+        } catch (\Throwable $e) {
+            return new JsonResponse(['error' => 'Failed to fetch Minecraft versions: ' . $e->getMessage()], 502);
+        }
+
+        return new JsonResponse([
+            'software' => $software,
+            'current_jar' => $currentJar,
+            'egg_name' => $server->egg ? $server->egg->name : 'Minecraft',
+            'versions' => $versions,
+        ]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/versions/install
+     */
+    public function installVersion(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.create', $server)) {
+            throw new HttpException(403, 'Missing file.create permission.');
+        }
+
+        $data = $request->validate([
+            'software' => 'required|string|in:paper,purpur,velocity,fabric,vanilla',
+            'version' => 'required|string|max:48',
+            'meta_url' => 'nullable|string|max:400',
+        ]);
+
+        $software = $data['software'];
+        $version = $data['version'];
+        $jarUrl = null;
+
+        if ($software === 'paper' || $software === 'velocity') {
+            $bRes = Http::timeout(10)->get("https://api.papermc.io/v2/projects/{$software}/versions/{$version}");
+            $builds = $bRes->json('builds', []);
+            if (empty($builds)) {
+                return new JsonResponse(['error' => 'No builds available for ' . $version], 404);
+            }
+            $build = (int) end($builds);
+            $jarUrl = "https://api.papermc.io/v2/projects/{$software}/versions/{$version}/builds/{$build}/downloads/{$software}-{$version}-{$build}.jar";
+        } elseif ($software === 'purpur') {
+            $jarUrl = "https://api.purpurmc.org/v2/purpur/{$version}/latest/download";
+        } elseif ($software === 'fabric') {
+            $lRes = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/loader');
+            $iRes = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/installer');
+            $loaderVer = $lRes->json('0.version');
+            $instVer = $iRes->json('0.version');
+            if (!$loaderVer || !$instVer) {
+                return new JsonResponse(['error' => 'Unable to resolve Fabric loader version.'], 502);
+            }
+            $jarUrl = "https://meta.fabricmc.net/v2/versions/loader/{$version}/{$loaderVer}/{$instVer}/server/jar";
+        } else {
+            $metaUrl = $data['meta_url'] ?? '';
+            if ($metaUrl === '' || !str_starts_with($metaUrl, 'https://piston-meta.mojang.com/')) {
+                $manifest = Http::timeout(10)->get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json')->json('versions', []);
+                foreach ($manifest as $item) {
+                    if (($item['id'] ?? '') === $version) {
+                        $metaUrl = (string) ($item['url'] ?? '');
+                        break;
+                    }
+                }
+            }
+            if ($metaUrl !== '') {
+                $vJson = Http::timeout(10)->get($metaUrl)->json();
+                $jarUrl = $vJson['downloads']['server']['url'] ?? null;
+            }
+        }
+
+        if (!$jarUrl) {
+            return new JsonResponse(['error' => 'Could not resolve server JAR download URL.'], 422);
+        }
+
+        $server->loadMissing(['variables']);
+        $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
+        $targetJar = basename((string) (($jarVar ? $jarVar->server_value : null) ?: 'server.jar'));
+
+        $this->fileRepository->setServer($server)->pull($jarUrl, '/', [
+            'filename' => $targetJar,
+            'use_header' => false,
+            'foreground' => true,
+        ]);
+
+        return new JsonResponse([
+            'ok' => true,
+            'file' => $targetJar,
+            'software' => $software,
+            'version' => $version,
+        ]);
+    }
+
+    /**
+     * GET /api/client/servers/{server}/comet/properties
+     */
+    public function getProperties(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.read', $server)) {
+            throw new HttpException(403, 'Missing file.read permission.');
+        }
+
+        return new JsonResponse([
+            'properties' => $this->mc->readProperties($this->fileRepository, $server),
+        ]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/properties
+     */
+    public function saveProperties(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.update', $server)) {
+            throw new HttpException(403, 'Missing file.update permission.');
+        }
+
+        $data = $request->validate([
+            'updates' => 'required|array',
+        ]);
+
+        $allowedKeys = [
+            'motd', 'max-players', 'gamemode', 'difficulty', 'pvp', 'online-mode',
+            'white-list', 'enforce-whitelist', 'allow-nether', 'enable-command-block',
+            'allow-flight', 'view-distance', 'simulation-distance', 'spawn-protection', 'level-seed',
+        ];
+
+        $clean = [];
+        foreach ($data['updates'] as $k => $v) {
+            if (in_array($k, $allowedKeys, true)) {
+                $clean[$k] = trim((string) $v);
+            }
+        }
+
+        $raw = '';
+        try {
+            $raw = $this->fileRepository->setServer($server)->getContent('/server.properties');
+        } catch (\Throwable $ignored) {
+        }
+
+        $updated = $this->mc->updateProperties($raw, $clean);
+        $this->fileRepository->setServer($server)->putContent('/server.properties', $updated);
+
+        return new JsonResponse(['ok' => true, 'properties' => $this->mc->parseProperties($updated)]);
+    }
 }
