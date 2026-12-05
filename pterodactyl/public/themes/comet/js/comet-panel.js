@@ -1338,31 +1338,48 @@
         var diskLimitBytes = meta.limits && meta.limits.disk ? meta.limits.disk * 1048576 : 0;
 
         var heroSlot = stage.querySelector('#cn-hero-slot');
-        heroSlot.innerHTML =
-            '<section class="cn-hero-card">' +
-                '<div class="cn-hero-art" style="background-image:url(\'' + heroUrl.replace(/'/g, "\\'") + '\');"></div>' +
-                '<div class="cn-hero-scrim"></div>' +
-                '<div class="cn-hero-inner">' +
-                    '<div class="cn-hero-id">' +
-                        '<div class="cn-hero-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
-                        '<div style="min-width:0;flex:1;">' +
-                            '<div class="cn-hero-name-line">' +
-                                '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
-                                '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s') + '</strong></span>' +
-                            '</div>' +
-                            '<div class="cn-hero-pills">' +
-                                '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
-                                (meta.ip ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-ip"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11.5px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
+        if (!isConsoleOverview) {
+            heroSlot.innerHTML =
+                '<div class="cn-compact-strip">' +
+                    '<div class="cn-compact-left">' +
+                        '<div class="cn-compact-ico">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                        '<span class="cn-compact-name">' + esc(meta.name) + '</span>' +
+                        '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
+                    '</div>' +
+                    '<div class="cn-compact-actions">' +
+                        (rawSt === 'offline'
+                            ? '<button type="button" class="cn-compact-btn start" data-hero-pwr="start">&#9654; Start</button>'
+                            : '<button type="button" class="cn-compact-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                              '<button type="button" class="cn-compact-btn stop" data-hero-pwr="stop">&#9632; Stop</button>') +
+                    '</div>' +
+                '</div>';
+        } else {
+            heroSlot.innerHTML =
+                '<section class="cn-hero-card">' +
+                    '<div class="cn-hero-art" style="background-image:url(\'' + heroUrl.replace(/'/g, "\\'") + '\');"></div>' +
+                    '<div class="cn-hero-scrim"></div>' +
+                    '<div class="cn-hero-inner">' +
+                        '<div class="cn-hero-id">' +
+                            '<div class="cn-hero-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                            '<div style="min-width:0;flex:1;">' +
+                                '<div class="cn-hero-name-line">' +
+                                    '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
+                                    '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s') + '</strong></span>' +
+                                '</div>' +
+                                '<div class="cn-hero-pills">' +
+                                    '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
+                                    (meta.ip ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-ip"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11.5px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
+                                '</div>' +
                             '</div>' +
                         '</div>' +
+                        '<div class="cn-power-group">' +
+                            '<button type="button" class="cn-pwr-btn start-pill" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
+                            '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                            '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
+                        '</div>' +
                     '</div>' +
-                    '<div class="cn-power-group">' +
-                        '<button type="button" class="cn-pwr-btn start-pill" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
-                        '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
-                        '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
-                    '</div>' +
-                '</div>' +
-            '</section>';
+                '</section>';
+        }
 
         var copyBtn = heroSlot.querySelector('#cn-hero-copy-ip');
         if (copyBtn) {
@@ -1428,6 +1445,12 @@
 
     // 9. MINECRAFT-ONLY MODULES (Players, Versions, Plugins, Mods, Modpacks, Worlds, Addons, Properties)
     function openMcModule(uuid, tab) {
+        document.body.classList.remove('cn-subpage-native');
+        var oldSub = document.getElementById('cn-subpage-slot');
+        if (oldSub) oldSub.remove();
+        activeSubpageKey = '';
+        renderServerHeroAndTelemetry();
+
         var container = document.getElementById('cn-mc-drawer-panel');
         if (!container) {
             container = document.createElement('div');
@@ -2597,6 +2620,564 @@
         }
     }
 
+    // 11B. NATIVE CARBON MATTE SERVER SUBPAGES (Visihost 1:1 — replaces default Pterodactyl subpage chrome)
+    var NATIVE_SUBPAGES = ['startup', 'settings', 'backups', 'network', 'databases', 'schedules', 'users', 'activity'];
+    var activeSubpageKey = '';
+
+    function bindCopyMini(root) {
+        root.querySelectorAll('[data-copy-txt]').forEach(function (btn) {
+            btn.onclick = function () {
+                var txt = btn.getAttribute('data-copy-txt') || '';
+                if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
+                var old = btn.textContent;
+                btn.textContent = 'Copied';
+                setTimeout(function () { btn.textContent = old; }, 1200);
+            };
+        });
+    }
+
+    function ensureSubpageSlot() {
+        var el = document.getElementById('cn-subpage-slot');
+        if (!el) {
+            el = document.createElement('section');
+            el.id = 'cn-subpage-slot';
+            el.className = 'cn-subpage-stage';
+            var stage = document.getElementById('cn-server-stage');
+            document.body.insertBefore(el, stage ? stage.nextSibling : null);
+        }
+        return el;
+    }
+
+    function mountNativeSubpage(srvId, sub, forceRefresh) {
+        if (!sub || NATIVE_SUBPAGES.indexOf(sub) === -1 || activeMcTab) {
+            var oldSlot = document.getElementById('cn-subpage-slot');
+            if (oldSlot) oldSlot.remove();
+            activeSubpageKey = '';
+            return;
+        }
+        var key = srvId + ':' + sub;
+        var slot = ensureSubpageSlot();
+        if (!forceRefresh && activeSubpageKey === key && slot.innerHTML !== '') return;
+        activeSubpageKey = key;
+        slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">Loading ' + esc(sub) + '...</div></div>';
+
+        if (sub === 'startup') renderNativeStartup(srvId, slot);
+        else if (sub === 'settings') renderNativeSettings(srvId, slot);
+        else if (sub === 'backups') renderNativeBackups(srvId, slot);
+        else if (sub === 'network') renderNativeNetwork(srvId, slot);
+        else if (sub === 'databases') renderNativeDatabases(srvId, slot);
+        else if (sub === 'schedules') renderNativeSchedules(srvId, slot);
+        else if (sub === 'users') renderNativeUsers(srvId, slot);
+        else if (sub === 'activity') renderNativeActivity(srvId, slot);
+    }
+
+    function renderNativeStartup(srvId, slot) {
+        api('/api/client/servers/' + srvId + '/startup').then(function (r) {
+            var vars = (r && r.data) || [];
+            var meta = (r && r.meta) || {};
+            var cmd = meta.startup_command || (currentServerMeta && currentServerMeta.invocation) || '';
+            var images = meta.docker_images || {};
+            var currentImg = (currentServerMeta && currentServerMeta.dockerImage) || '';
+
+            var imgOptions = Object.keys(images).map(function (label) {
+                var val = images[label];
+                return '<option value="' + esc(val) + '"' + (val === currentImg ? ' selected' : '') + '>' + esc(label) + '</option>';
+            }).join('');
+
+            var varCards = vars.map(function (item) {
+                var v = item.attributes || {};
+                var val = v.server_value != null ? v.server_value : (v.default_value || '');
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">' + esc(v.name || v.env_variable) + '</span>' +
+                    '<span class="cn-badge">' + esc(v.env_variable) + '</span></div>' +
+                    '<div class="cn-copy-field-row">' +
+                        '<input class="cn-field-input cn-var-inp" data-vkey="' + esc(v.env_variable) + '" value="' + esc(val) + '"' + (v.is_editable === false ? ' disabled' : '') + ' />' +
+                        (v.is_editable !== false ? '<button type="button" class="cn-btn light cn-var-save" data-vkey="' + esc(v.env_variable) + '">Save</button>' : '') +
+                    '</div>' +
+                    '<div class="cn-sub-card-sub">' + esc(v.description || 'Environment variable') + ' &bull; Rules: <code>' + esc(v.rules || 'string') + '</code></div>' +
+                '</div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head">' +
+                        '<span class="cn-sub-card-title">Startup Command</span>' +
+                        '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(cmd) + '">Copy</button>' +
+                    '</div>' +
+                    '<div class="cn-code-block">' + esc(cmd || 'No startup command returned.') + '</div>' +
+                    '<div class="cn-sub-card-sub">This command is dynamically constructed from your server configuration and variables below.</div>' +
+                '</div>' +
+                (imgOptions ? '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">Docker Image</span></div>' +
+                    '<select class="cn-field-input" id="cn-st-docker">' + imgOptions + '</select>' +
+                    '<div class="cn-sub-card-sub">Select the Docker image environment to execute this server container in.</div>' +
+                '</div>' : '') +
+                '<div class="cn-section-head-row"><span class="cn-sub-card-title">Server Variables</span><span class="cn-mc-sub">' + vars.length + ' variables</span></div>' +
+                '<div class="cn-var-grid">' + (varCards || '<div class="cn-sub-card"><div class="cn-mc-sub">No editable variables defined for this egg.</div></div>') + '</div>';
+
+            bindCopyMini(slot);
+            var dSel = slot.querySelector('#cn-st-docker');
+            if (dSel) {
+                dSel.onchange = function () {
+                    api('/api/client/servers/' + srvId + '/settings/docker-image', { method: 'PUT', body: JSON.stringify({ docker_image: dSel.value }) })
+                        .then(function () { if (currentServerMeta) currentServerMeta.dockerImage = dSel.value; renderNativeStartup(srvId, slot); })
+                        .catch(function (e) { alert(e.message); });
+                };
+            }
+            slot.querySelectorAll('.cn-var-save').forEach(function (btn) {
+                btn.onclick = function () {
+                    var k = btn.getAttribute('data-vkey');
+                    var inp = slot.querySelector('.cn-var-inp[data-vkey="' + k + '"]');
+                    btn.disabled = true; btn.textContent = 'Saving...';
+                    api('/api/client/servers/' + srvId + '/startup/variable', { method: 'PUT', body: JSON.stringify({ key: k, value: inp.value }) })
+                        .then(function () { renderNativeStartup(srvId, slot); })
+                        .catch(function (e) { btn.disabled = false; btn.textContent = 'Save'; alert(e.message); });
+                };
+            });
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
+    function renderNativeSettings(srvId, slot) {
+        var m = currentServerMeta || {};
+        var sftp = m.sftp || {};
+        var sftpHost = sftp.ip ? ('sftp://' + sftp.ip + ':' + (sftp.port || 2022)) : 'Unavailable';
+        var sftpUser = (user ? user.username : 'user') + '.' + srvId;
+
+        slot.innerHTML =
+            '<div class="cn-grid-2">' +
+                '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">SFTP Details</span>' +
+                    '<a class="cn-btn light" href="' + esc(sftpHost !== 'Unavailable' ? ('sftp://' + encodeURIComponent(sftpUser) + '@' + sftp.ip + ':' + (sftp.port || 2022)) : '#') + '">Launch SFTP</a></div>' +
+                    '<div><label class="cn-field-lbl">Server Address</label><div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(sftpHost) + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(sftpHost) + '">Copy</button></div></div>' +
+                    '<div><label class="cn-field-lbl">Username</label><div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(sftpUser) + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(sftpUser) + '">Copy</button></div></div>' +
+                    '<div class="cn-sub-card-sub">Your SFTP password is the same password you use to access this panel.</div>' +
+                '</div>' +
+                '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">Rename &amp; Description</span></div>' +
+                    '<div><label class="cn-field-lbl">Server Name</label><input class="cn-field-input" id="cn-set-name" value="' + esc(m.name || '') + '" /></div>' +
+                    '<div><label class="cn-field-lbl">Description</label><textarea class="cn-field-textarea" id="cn-set-desc" rows="2">' + esc(m.description || '') + '</textarea></div>' +
+                    '<div><button type="button" class="cn-btn light" id="cn-set-save">Save Server Details</button></div>' +
+                '</div>' +
+            '</div>' +
+            '<div class="cn-grid-2">' +
+                '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">Debug Information</span><span class="cn-badge cyan">' + esc(m.node || 'Node') + '</span></div>' +
+                    '<div><label class="cn-field-lbl">Server UUID</label><div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(m.uuid || srvId) + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(m.uuid || srvId) + '">Copy</button></div></div>' +
+                '</div>' +
+                '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">Reinstall Server</span></div>' +
+                    '<div class="cn-sub-card-sub">Runs the egg install script again. Existing files may be modified or overwritten.</div>' +
+                    '<div><button type="button" class="cn-btn danger" id="cn-set-reinstall">Reinstall Server</button></div>' +
+                '</div>' +
+            '</div>';
+
+        bindCopyMini(slot);
+        slot.querySelector('#cn-set-save').onclick = function () {
+            var btn = slot.querySelector('#cn-set-save');
+            var nm = slot.querySelector('#cn-set-name').value.trim();
+            var ds = slot.querySelector('#cn-set-desc').value.trim();
+            if (!nm) return;
+            btn.disabled = true; btn.textContent = 'Saving...';
+            api('/api/client/servers/' + srvId + '/settings/rename', { method: 'POST', body: JSON.stringify({ name: nm, description: ds }) })
+                .then(function () {
+                    if (currentServerMeta) { currentServerMeta.name = nm; currentServerMeta.description = ds; }
+                    updateServerHeroAndTelemetry();
+                    btn.textContent = 'Saved!'; setTimeout(function () { btn.disabled = false; btn.textContent = 'Save Server Details'; }, 1400);
+                })
+                .catch(function (e) { btn.disabled = false; btn.textContent = 'Save Server Details'; alert(e.message); });
+        };
+        slot.querySelector('#cn-set-reinstall').onclick = function () {
+            if (!confirm('Reinstall this server now? Some files may be overwritten.')) return;
+            api('/api/client/servers/' + srvId + '/settings/reinstall', { method: 'POST', body: '{}' })
+                .then(function () { alert('Server reinstallation has started.'); })
+                .catch(function (e) { alert(e.message); });
+        };
+    }
+
+    function renderNativeBackups(srvId, slot) {
+        api('/api/client/servers/' + srvId + '/backups').then(function (r) {
+            var list = (r && r.data) || [];
+            var limit = (r && r.meta && r.meta.backup_count != null) ? r.meta.backup_count : ((currentServerMeta && currentServerMeta.limits && currentServerMeta.limits.backups) || list.length);
+            var cards = list.map(function (item) {
+                var b = item.attributes || {};
+                var dt = b.created_at ? new Date(b.created_at).toLocaleString() : '';
+                return '<div class="cn-mc-card">' +
+                    '<div class="cn-mc-card-top"><div class="cn-mc-meta">' +
+                        '<div class="cn-mc-title">' + esc(b.name || b.uuid) +
+                            (b.is_locked ? ' <span class="cn-badge amber">Locked</span>' : '') +
+                            (b.is_successful === false ? ' <span class="cn-badge red">Failed</span>' : ' <span class="cn-badge green">' + fmtBytes(b.bytes || 0) + '</span>') +
+                        '</div>' +
+                        '<div class="cn-mc-sub">' + esc(dt) + (b.checksum ? ' &bull; ' + esc(String(b.checksum).slice(0, 14)) : '') + '</div>' +
+                    '</div></div>' +
+                    '<div class="cn-mc-foot">' +
+                        '<button type="button" class="cn-btn" data-bkdl="' + esc(b.uuid) + '">Download</button>' +
+                        '<button type="button" class="cn-btn" data-bkrest="' + esc(b.uuid) + '">Restore</button>' +
+                        '<button type="button" class="cn-btn" data-bklk="' + esc(b.uuid) + '">' + (b.is_locked ? 'Unlock' : 'Lock') + '</button>' +
+                        (!b.is_locked ? '<button type="button" class="cn-btn danger" data-bkdel="' + esc(b.uuid) + '">Delete</button>' : '') +
+                    '</div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-section-head-row">' +
+                    '<div><div class="cn-sub-card-title">Backups</div><div class="cn-mc-sub">' + list.length + (limit ? ' / ' + limit : '') + ' backups stored</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-bk-new">Create Backup</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No backups created yet.</div></div>') + '</div>';
+
+            slot.querySelector('#cn-bk-new').onclick = function () {
+                openModal('Create Backup',
+                    '<input id="cn-bk-name" class="cn-field-input" placeholder="Backup name (optional)" />' +
+                    '<textarea id="cn-bk-ign" class="cn-field-textarea" rows="3" placeholder="Ignored files/folders (one per line, optional)"></textarea>' +
+                    '<label style="font-size:13px;"><input type="checkbox" id="cn-bk-lock" /> Lock backup to prevent accidental deletion</label>' +
+                    '<button type="button" class="cn-btn light" id="cn-bk-go">Start Backup</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-bk-go').onclick = function () {
+                            api('/api/client/servers/' + srvId + '/backups', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    name: mb.querySelector('#cn-bk-name').value.trim() || undefined,
+                                    ignored: mb.querySelector('#cn-bk-ign').value.trim() || undefined,
+                                    is_locked: mb.querySelector('#cn-bk-lock').checked
+                                })
+                            }).then(function () { closeModal(); renderNativeBackups(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        };
+                    }
+                );
+            };
+            slot.querySelectorAll('[data-bkdl]').forEach(function (b) {
+                b.onclick = function () {
+                    api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bkdl') + '/download')
+                        .then(function (d) { if (d && d.attributes && d.attributes.url) window.location.href = d.attributes.url; })
+                        .catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-bkrest]').forEach(function (b) {
+                b.onclick = function () {
+                    if (!confirm('Restore this backup? Current conflicting files may be overwritten.')) return;
+                    api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bkrest') + '/restore', { method: 'POST', body: JSON.stringify({ truncate: false }) })
+                        .then(function () { alert('Backup restore queued.'); }).catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-bklk]').forEach(function (b) {
+                b.onclick = function () {
+                    api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bklk') + '/lock', { method: 'POST', body: '{}' })
+                        .then(function () { renderNativeBackups(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-bkdel]').forEach(function (b) {
+                b.onclick = function () {
+                    if (!confirm('Delete this backup permanently?')) return;
+                    api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bkdel'), { method: 'DELETE' })
+                        .then(function () { renderNativeBackups(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
+    function renderNativeNetwork(srvId, slot) {
+        api('/api/client/servers/' + srvId + '/network/allocations').then(function (r) {
+            var list = (r && r.data) || [];
+            var cards = list.map(function (item) {
+                var a = item.attributes || {};
+                var addr = (a.ip_alias || a.ip) + ':' + a.port;
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title" style="font-family:monospace;">' + esc(addr) + '</span>' +
+                    (a.is_default ? '<span class="cn-badge cyan">Primary</span>' : '') + '</div>' +
+                    '<div class="cn-copy-field-row">' +
+                        '<input class="cn-field-input cn-al-note" data-aid="' + a.id + '" placeholder="Allocation notes..." value="' + esc(a.notes || '') + '" />' +
+                        '<button type="button" class="cn-btn cn-al-savenote" data-aid="' + a.id + '">Save Note</button>' +
+                    '</div>' +
+                    (!a.is_default ? '<div class="cn-mc-foot">' +
+                        '<button type="button" class="cn-btn light" data-alprim="' + a.id + '">Make Primary</button>' +
+                        '<button type="button" class="cn-btn danger" data-aldel="' + a.id + '">Delete</button>' +
+                    '</div>' : '') +
+                '</div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-section-head-row">' +
+                    '<div><div class="cn-sub-card-title">Network Allocations</div><div class="cn-mc-sub">' + list.length + ' assigned port(s)</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-al-new">Create Allocation</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + cards + '</div>';
+
+            slot.querySelector('#cn-al-new').onclick = function () {
+                api('/api/client/servers/' + srvId + '/network/allocations', { method: 'POST', body: '{}' })
+                    .then(function () { renderNativeNetwork(srvId, slot); }).catch(function (e) { alert(e.message); });
+            };
+            slot.querySelectorAll('.cn-al-savenote').forEach(function (b) {
+                b.onclick = function () {
+                    var id = b.getAttribute('data-aid');
+                    var note = slot.querySelector('.cn-al-note[data-aid="' + id + '"]').value;
+                    api('/api/client/servers/' + srvId + '/network/allocations/' + id, { method: 'POST', body: JSON.stringify({ notes: note }) })
+                        .then(function () { b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save Note'; }, 1000); })
+                        .catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-alprim]').forEach(function (b) {
+                b.onclick = function () {
+                    api('/api/client/servers/' + srvId + '/network/allocations/' + b.getAttribute('data-alprim') + '/primary', { method: 'POST', body: '{}' })
+                        .then(function () { renderNativeNetwork(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-aldel]').forEach(function (b) {
+                b.onclick = function () {
+                    if (!confirm('Remove this allocation?')) return;
+                    api('/api/client/servers/' + srvId + '/network/allocations/' + b.getAttribute('data-aldel'), { method: 'DELETE' })
+                        .then(function () { renderNativeNetwork(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
+    function renderNativeDatabases(srvId, slot) {
+        api('/api/client/servers/' + srvId + '/databases?include=password').then(function (r) {
+            var list = (r && r.data) || [];
+            var cards = list.map(function (item) {
+                var db = item.attributes || {};
+                var host = db.host ? (db.host.address + ':' + db.host.port) : '';
+                var pw = (db.relationships && db.relationships.password && db.relationships.password.attributes && db.relationships.password.attributes.password) || '';
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">' + esc(db.name) + '</span><span class="cn-badge cyan">' + esc(host) + '</span></div>' +
+                    '<div class="cn-mc-sub">Username: <code>' + esc(db.username || '') + '</code> &bull; Connections From: <code>' + esc(db.connections_from || '%') + '</code></div>' +
+                    '<div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(pw || 'Click Rotate to generate') + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(pw) + '">Copy</button></div>' +
+                    '<div class="cn-mc-foot">' +
+                        '<button type="button" class="cn-btn" data-dbrot="' + esc(db.id) + '">Rotate Password</button>' +
+                        '<button type="button" class="cn-btn danger" data-dbdel="' + esc(db.id) + '">Delete</button>' +
+                    '</div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-section-head-row">' +
+                    '<div><div class="cn-sub-card-title">Databases</div><div class="cn-mc-sub">' + list.length + ' active database(s)</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-db-new">New Database</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No databases created yet.</div></div>') + '</div>';
+
+            bindCopyMini(slot);
+            slot.querySelector('#cn-db-new').onclick = function () {
+                openModal('Create Database',
+                    '<input id="cn-db-n" class="cn-field-input" placeholder="Database name" required />' +
+                    '<input id="cn-db-r" class="cn-field-input" value="%" placeholder="Connections from (% = anywhere)" />' +
+                    '<button type="button" class="cn-btn light" id="cn-db-go">Create Database</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-db-go').onclick = function () {
+                            api('/api/client/servers/' + srvId + '/databases', {
+                                method: 'POST',
+                                body: JSON.stringify({ database: mb.querySelector('#cn-db-n').value.trim(), remote: mb.querySelector('#cn-db-r').value.trim() || '%' })
+                            }).then(function () { closeModal(); renderNativeDatabases(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        };
+                    }
+                );
+            };
+            slot.querySelectorAll('[data-dbrot]').forEach(function (b) {
+                b.onclick = function () {
+                    api('/api/client/servers/' + srvId + '/databases/' + b.getAttribute('data-dbrot') + '/rotate-password', { method: 'POST', body: '{}' })
+                        .then(function () { renderNativeDatabases(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-dbdel]').forEach(function (b) {
+                b.onclick = function () {
+                    if (!confirm('Delete this database permanently?')) return;
+                    api('/api/client/servers/' + srvId + '/databases/' + b.getAttribute('data-dbdel'), { method: 'DELETE' })
+                        .then(function () { renderNativeDatabases(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
+    function renderNativeSchedules(srvId, slot) {
+        api('/api/client/servers/' + srvId + '/schedules').then(function (r) {
+            var list = (r && r.data) || [];
+            var cards = list.map(function (item) {
+                var s = item.attributes || {};
+                var cr = s.cron || {};
+                var cronExpr = [cr.minute || '*', cr.hour || '*', cr.day_of_month || '*', cr.month || '*', cr.day_of_week || '*'].join(' ');
+                var tasks = (s.relationships && s.relationships.tasks && s.relationships.tasks.data) || [];
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">' + esc(s.name) + '</span>' +
+                    '<span class="cn-badge ' + (s.is_active ? 'green' : 'amber') + '">' + (s.is_active ? 'Active' : 'Inactive') + '</span></div>' +
+                    '<div class="cn-mc-sub">Cron: <code>' + esc(cronExpr) + '</code> &bull; Tasks: ' + tasks.length + ' &bull; ' + (s.only_when_online ? 'Online Only' : 'Always') + '</div>' +
+                    '<div class="cn-mc-foot">' +
+                        '<button type="button" class="cn-btn light" data-scrun="' + s.id + '">Run Now</button>' +
+                        '<button type="button" class="cn-btn" data-sctasks="' + s.id + '">Manage Tasks (' + tasks.length + ')</button>' +
+                        '<button type="button" class="cn-btn danger" data-scdel="' + s.id + '">Delete</button>' +
+                    '</div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-section-head-row">' +
+                    '<div><div class="cn-sub-card-title">Schedules</div><div class="cn-mc-sub">Automate commands, restarts, and backups</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-sc-new">Create Schedule</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No schedules created yet.</div></div>') + '</div>';
+
+            slot.querySelector('#cn-sc-new').onclick = function () {
+                openModal('Create Schedule',
+                    '<input id="cn-sc-name" class="cn-field-input" placeholder="Schedule name (e.g. Daily Restart)" required />' +
+                    '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">' +
+                        '<input id="cn-sc-m" class="cn-field-input" value="0" title="Minute" />' +
+                        '<input id="cn-sc-h" class="cn-field-input" value="*/6" title="Hour" />' +
+                        '<input id="cn-sc-dm" class="cn-field-input" value="*" title="Day of Month" />' +
+                        '<input id="cn-sc-mo" class="cn-field-input" value="*" title="Month" />' +
+                        '<input id="cn-sc-dw" class="cn-field-input" value="*" title="Day of Week" />' +
+                    '</div>' +
+                    '<label style="font-size:13px;"><input type="checkbox" id="cn-sc-onl" checked /> Only when server is online</label>' +
+                    '<label style="font-size:13px;"><input type="checkbox" id="cn-sc-act" checked /> Schedule enabled</label>' +
+                    '<button type="button" class="cn-btn light" id="cn-sc-go">Create Schedule</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-sc-go').onclick = function () {
+                            api('/api/client/servers/' + srvId + '/schedules', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    name: mb.querySelector('#cn-sc-name').value.trim(),
+                                    minute: mb.querySelector('#cn-sc-m').value.trim(),
+                                    hour: mb.querySelector('#cn-sc-h').value.trim(),
+                                    day_of_month: mb.querySelector('#cn-sc-dm').value.trim(),
+                                    month: mb.querySelector('#cn-sc-mo').value.trim(),
+                                    day_of_week: mb.querySelector('#cn-sc-dw').value.trim(),
+                                    only_when_online: mb.querySelector('#cn-sc-onl').checked,
+                                    is_active: mb.querySelector('#cn-sc-act').checked
+                                })
+                            }).then(function () { closeModal(); renderNativeSchedules(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        };
+                    }
+                );
+            };
+            slot.querySelectorAll('[data-scrun]').forEach(function (b) {
+                b.onclick = function () {
+                    api('/api/client/servers/' + srvId + '/schedules/' + b.getAttribute('data-scrun') + '/execute', { method: 'POST', body: '{}' })
+                        .then(function () { alert('Schedule execution triggered.'); }).catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-scdel]').forEach(function (b) {
+                b.onclick = function () {
+                    if (!confirm('Delete this schedule?')) return;
+                    api('/api/client/servers/' + srvId + '/schedules/' + b.getAttribute('data-scdel'), { method: 'DELETE' })
+                        .then(function () { renderNativeSchedules(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+            slot.querySelectorAll('[data-sctasks]').forEach(function (b) {
+                b.onclick = function () {
+                    var sid = b.getAttribute('data-sctasks');
+                    var schedObj = list.find(function (x) { return String(x.attributes.id) === String(sid); });
+                    var tList = (schedObj && schedObj.attributes.relationships && schedObj.attributes.relationships.tasks && schedObj.attributes.relationships.tasks.data) || [];
+                    var tHtml = tList.map(function (t) {
+                        var ta = t.attributes || {};
+                        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#0a0c10;border:1px solid #1e222b;">' +
+                            '<div><strong style="font-size:12.5px;">' + esc(ta.action) + '</strong> <span class="cn-mc-sub">' + esc(ta.payload || '') + ' (' + (ta.time_offset || 0) + 's)</span></div>' +
+                            '<button type="button" class="cn-btn danger" data-tdel="' + ta.id + '">Remove</button></div>';
+                    }).join('') || '<div class="cn-mc-sub">No tasks in this schedule yet.</div>';
+
+                    openModal('Schedule Tasks',
+                        tHtml +
+                        '<hr style="border-color:#1e222b;" />' +
+                        '<select id="cn-tk-act" class="cn-field-input"><option value="command">Send Command</option><option value="power">Send Power Action</option><option value="backup">Create Backup</option></select>' +
+                        '<input id="cn-tk-pay" class="cn-field-input" placeholder="Command or power signal (start/restart/stop)" />' +
+                        '<input id="cn-tk-off" class="cn-field-input" type="number" value="0" placeholder="Time offset (seconds)" />' +
+                        '<button type="button" class="cn-btn light" id="cn-tk-add">Add Task</button>',
+                        function (mb) {
+                            mb.querySelectorAll('[data-tdel]').forEach(function (db) {
+                                db.onclick = function () {
+                                    api('/api/client/servers/' + srvId + '/schedules/' + sid + '/tasks/' + db.getAttribute('data-tdel'), { method: 'DELETE' })
+                                        .then(function () { closeModal(); renderNativeSchedules(srvId, slot); });
+                                };
+                            });
+                            mb.querySelector('#cn-tk-add').onclick = function () {
+                                api('/api/client/servers/' + srvId + '/schedules/' + sid + '/tasks', {
+                                    method: 'POST',
+                                    body: JSON.stringify({
+                                        action: mb.querySelector('#cn-tk-act').value,
+                                        payload: mb.querySelector('#cn-tk-pay').value.trim(),
+                                        time_offset: Number(mb.querySelector('#cn-tk-off').value) || 0,
+                                        continue_on_failure: false
+                                    })
+                                }).then(function () { closeModal(); renderNativeSchedules(srvId, slot); }).catch(function (e) { alert(e.message); });
+                            };
+                        }
+                    );
+                };
+            });
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
+    function renderNativeUsers(srvId, slot) {
+        Promise.all([
+            api('/api/client/servers/' + srvId + '/users'),
+            api('/api/client/permissions').catch(function () { return { attributes: { permissions: {} } }; })
+        ]).then(function (pair) {
+            var list = (pair[0] && pair[0].data) || [];
+            var permGroups = (pair[1] && pair[1].attributes && pair[1].attributes.permissions) || {};
+            var allPermKeys = [];
+            Object.keys(permGroups).forEach(function (grp) {
+                var keys = Object.keys((permGroups[grp] && permGroups[grp].keys) || {});
+                keys.forEach(function (k) { allPermKeys.push(grp + '.' + k); });
+            });
+
+            var cards = list.map(function (item) {
+                var u = item.attributes || {};
+                return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-meta">' +
+                    '<div class="cn-mc-title">' + esc(u.username || u.email) + ' <span class="cn-badge cyan">' + (u.permissions || []).length + ' perms</span></div>' +
+                    '<div class="cn-mc-sub">' + esc(u.email) + '</div></div></div>' +
+                    '<div class="cn-mc-foot"><button type="button" class="cn-btn danger" data-udel="' + esc(u.uuid) + '">Remove User</button></div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-section-head-row">' +
+                    '<div><div class="cn-sub-card-title">Subusers</div><div class="cn-mc-sub">Share panel access cleanly with granular permissions</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-usr-new">Invite Subuser</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No subusers added to this server.</div></div>') + '</div>';
+
+            slot.querySelector('#cn-usr-new').onclick = function () {
+                var checksHtml = allPermKeys.slice(0, 32).map(function (pk) {
+                    return '<label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" class="cn-up-chk" value="' + esc(pk) + '" /> <code>' + esc(pk) + '</code></label>';
+                }).join('');
+                openModal('Invite Subuser',
+                    '<input id="cn-up-email" type="email" class="cn-field-input" placeholder="user@domain.com" required />' +
+                    '<div style="max-height:220px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #1e222b;border-radius:9px;">' + (checksHtml || '<span class="cn-mc-sub">No permissions list</span>') + '</div>' +
+                    '<button type="button" class="cn-btn light" id="cn-up-go">Send Invite</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-up-go').onclick = function () {
+                            var perms = [];
+                            mb.querySelectorAll('.cn-up-chk:checked').forEach(function (c) { perms.push(c.value); });
+                            api('/api/client/servers/' + srvId + '/users', {
+                                method: 'POST',
+                                body: JSON.stringify({ email: mb.querySelector('#cn-up-email').value.trim(), permissions: perms })
+                            }).then(function () { closeModal(); renderNativeUsers(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        };
+                    }
+                );
+            };
+            slot.querySelectorAll('[data-udel]').forEach(function (b) {
+                b.onclick = function () {
+                    if (!confirm('Remove this subuser?')) return;
+                    api('/api/client/servers/' + srvId + '/users/' + b.getAttribute('data-udel'), { method: 'DELETE' })
+                        .then(function () { renderNativeUsers(srvId, slot); }).catch(function (e) { alert(e.message); });
+                };
+            });
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
+    function renderNativeActivity(srvId, slot) {
+        api('/api/client/servers/' + srvId + '/activity?include=actor').then(function (r) {
+            var list = (r && r.data) || [];
+            var rows = list.map(function (item) {
+                var a = item.attributes || {};
+                var actor = (a.relationships && a.relationships.actor && a.relationships.actor.attributes) || {};
+                return '<div class="cn-sub-card"><div class="cn-sub-card-head">' +
+                    '<div><div class="cn-sub-card-title" style="font-size:13.5px;">' + esc(a.event || 'activity') + '</div>' +
+                    '<div class="cn-mc-sub">' + esc(actor.email || actor.username || 'System') + ' &bull; ' + esc(a.ip || '') + '</div></div>' +
+                    '<span class="cn-badge">' + esc(a.timestamp ? new Date(a.timestamp).toLocaleString() : '') + '</span>' +
+                '</div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-section-head-row"><div class="cn-sub-card-title">Activity Logs</div><span class="cn-mc-sub">' + list.length + ' recent events</span></div>' +
+                (rows || '<div class="cn-sub-card"><div class="cn-mc-sub">No activity events recorded yet.</div></div>');
+        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
+    }
+
     var uptimeTicker = null;
     var lastObservedPath = window.location.pathname;
 
@@ -2609,6 +3190,7 @@
         var srvRoute = parseServerRoute();
         var isSrv = !!srvRoute;
         var isConsoleTab = isSrv && srvRoute.sub === 'console' && !activeMcTab;
+        var isNativeSub = isSrv && !activeMcTab && NATIVE_SUBPAGES.indexOf(srvRoute.sub) !== -1;
 
         document.body.classList.toggle('cn-panel-active', !!user);
         document.body.classList.toggle('cn-route-auth', isAuth);
@@ -2616,12 +3198,18 @@
         document.body.classList.toggle('cn-route-account', isAcc && !!user);
         document.body.classList.toggle('cn-route-server', isSrv && !!user);
         document.body.classList.toggle('cn-tab-console', isConsoleTab);
+        document.body.classList.toggle('cn-subpage-native', isNativeSub && !!user);
 
         if (!isConsoleTab) {
             ['cn-console-slot', 'cn-metrics-slot', 'cn-charts-slot'].forEach(function (id) {
                 var s = document.getElementById(id);
                 if (s) s.innerHTML = '';
             });
+        }
+        if (!isNativeSub) {
+            var oldSub = document.getElementById('cn-subpage-slot');
+            if (oldSub) oldSub.remove();
+            activeSubpageKey = '';
         }
 
         if (!isAuth) {
@@ -2653,10 +3241,12 @@
             document.body.classList.remove('cn-mc-active');
             if (serverResTimer) { clearInterval(serverResTimer); serverResTimer = null; }
             if (uptimeTicker) { clearInterval(uptimeTicker); uptimeTicker = null; }
-            ['cn-server-stage', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
+            ['cn-server-stage', 'cn-subpage-slot', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.remove();
             });
+            activeSubpageKey = '';
+            document.body.classList.remove('cn-subpage-native');
         }
     }
 
@@ -2707,6 +3297,12 @@
                 currentIsMinecraft = !!cStat.is_minecraft;
                 currentServerMeta = {
                     name: sAttr.name || ('Server ' + srvRoute.id),
+                    description: sAttr.description || '',
+                    uuid: sAttr.uuid || srvRoute.id,
+                    node: sAttr.node || '',
+                    invocation: sAttr.invocation || '',
+                    dockerImage: sAttr.docker_image || '',
+                    sftp: sAttr.sftp_details || {},
                     ip: ip,
                     eggType: cStat.egg_type || 'generic',
                     eggName: cStat.egg_name || 'Server',
@@ -2715,6 +3311,7 @@
                 ensureTopbar();
                 ensureDrawer(srvRoute.id);
                 renderServerHeroAndTelemetry();
+                mountNativeSubpage(srvRoute.id, srvRoute.sub, true);
                 fetchServerLiveState();
                 if (serverResTimer) clearInterval(serverResTimer);
                 serverResTimer = setInterval(fetchServerLiveState, 2000);
@@ -2730,6 +3327,7 @@
         } else {
             ensureDrawer(srvRoute.id);
             renderServerHeroAndTelemetry();
+            mountNativeSubpage(srvRoute.id, srvRoute.sub, false);
         }
     }
 

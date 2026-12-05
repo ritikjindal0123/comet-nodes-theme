@@ -16,7 +16,7 @@
 
 <link rel="icon" type="image/png" href="{{ $cometFavicon }}" />
 <link rel="shortcut icon" href="{{ $cometFavicon }}" />
-<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=2.0.1" />
+<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=2.1.0" />
 
 <script>
     window.CometThemeConfig = {!! json_encode($cometSettings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};
