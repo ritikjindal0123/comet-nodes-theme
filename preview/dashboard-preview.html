@@ -1,0 +1,1540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comet Nodes — Servers</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --cn-bg: #080b11;
+            --cn-nav: rgba(9, 13, 21, 0.88);
+            --cn-card: #0d121c;
+            --cn-card-elevated: #131a28;
+            --cn-input: #0a0e16;
+            --cn-border: #1a2233;
+            --cn-border-hover: #28354d;
+            --cn-text: #f8fafc;
+            --cn-secondary: #94a3b8;
+            --cn-muted: #64748b;
+            --cn-accent: #38bdf8;
+            --cn-accent-soft: #7dd3fc;
+            --cn-online: #34d399;
+            --cn-starting: #fbbf24;
+            --cn-offline: #f43f5e;
+        }
+
+        html, body {
+            min-height: 100%;
+            background-color: var(--cn-bg);
+            color: var(--cn-text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: clip;
+        }
+
+        /* =========================================================
+           1-SECOND FINALIZED COMET LOADING SCREEN
+           ========================================================= */
+        #ptero-comet-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s ease;
+        }
+
+        #ptero-comet-loader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .streak-layer {
+            position: fixed;
+            inset: 0;
+            transform: rotate(45deg) scale(1.6);
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .streak {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0) 0%, rgba(125, 211, 252, 0.7) 55%, rgba(255, 255, 255, 0.95) 100%);
+            opacity: 0;
+            animation: cometStreakFly 1.0s linear infinite;
+        }
+
+        .streak-1 { top: 20%; left: 110%; width: 140px; animation-delay: 0.05s; }
+        .streak-2 { top: 38%; left: 115%; width: 95px;  animation-delay: 0.38s; }
+        .streak-3 { top: 65%; left: 108%; width: 165px; animation-delay: 0.18s; }
+        .streak-4 { top: 82%; left: 112%; width: 110px; animation-delay: 0.56s; }
+
+        .comet-stage {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: cometEntry 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        .ambient-glow {
+            position: absolute;
+            width: 170px;
+            height: 170px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.22) 0%, rgba(37, 99, 235, 0.08) 45%, rgba(0, 0, 0, 0) 72%);
+            filter: blur(18px);
+            animation: haloPulse 1.0s ease-in-out infinite alternate;
+        }
+
+        .comet-svg {
+            width: 215px;
+            height: 215px;
+            overflow: visible;
+            filter: drop-shadow(0 0 18px rgba(56, 189, 248, 0.45));
+            animation: cometFloat 0.95s ease-in-out infinite alternate;
+        }
+
+        .coma-halo { transform-origin: 190px 140px; animation: comaBreath 0.8s ease-in-out infinite alternate; }
+        .comet-head { transform-origin: 190px 140px; }
+        .bow-shock { stroke-dasharray: 28 24; stroke-width: 2.2; opacity: 0.85; animation: bowShimmer 0.7s linear infinite; }
+        .ion-tail { transform-origin: 190px 140px; animation: tailFlicker 0.6s ease-in-out infinite alternate; }
+        .dust-tail { transform-origin: 190px 140px; animation: dustWave 0.85s ease-in-out infinite alternate; }
+        .stardust { opacity: 0; animation: cometDustDrift 0.9s linear infinite; }
+        .dust-1 { animation-delay: 0.0s; }
+        .dust-2 { animation-delay: 0.14s; }
+        .dust-3 { animation-delay: 0.28s; }
+        .dust-4 { animation-delay: 0.42s; }
+        .dust-5 { animation-delay: 0.56s; }
+        .dust-6 { animation-delay: 0.70s; }
+        .dust-7 { animation-delay: 0.84s; }
+
+        @keyframes cometEntry { 0% { opacity: 0; transform: translate(-28px, -28px) scale(0.9); } 100% { opacity: 1; transform: translate(0, 0) scale(1); } }
+        @keyframes cometFloat { 0% { transform: translate(0, 0); } 100% { transform: translate(3px, 3px); } }
+        @keyframes haloPulse { 0% { transform: scale(0.95); opacity: 0.75; } 100% { transform: scale(1.08); opacity: 1; } }
+        @keyframes comaBreath { 0% { transform: scale(0.94); opacity: 0.85; } 100% { transform: scale(1.08); opacity: 1; } }
+        @keyframes bowShimmer { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -52; } }
+        @keyframes tailFlicker { 0% { transform: scaleX(0.97) scaleY(0.96); opacity: 0.88; } 100% { transform: scaleX(1.03) scaleY(1.05); opacity: 1; } }
+        @keyframes dustWave { 0% { transform: scaleX(0.98) scaleY(1.02); opacity: 0.65; } 100% { transform: scaleX(1.04) scaleY(0.96); opacity: 0.82; } }
+        @keyframes cometDustDrift { 0% { transform: translate(0, 0) scale(1); opacity: 0.95; } 100% { transform: translate(-115px, 0) scale(0.12); opacity: 0; } }
+        @keyframes cometStreakFly { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 0.8; } 85% { opacity: 0.8; } 100% { transform: translateX(-220vw); opacity: 0; } }
+
+        /* =========================================================
+           ANIMATED COMET CANVAS BACKGROUND
+           ========================================================= */
+        #cn-space-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.72;
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            min-height: 100%;
+            overflow-x: clip;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =========================================================
+           NAVBAR (CLEAN MIDNIGHT GLASS + COMET NODES + MC HEAD)
+           ========================================================= */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            height: 60px;
+            background: var(--cn-nav);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .navbar-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            height: 100%;
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--cn-text);
+            user-select: none;
+        }
+
+        .brand-lockup-div {
+            width: 1px;
+            height: 17px;
+            background: #273247;
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid var(--cn-border);
+            background: rgba(16, 22, 34, 0.8);
+            color: var(--cn-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .nav-icon-btn.active,
+        .nav-icon-btn:hover {
+            color: var(--cn-text);
+            border-color: var(--cn-border-hover);
+            background: #141c2c;
+        }
+
+        /* Front-Facing Minecraft Head + Profile Dropdown */
+        .profile-wrap { position: relative; }
+
+        .mc-profile-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 10px;
+            border: 1px solid var(--cn-border);
+            background: rgba(16, 22, 34, 0.85);
+            color: var(--cn-text);
+            cursor: pointer;
+            transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .mc-profile-btn:hover {
+            border-color: var(--cn-border-hover);
+            background: #141c2c;
+        }
+
+        .mc-head-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #161d2b;
+            flex-shrink: 0;
+        }
+
+        .mc-head-box img,
+        .mc-head-box svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        .profile-name { font-size: 13px; font-weight: 500; color: var(--cn-text); }
+        @media (max-width: 520px) { .profile-name { display: none; } }
+
+        .profile-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 218px;
+            background: #0e1420;
+            border: 1px solid #212b3f;
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.88);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-6px) scale(0.97);
+            transform-origin: top right;
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+            z-index: 60;
+        }
+
+        .profile-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+
+        .dd-header {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--cn-border);
+            margin-bottom: 5px;
+        }
+
+        .dd-user-name { font-size: 13px; font-weight: 600; color: var(--cn-text); }
+        .dd-user-email { font-size: 11.5px; color: var(--cn-muted); margin-top: 2px; }
+
+        .dd-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 8px 10px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: var(--cn-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 0.12s ease, color 0.12s ease;
+        }
+
+        .dd-item:hover { background: rgba(255, 255, 255, 0.06); color: var(--cn-text); }
+        .dd-item.admin { color: #7dd3fc; }
+        .dd-item.danger:hover { background: rgba(244, 63, 94, 0.12); color: #fda4af; }
+        .dd-sep { height: 1px; background: var(--cn-border); margin: 5px 0; }
+        .hidden { display: none !important; }
+
+        /* =========================================================
+           MAIN EDITORIAL HEADER & CONTROLS
+           ========================================================= */
+        .main-content {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 20px 88px;
+            flex: 1;
+        }
+
+        .dash-hero {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .dash-title {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.025em;
+            color: var(--cn-text);
+            line-height: 1.15;
+        }
+
+        .dash-sub {
+            margin-top: 6px;
+            font-size: 14px;
+            color: var(--cn-muted);
+        }
+
+        .dash-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .dash-left-tools {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1 1 220px;
+            min-width: 0;
+            max-width: 340px;
+        }
+
+        @media (max-width: 560px) {
+            .dash-left-tools { width: 100%; }
+            .search-wrap { flex: 1 1 100%; max-width: none; }
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--cn-muted);
+            pointer-events: none;
+            display: flex;
+        }
+
+        .search-input {
+            width: 100%;
+            height: 40px;
+            background: rgba(13, 18, 28, 0.9);
+            border: 1px solid var(--cn-border);
+            border-radius: 10px;
+            padding: 0 12px 0 36px;
+            color: var(--cn-text);
+            font-size: 13.5px;
+            outline: none;
+            transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--cn-border-hover);
+            background: #101724;
+        }
+
+        .search-input::placeholder { color: #526075; }
+
+        .filter-chips {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px;
+            border-radius: 10px;
+            background: rgba(13, 18, 28, 0.9);
+            border: 1px solid var(--cn-border);
+        }
+
+        .filter-chip {
+            padding: 6px 12px;
+            border-radius: 7px;
+            border: none;
+            background: transparent;
+            color: var(--cn-secondary);
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+
+        .filter-chip.active {
+            background: #1a2335;
+            color: var(--cn-text);
+        }
+
+        .switch-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            background: rgba(13, 18, 28, 0.9);
+            border: 1px solid var(--cn-border);
+            font-size: 12.5px;
+            color: var(--cn-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .switch-label input { display: none; }
+
+        .switch-track {
+            width: 32px;
+            height: 18px;
+            border-radius: 999px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            position: relative;
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .switch-thumb {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #94a3b8;
+            transition: transform 0.18s ease, background-color 0.18s ease;
+        }
+
+        .switch-label input:checked + .switch-track {
+            background: rgba(56, 189, 248, 0.22);
+            border-color: rgba(56, 189, 248, 0.55);
+        }
+
+        .switch-label input:checked + .switch-track .switch-thumb {
+            transform: translateX(14px);
+            background: #7dd3fc;
+        }
+
+        /* =========================================================
+           PREMIUM VISIHOST-INSPIRED SERVER CARDS (COMET NODES EDITION)
+           ========================================================= */
+        .server-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+        }
+
+        @media (max-width: 820px) {
+            .server-grid { grid-template-columns: 1fr; }
+        }
+
+        .server-card {
+            position: relative;
+            border-radius: 14px;
+            background: var(--cn-card);
+            border: 1px solid var(--cn-border);
+            overflow: visible;
+            cursor: pointer;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.38);
+        }
+
+        .server-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--cn-border-hover);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.56);
+        }
+
+        /* Top Luminous Status Accent Strip (matches premium hosting design) */
+        .card-status-bar {
+            position: absolute;
+            top: -1px;
+            left: 16%;
+            right: 16%;
+            height: 2.5px;
+            border-radius: 0 0 999px 999px;
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        .server-card.status-online .card-status-bar {
+            background: linear-gradient(90deg, rgba(52, 211, 153, 0.1), #34d399 50%, rgba(52, 211, 153, 0.1));
+            box-shadow: 0 2px 14px rgba(52, 211, 153, 0.55);
+        }
+
+        .server-card.status-starting .card-status-bar {
+            background: linear-gradient(90deg, rgba(251, 191, 36, 0.1), #fbbf24 50%, rgba(251, 191, 36, 0.1));
+            box-shadow: 0 2px 14px rgba(251, 191, 36, 0.5);
+            animation: topBarPulse 1.2s ease-in-out infinite;
+        }
+
+        .server-card.status-offline .card-status-bar {
+            background: linear-gradient(90deg, rgba(244, 63, 94, 0.1), #f43f5e 50%, rgba(244, 63, 94, 0.1));
+            box-shadow: 0 2px 12px rgba(244, 63, 94, 0.45);
+        }
+
+        @keyframes topBarPulse {
+            0%, 100% { opacity: 0.65; }
+            50% { opacity: 1; }
+        }
+
+        /* Full-Bleed Card Egg Backdrop clipped safely inside inner shell */
+        .card-bg-layer {
+            position: absolute;
+            inset: 0;
+            border-radius: 13px;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .card-bg-art {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            opacity: 0.42;
+            transition: transform 0.4s ease, opacity 0.25s ease;
+        }
+
+        .server-card:hover .card-bg-art {
+            transform: scale(1.03);
+            opacity: 0.52;
+        }
+
+        .card-bg-scrim {
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(90deg, rgba(11, 15, 24, 0.94) 0%, rgba(11, 15, 24, 0.72) 56%, rgba(11, 15, 24, 0.48) 100%),
+                linear-gradient(180deg, rgba(11, 15, 24, 0.15) 0%, rgba(11, 15, 24, 0.88) 100%);
+        }
+
+        .card-inner {
+            position: relative;
+            z-index: 2;
+            padding: 20px 20px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .card-identity {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .egg-badge {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+            background: rgba(14, 19, 30, 0.88);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .egg-badge svg { width: 26px; height: 26px; }
+
+        .srv-title-col { min-width: 0; flex: 1; }
+
+        .srv-title {
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: -0.015em;
+            color: var(--cn-text);
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 3px 7px;
+        }
+
+        .srv-hash {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        .srv-subtitle {
+            margin-top: 3px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12px;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .srv-state-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--cn-secondary);
+        }
+
+        .state-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cn-online);
+        }
+
+        .server-card.status-starting .state-dot { background: var(--cn-starting); }
+        .server-card.status-offline .state-dot { background: var(--cn-offline); }
+
+        /* Top-right discrete action menu trigger (keeps card clean & uncluttered) */
+        .more-wrap { position: relative; flex-shrink: 0; }
+
+        .card-more-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(12, 16, 26, 0.72);
+            color: var(--cn-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .card-more-btn:hover {
+            background: rgba(24, 32, 48, 0.92);
+            color: var(--cn-text);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .card-more-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            width: 190px;
+            background: #0f1522;
+            border: 1px solid #243047;
+            border-radius: 10px;
+            padding: 5px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.92);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-4px) scale(0.97);
+            transform-origin: top right;
+            transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            z-index: 80;
+        }
+
+        .card-more-menu.open {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+
+        .server-card.menu-active { z-index: 75; }
+
+        .more-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7.5px 10px;
+            border-radius: 6px;
+            border: none;
+            background: transparent;
+            color: #e2e8f0;
+            font-size: 12.5px;
+            font-weight: 500;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .more-item:hover:not(:disabled) { background: rgba(255, 255, 255, 0.07); }
+        .more-item:disabled { opacity: 0.36; cursor: default; }
+        .more-item.danger { color: #fda4af; }
+        .more-item.start-txt { color: #6ee7b7; }
+        .more-sep { height: 1px; background: rgba(255, 255, 255, 0.06); margin: 3px 4px; }
+
+        /* Clean Telemetry Footer Row (matches reference screenshot density) */
+        .card-footer-stats {
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.07);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .stats-cluster {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .stat-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #e2e8f0;
+        }
+
+        .stat-item svg {
+            width: 14px;
+            height: 14px;
+            color: #64748b;
+            flex-shrink: 0;
+        }
+
+        .srv-ip-mini {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11.5px;
+            color: #64748b;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .empty-state {
+            display: none;
+            text-align: center;
+            padding: 48px 20px;
+            border: 1px dashed var(--cn-border);
+            border-radius: 12px;
+            color: var(--cn-muted);
+            font-size: 14px;
+        }
+
+        .empty-state.show { display: block; }
+
+        /* Clean In-page Feedback Banner (replaces alerts cleanly) */
+        .inline-notice {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: #101725;
+            border: 1px solid #28354e;
+            color: #f8fafc;
+            font-size: 12.5px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 999px;
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.8);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+            z-index: 95;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .inline-notice.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Subtle Footer */
+        .page-footer {
+            max-width: 1200px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 18px 20px 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #475569;
+        }
+
+        .page-footer strong { color: #64748b; font-weight: 600; }
+
+        /* Discreet Admin Preview Role Switcher */
+        .preview-role-pill {
+            position: fixed;
+            right: 14px;
+            bottom: 14px;
+            z-index: 45;
+            padding: 6px 11px;
+            border-radius: 999px;
+            border: 1px solid var(--cn-border);
+            background: rgba(13, 18, 28, 0.92);
+            color: var(--cn-muted);
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .preview-role-pill strong { color: var(--cn-text); }
+    </style>
+</head>
+<body>
+    <!-- 1-Second Finalized Comet Loading Screen -->
+    <div id="ptero-comet-loader" aria-label="Loading Comet Nodes" role="status">
+        <div class="streak-layer" aria-hidden="true">
+            <span class="streak streak-1"></span>
+            <span class="streak streak-2"></span>
+            <span class="streak streak-3"></span>
+            <span class="streak streak-4"></span>
+        </div>
+        <div class="comet-stage">
+            <div class="ambient-glow" aria-hidden="true"></div>
+            <svg class="comet-svg" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <linearGradient id="cometDustTailGrad" x1="12" y1="140" x2="202" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0" />
+                        <stop offset="35%" stop-color="#2563eb" stop-opacity="0.22" />
+                        <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.58" />
+                        <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.92" />
+                    </linearGradient>
+                    <linearGradient id="cometIonTailGrad" x1="36" y1="140" x2="204" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0" />
+                        <stop offset="48%" stop-color="#38bdf8" stop-opacity="0.55" />
+                        <stop offset="84%" stop-color="#bae6fd" stop-opacity="0.9" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+                    </linearGradient>
+                    <radialGradient id="cometComaGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+                        gradientTransform="translate(190 140) scale(34)">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                        <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.6" />
+                        <stop offset="70%" stop-color="#0284c7" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="cometNucleusGrad" x1="166" y1="124" x2="212" y2="152" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0c4a6e" />
+                        <stop offset="42%" stop-color="#38bdf8" />
+                        <stop offset="78%" stop-color="#bae6fd" />
+                        <stop offset="100%" stop-color="#ffffff" />
+                    </linearGradient>
+                </defs>
+                <g transform="rotate(45 140 140)">
+                    <path class="dust-tail" d="M 10 137 Q 88 112 184 114 Q 206 125 206 140 Q 206 155 184 166 Q 88 168 10 143 Z" fill="url(#cometDustTailGrad)" />
+                    <path class="ion-tail" d="M 26 140 Q 104 127 188 125 Q 204 132 204 140 Q 204 148 188 155 Q 104 153 26 140 Z" fill="url(#cometIonTailGrad)" />
+                    <path class="ion-tail" d="M 78 140 Q 142 134 196 134 Q 204 140 196 146 Q 142 146 78 140 Z" fill="#ffffff" opacity="0.88" />
+                    <circle class="stardust dust-1" cx="156" cy="122" r="2.1" fill="#e0f2fe" />
+                    <circle class="stardust dust-2" cx="148" cy="157" r="1.8" fill="#7dd3fc" />
+                    <circle class="stardust dust-3" cx="164" cy="134" r="1.4" fill="#ffffff" />
+                    <circle class="stardust dust-4" cx="136" cy="128" r="2.0" fill="#38bdf8" />
+                    <circle class="stardust dust-5" cx="158" cy="148" r="1.5" fill="#bae6fd" />
+                    <circle class="stardust dust-6" cx="128" cy="143" r="1.7" fill="#7dd3fc" />
+                    <circle class="stardust dust-7" cx="144" cy="116" r="1.3" fill="#ffffff" />
+                    <circle class="coma-halo" cx="190" cy="140" r="34" fill="url(#cometComaGrad)" />
+                    <g class="comet-head">
+                        <path d="M 168 133 L 177 124 L 193 125 L 208 134 L 215 140 L 208 146 L 193 155 L 177 156 L 168 147 Z"
+                            fill="url(#cometNucleusGrad)" stroke="#e0f2fe" stroke-opacity="0.7" stroke-width="1" stroke-linejoin="round" />
+                        <polygon points="177,124 193,125 196,138 178,137" fill="#7dd3fc" opacity="0.45" />
+                        <polygon points="177,156 193,155 196,142 178,143" fill="#0369a1" opacity="0.55" />
+                        <polygon points="196,138 208,134 215,140 208,146 196,142" fill="#ffffff" opacity="0.72" />
+                        <ellipse cx="195" cy="140" rx="7" ry="4.5" fill="#ffffff" opacity="0.92" />
+                        <path class="bow-shock" d="M 204 124 Q 224 140 204 156" fill="none" stroke="#e0f2fe" stroke-linecap="round" />
+                    </g>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <canvas id="cn-space-bg" aria-hidden="true"></canvas>
+
+    <div class="app-shell">
+        <header class="navbar">
+            <div class="navbar-inner">
+                <a href="#servers" class="brand-lockup" onclick="return false;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <polygon points="3,6 16,12 9,19" fill="#38bdf8"/>
+                        <circle cx="15" cy="12" r="4" fill="#e0f2fe"/>
+                    </svg>
+                    <span class="brand-lockup-div" aria-hidden="true"></span>
+                    <span>COMET NODES</span>
+                </a>
+
+                <div class="nav-right">
+                    <button type="button" class="nav-icon-btn active" title="Servers">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/>
+                            <line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/>
+                        </svg>
+                    </button>
+
+                    <!-- Front-Facing Minecraft Character Head -->
+                    <div class="profile-wrap">
+                        <button type="button" class="mc-profile-btn" id="profile-btn" aria-haspopup="true" aria-expanded="false">
+                            <span class="mc-head-box">
+                                <img id="mc-head-img" src="https://mc-heads.net/avatar/MHF_Steve/64" alt="Minecraft head"
+                                     onerror="this.style.display='none'; document.getElementById('mc-head-front-fallback').style.display='block';" />
+                                <svg id="mc-head-front-fallback" style="display:none;" viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true">
+                                    <rect width="8" height="2" fill="#2f1f16" />
+                                    <rect x="0" y="2" width="1" height="1" fill="#2f1f16" />
+                                    <rect x="7" y="2" width="1" height="1" fill="#2f1f16" />
+                                    <rect x="1" y="2" width="6" height="2" fill="#c6906b" />
+                                    <rect x="0" y="3" width="8" height="5" fill="#c6906b" />
+                                    <rect x="1" y="2" width="6" height="1" fill="#bd8763" />
+                                    <rect x="1" y="4" width="1" height="1" fill="#ffffff" />
+                                    <rect x="2" y="4" width="1" height="1" fill="#3b5998" />
+                                    <rect x="5" y="4" width="1" height="1" fill="#3b5998" />
+                                    <rect x="6" y="4" width="1" height="1" fill="#ffffff" />
+                                    <rect x="3" y="5" width="2" height="1" fill="#a8704e" />
+                                    <rect x="2" y="6" width="4" height="2" fill="#6b422a" />
+                                    <rect x="3" y="6" width="2" height="1" fill="#9c6244" />
+                                </svg>
+                            </span>
+                            <span class="profile-name">alex_mercer</span>
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="6 9 12 15 18 9"/>
+                            </svg>
+                        </button>
+
+                        <div class="profile-dropdown" id="profile-dropdown" role="menu">
+                            <div class="dd-header">
+                                <div class="dd-user-name">alex_mercer</div>
+                                <div class="dd-user-email">alex@cometnodes.com</div>
+                            </div>
+                            <a href="account-preview.html" class="dd-item" role="menuitem" style="text-decoration:none;">Account</a>
+                            <button type="button" class="dd-item admin" id="dd-admin-link" role="menuitem" onclick="closeDropdown()">Administration</button>
+                            <div class="dd-sep"></div>
+                            <button type="button" class="dd-item danger" role="menuitem" onclick="closeDropdown()">Sign Out</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="dash-hero">
+                <div>
+                    <h1 class="dash-title" id="greeting-title">Good morning</h1>
+                    <p class="dash-sub">Here you can see all the servers you have access to.</p>
+                </div>
+            </div>
+
+            <div class="dash-toolbar">
+                <div class="dash-left-tools">
+                    <div class="search-wrap">
+                        <span class="search-icon">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </span>
+                        <input type="text" id="server-search" class="search-input" placeholder="Search servers by name or node..." />
+                    </div>
+
+                    <div class="filter-chips" role="tablist">
+                        <button type="button" class="filter-chip active" data-filter="all">All</button>
+                        <button type="button" class="filter-chip" data-filter="online">Online</button>
+                        <button type="button" class="filter-chip" data-filter="offline">Offline</button>
+                    </div>
+                </div>
+
+                <label class="switch-label" id="admin-others-toggle-wrap">
+                    <input type="checkbox" id="toggle-show-others" />
+                    <span class="switch-track"><span class="switch-thumb"></span></span>
+                    <span id="toggle-label-text">Showing your servers</span>
+                </label>
+            </div>
+
+            <section class="server-grid" id="server-grid" aria-label="Servers"></section>
+            <div class="empty-state" id="empty-state">No servers match your current search or filter.</div>
+        </main>
+
+        <footer class="page-footer">
+            <div>Pterodactyl® &copy; 2015 - 2026</div>
+            <div><strong>Comet Nodes</strong></div>
+        </footer>
+    </div>
+
+    <div class="inline-notice" id="inline-notice"></div>
+
+    <button type="button" class="preview-role-pill" id="btn-toggle-admin-mode">
+        Role: <strong id="preview-role-text">Admin</strong>
+    </button>
+
+    <script>
+        (function () {
+            // 1. 1-Second Finalized Comet Loader
+            var loader = document.getElementById('ptero-comet-loader');
+            setTimeout(function () { loader.classList.add('is-hidden'); }, 1000);
+
+            // Greeting by time of day
+            var hr = new Date().getHours();
+            document.getElementById('greeting-title').textContent =
+                hr < 12 ? 'Good morning' : (hr < 18 ? 'Good afternoon' : 'Good evening');
+
+            var noticeEl = document.getElementById('inline-notice');
+            var noticeTimer = null;
+            function showNotice(msg) {
+                noticeEl.textContent = msg;
+                noticeEl.classList.add('show');
+                clearTimeout(noticeTimer);
+                noticeTimer = setTimeout(function () { noticeEl.classList.remove('show'); }, 2200);
+            }
+
+            // 2. Animated Comet Canvas Background
+            var canvas = document.getElementById('cn-space-bg');
+            var ctx = canvas.getContext('2d');
+            var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var width = 0, height = 0, dpr = 1, stars = [], comets = [], frameTick = 0;
+
+            function resizeCanvas() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth;
+                height = window.innerHeight;
+                canvas.width = width * dpr;
+                canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function initStars() {
+                stars = [];
+                var count = Math.min(90, Math.floor((width * height) / 13000));
+                for (var i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * width, y: Math.random() * height,
+                        r: Math.random() * 1.15 + 0.35, alpha: Math.random() * 0.5 + 0.14,
+                        twinkleSpeed: Math.random() * 0.015 + 0.005, phase: Math.random() * Math.PI * 2,
+                        vx: Math.random() * 0.04 + 0.01, vy: Math.random() * 0.04 + 0.01
+                    });
+                }
+            }
+
+            function spawnComet(initial) {
+                var fromTop = Math.random() > 0.38;
+                comets.push({
+                    x: initial ? Math.random() * width * 0.6 : (fromTop ? Math.random() * width * 0.8 : -70),
+                    y: initial ? Math.random() * height * 0.4 : (fromTop ? -50 : Math.random() * height * 0.6),
+                    vx: Math.random() * 2.3 + 2.6, vy: (Math.random() * 2.3 + 2.6) * 0.9,
+                    len: Math.random() * 90 + 80, alpha: 0, maxAlpha: Math.random() * 0.32 + 0.36,
+                    life: 0, maxLife: Math.random() * 120 + 120
+                });
+            }
+
+            function drawSpace() {
+                ctx.clearRect(0, 0, width, height);
+                for (var i = 0; i < stars.length; i++) {
+                    var s = stars[i];
+                    if (!reducedMotion) {
+                        s.x += s.vx; s.y += s.vy; s.phase += s.twinkleSpeed;
+                        if (s.x > width + 4) s.x = -4;
+                        if (s.y > height + 4) s.y = -4;
+                    }
+                    var a = s.alpha * (0.65 + 0.35 * Math.sin(s.phase));
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(210, 235, 255, ' + a.toFixed(3) + ')'; ctx.fill();
+                }
+
+                if (!reducedMotion) {
+                    frameTick++;
+                    if (frameTick % 125 === 0 && comets.length < 3) spawnComet(false);
+                    for (var c = comets.length - 1; c >= 0; c--) {
+                        var cm = comets[c];
+                        cm.x += cm.vx; cm.y += cm.vy; cm.life++;
+                        var p = cm.life / cm.maxLife;
+                        cm.alpha = p < 0.18 ? (p / 0.18) * cm.maxAlpha : (p > 0.72 ? ((1 - p) / 0.28) * cm.maxAlpha : cm.maxAlpha);
+                        var mag = Math.hypot(cm.vx, cm.vy);
+                        var nx = cm.vx / mag, ny = cm.vy / mag;
+                        var tx = cm.x - nx * cm.len, ty = cm.y - ny * cm.len;
+                        var gOut = ctx.createLinearGradient(tx, ty, cm.x, cm.y);
+                        gOut.addColorStop(0, 'rgba(37,99,235,0)');
+                        gOut.addColorStop(0.55, 'rgba(56,189,248,' + (cm.alpha * 0.25).toFixed(3) + ')');
+                        gOut.addColorStop(1, 'rgba(186,230,253,' + (cm.alpha * 0.75).toFixed(3) + ')');
+                        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(cm.x, cm.y);
+                        ctx.strokeStyle = gOut; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+                        if (cm.life >= cm.maxLife || cm.x > width + 120 || cm.y > height + 120) comets.splice(c, 1);
+                    }
+                    requestAnimationFrame(drawSpace);
+                }
+            }
+            resizeCanvas(); initStars();
+            if (!reducedMotion) { spawnComet(true); setTimeout(function () { spawnComet(false); }, 650); }
+            drawSpace();
+            window.addEventListener('resize', function () { resizeCanvas(); initStars(); if (reducedMotion) drawSpace(); });
+
+            // 3. Crisp Vector Egg Artwork Banners (Minecraft Scene & Geometric Node.js Poly Watermark)
+            var MC_BANNER_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice">' +
+                '<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0%" stop-color="#174069"/><stop offset="60%" stop-color="#2c6392"/><stop offset="100%" stop-color="#0f253d"/>' +
+                '</linearGradient></defs>' +
+                '<rect width="800" height="320" fill="url(#sky)"/>' +
+                '<path d="M0 245 L110 190 L210 230 L340 165 L490 220 L630 175 L800 235 L800 320 L0 320 Z" fill="#1e3c54" opacity="0.7"/>' +
+                '<path d="M0 270 L160 220 L310 265 L470 215 L650 260 L800 225 L800 320 L0 320 Z" fill="#122739" opacity="0.88"/>' +
+                '<g transform="translate(465,36)">' +
+                '<polygon points="105,0 210,48 105,96 0,48" fill="#59b842"/>' +
+                '<polygon points="0,48 105,96 105,204 0,156" fill="#7c5438"/>' +
+                '<polygon points="105,96 210,48 210,156 105,204" fill="#5a3b26"/>' +
+                '<polygon points="0,48 105,96 105,116 0,68" fill="#469933"/>' +
+                '<polygon points="105,96 210,48 210,68 105,116" fill="#377828"/>' +
+                '</g>' +
+                '<g transform="translate(360,118) scale(0.32)"><polygon points="80,0 160,36 80,72 0,36" fill="#63c74a"/><polygon points="0,36 80,72 80,152 0,116" fill="#7c5438"/><polygon points="80,72 160,36 160,116 80,152" fill="#5a3b26"/></g>' +
+                '<g transform="translate(690,82) scale(0.28)"><polygon points="80,0 160,36 80,72 0,36" fill="#63c74a"/><polygon points="0,36 80,72 80,152 0,116" fill="#7c5438"/><polygon points="80,72 160,36 160,116 80,152" fill="#5a3b26"/></g>' +
+                '</svg>'
+            );
+
+            var NODE_BANNER_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice">' +
+                '<rect width="800" height="320" fill="#0d121a"/>' +
+                '<polygon points="0,0 210,60 120,210 0,180" fill="#131a25" opacity="0.8"/>' +
+                '<polygon points="210,60 440,0 380,170 120,210" fill="#17202e" opacity="0.65"/>' +
+                '<polygon points="440,0 680,80 540,240 380,170" fill="#121822" opacity="0.85"/>' +
+                '<polygon points="680,80 800,0 800,260 540,240" fill="#172130" opacity="0.72"/>' +
+                '<polygon points="120,210 380,170 310,320 0,320" fill="#0f151f" opacity="0.9"/>' +
+                '<g opacity="0.22" transform="translate(360,92)">' +
+                '<polygon points="160,10 215,42 215,104 160,136 105,104 105,42" fill="none" stroke="#38bdf8" stroke-width="10"/>' +
+                '<text x="160" y="88" text-anchor="middle" fill="#38bdf8" font-family="sans-serif" font-weight="800" font-size="42">JS</text>' +
+                '<circle cx="48" cy="72" r="38" fill="none" stroke="#64748b" stroke-width="10"/>' +
+                '</g>' +
+                '</svg>'
+            );
+
+            var PYTHON_BANNER_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+                '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice">' +
+                '<defs>' +
+                '<linearGradient id="pyBg" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="#070b14"/>' +
+                '<stop offset="55%" stop-color="#0b1322"/>' +
+                '<stop offset="100%" stop-color="#101d34"/>' +
+                '</linearGradient>' +
+                '<radialGradient id="pyBlueGlow" cx="72%" cy="38%" r="48%">' +
+                '<stop offset="0%" stop-color="#38bdf8" stop-opacity="0.28"/>' +
+                '<stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>' +
+                '</radialGradient>' +
+                '<radialGradient id="pyGoldGlow" cx="80%" cy="72%" r="42%">' +
+                '<stop offset="0%" stop-color="#fbbf24" stop-opacity="0.18"/>' +
+                '<stop offset="100%" stop-color="#fbbf24" stop-opacity="0"/>' +
+                '</radialGradient>' +
+                '<linearGradient id="pySnakeBlue" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="#60a5fa"/>' +
+                '<stop offset="50%" stop-color="#3776ab"/>' +
+                '<stop offset="100%" stop-color="#1d4ed8"/>' +
+                '</linearGradient>' +
+                '<linearGradient id="pySnakeGold" x1="0" y1="0" x2="1" y2="1">' +
+                '<stop offset="0%" stop-color="#fde047"/>' +
+                '<stop offset="60%" stop-color="#f59e0b"/>' +
+                '<stop offset="100%" stop-color="#d97706"/>' +
+                '</linearGradient>' +
+                '</defs>' +
+                '<rect width="800" height="320" fill="url(#pyBg)"/>' +
+                '<rect width="800" height="320" fill="url(#pyBlueGlow)"/>' +
+                '<rect width="800" height="320" fill="url(#pyGoldGlow)"/>' +
+                '<polygon points="0,0 260,0 140,320 0,320" fill="#090f1b" opacity="0.65"/>' +
+                '<polygon points="480,0 800,0 800,240 610,160" fill="#13223b" opacity="0.38"/>' +
+                '<g stroke="#38bdf8" stroke-opacity="0.09" stroke-width="1.2" fill="none">' +
+                '<path d="M410 56 H505 L525 76 H610"/>' +
+                '<path d="M445 258 H535 L558 235 H695"/>' +
+                '<circle cx="410" cy="56" r="3" fill="#38bdf8" fill-opacity="0.18"/>' +
+                '<circle cx="695" cy="235" r="3" fill="#fbbf24" fill-opacity="0.22"/>' +
+                '</g>' +
+                '<text x="415" y="176" fill="#38bdf8" fill-opacity="0.08" font-family="monospace" font-weight="800" font-size="38">&gt;&gt;&gt;</text>' +
+                '<g transform="translate(595, 160)">' +
+                '<circle cx="0" cy="0" r="108" fill="none" stroke="#38bdf8" stroke-opacity="0.14" stroke-width="1.5" stroke-dasharray="14 8"/>' +
+                '<circle cx="0" cy="0" r="88" fill="rgba(10,16,28,0.45)" stroke="#fbbf24" stroke-opacity="0.14" stroke-width="1.2"/>' +
+                '</g>' +
+                '<g transform="translate(507, 72) scale(1.76)">' +
+                '<path d="M50 8 C35 8 29 13 29 22 L29 31 L50 31 L50 35 L22 35 C13 35 8 41 8 52 C8 63 13 69 22 69 L24 69 L24 58 C24 50 30 47 39 47 L61 47 C67 47 71 43 71 36 L71 22 C71 13 65 8 50 8 Z" fill="url(#pySnakeBlue)" stroke="rgba(186,230,253,0.35)" stroke-width="1"/>' +
+                '<circle cx="38.5" cy="19.5" r="3.6" fill="#09101d"/>' +
+                '<path d="M50 92 C65 92 71 87 71 78 L71 69 L50 69 L50 65 L78 65 C87 65 92 59 92 48 C92 37 87 31 78 31 L76 31 L76 42 C76 50 70 53 61 53 L39 53 C33 53 29 57 29 64 L29 78 C29 87 35 92 50 92 Z" fill="url(#pySnakeGold)" stroke="rgba(254,240,138,0.3)" stroke-width="1"/>' +
+                '<circle cx="61.5" cy="80.5" r="3.6" fill="#09101d"/>' +
+                '</g>' +
+                '</svg>'
+            );
+
+            var eggs = {
+                paper: { name: 'Paper', banner: MC_BANNER_SVG },
+                nodejs: { name: 'node.js generic', banner: NODE_BANNER_SVG },
+                python: { name: 'Python Generic', banner: PYTHON_BANNER_SVG }
+            };
+
+            var servers = [
+                {
+                    id: '1852',
+                    name: 'Custom Build Discord Bots',
+                    ip: 'eu1.cometnodes.io:2731',
+                    eggKey: 'nodejs',
+                    eggBadge: 'js',
+                    status: 'online',
+                    statusText: 'Online',
+                    cpu: '0.4%',
+                    ram: '79.09 MiB',
+                    disk: '140.28 MiB',
+                    isMine: true
+                },
+                {
+                    id: '2351',
+                    name: 'Spark Discord Bot',
+                    ip: 'eu1.cometnodes.io:2748',
+                    eggKey: 'nodejs',
+                    eggBadge: 'js',
+                    status: 'offline',
+                    statusText: 'Offline',
+                    cpu: '0.0%',
+                    ram: '0 B',
+                    disk: '91.96 MiB',
+                    isMine: true
+                },
+                {
+                    id: '3323',
+                    name: 'Blaze Minecraft Java',
+                    ip: 'eu2.cometnodes.io:25565',
+                    eggKey: 'paper',
+                    eggBadge: 'mc',
+                    status: 'online',
+                    statusText: 'Online',
+                    cpu: '3.5%',
+                    ram: '1.72 GiB',
+                    disk: '571.54 MiB',
+                    isMine: true
+                },
+                {
+                    id: '4109',
+                    name: 'Comet Python Automations',
+                    ip: 'eu1.cometnodes.io:2810',
+                    eggKey: 'python',
+                    eggBadge: 'py',
+                    status: 'online',
+                    statusText: 'Online',
+                    cpu: '1.8%',
+                    ram: '164.2 MiB',
+                    disk: '410.0 MiB',
+                    isMine: true
+                }
+            ];
+
+            var isAdmin = true;
+            var showOthers = false;
+            var searchQuery = '';
+            var statusFilter = 'all';
+
+            var serverGridEl = document.getElementById('server-grid');
+            var emptyStateEl = document.getElementById('empty-state');
+            var adminOthersWrap = document.getElementById('admin-others-toggle-wrap');
+            var toggleOthersInput = document.getElementById('toggle-show-others');
+            var toggleLabelText = document.getElementById('toggle-label-text');
+
+            function getEggIconHtml(badge) {
+                if (badge === 'mc') {
+                    return '<svg viewBox="0 0 32 32" fill="none">' +
+                        '<polygon points="16,3 29,9 16,15 3,9" fill="#59b842"/>' +
+                        '<polygon points="3,9 16,15 16,29 3,23" fill="#7c5438"/>' +
+                        '<polygon points="16,15 29,9 29,23 16,29" fill="#5a3b26"/>' +
+                        '<polygon points="3,9 16,15 16,18 3,12" fill="#469933"/>' +
+                        '<polygon points="16,15 29,9 29,12 16,18" fill="#377828"/>' +
+                        '</svg>';
+                }
+                if (badge === 'py') {
+                    return '<svg viewBox="0 0 100 100" fill="none">' +
+                        '<path d="M50 8 C35 8 29 13 29 22 L29 31 L50 31 L50 35 L22 35 C13 35 8 41 8 52 C8 63 13 69 22 69 L24 69 L24 58 C24 50 30 47 39 47 L61 47 C67 47 71 43 71 36 L71 22 C71 13 65 8 50 8 Z" fill="#38bdf8"/>' +
+                        '<circle cx="38.5" cy="19.5" r="4" fill="#09101d"/>' +
+                        '<path d="M50 92 C65 92 71 87 71 78 L71 69 L50 69 L50 65 L78 65 C87 65 92 59 92 48 C92 37 87 31 78 31 L76 31 L76 42 C76 50 70 53 61 53 L39 53 C33 53 29 57 29 64 L29 78 C29 87 35 92 50 92 Z" fill="#fbbf24"/>' +
+                        '<circle cx="61.5" cy="80.5" r="4" fill="#09101d"/>' +
+                        '</svg>';
+                }
+                return '<svg viewBox="0 0 28 28" fill="none">' +
+                    '<polygon points="14,2 25,8 25,20 14,26 3,20 3,8" fill="rgba(52,211,153,0.12)" stroke="#4ade80" stroke-width="2"/>' +
+                    '<text x="14" y="17.5" text-anchor="middle" fill="#4ade80" font-family="sans-serif" font-weight="800" font-size="10">JS</text>' +
+                    '</svg>';
+            }
+
+            function closeAllCardMenus() {
+                document.querySelectorAll('.card-more-menu.open').forEach(function (m) { m.classList.remove('open'); });
+                document.querySelectorAll('.server-card.menu-active').forEach(function (c) { c.classList.remove('menu-active'); });
+            }
+
+            function setServerState(srv, next) {
+                if (next === 'online') {
+                    srv.status = 'online'; srv.statusText = 'Online';
+                    srv.cpu = srv.eggKey === 'paper' ? '4.2%' : '0.8%';
+                    srv.ram = srv.eggKey === 'paper' ? '1.72 GiB' : '79.09 MiB';
+                    showNotice(srv.name + ' started');
+                } else if (next === 'starting') {
+                    srv.status = 'starting'; srv.statusText = 'Restarting';
+                    srv.cpu = '19.4%';
+                    showNotice('Restarting ' + srv.name + '...');
+                    setTimeout(function () { setServerState(srv, 'online'); }, 900);
+                } else {
+                    srv.status = 'offline'; srv.statusText = 'Offline';
+                    srv.cpu = '0.0%'; srv.ram = '0 B';
+                    showNotice(srv.name + ' stopped');
+                }
+                renderServers();
+            }
+
+            function renderServers() {
+                var q = searchQuery.trim().toLowerCase();
+                var visible = servers.filter(function (srv) {
+                    if ((!isAdmin || !showOthers) && !srv.isMine) return false;
+                    if (statusFilter !== 'all' && srv.status !== statusFilter) return false;
+                    if (!q) return true;
+                    var eggName = (eggs[srv.eggKey] && eggs[srv.eggKey].name) || '';
+                    return srv.name.toLowerCase().indexOf(q) !== -1 ||
+                           srv.ip.toLowerCase().indexOf(q) !== -1 ||
+                           eggName.toLowerCase().indexOf(q) !== -1 ||
+                           srv.id.indexOf(q) !== -1;
+                });
+
+                serverGridEl.innerHTML = '';
+                emptyStateEl.classList.toggle('show', visible.length === 0);
+
+                visible.forEach(function (srv, idx) {
+                    var egg = eggs[srv.eggKey] || { name: 'Server', banner: '' };
+                    var card = document.createElement('article');
+                    card.className = 'server-card status-' + srv.status;
+                    var isOffline = srv.status === 'offline';
+                    var isFirst = idx === 0;
+                    var isLast = idx === visible.length - 1;
+
+                    card.innerHTML =
+                        '<span class="card-status-bar" aria-hidden="true"></span>' +
+                        '<div class="card-bg-layer">' +
+                            '<div class="card-bg-art" style="background-image:url(\'' + egg.banner.replace(/'/g, "\\'") + '\')"></div>' +
+                            '<div class="card-bg-scrim"></div>' +
+                        '</div>' +
+                        '<div class="card-inner">' +
+                            '<div class="card-head">' +
+                                '<div class="card-identity">' +
+                                    '<div class="egg-badge">' + getEggIconHtml(srv.eggBadge) + '</div>' +
+                                    '<div class="srv-title-col">' +
+                                        '<div class="srv-title">' + srv.name + ' <span class="srv-hash">#' + srv.id + '</span></div>' +
+                                        '<div class="srv-subtitle">' +
+                                            '<span>' + egg.name + '</span>' +
+                                            '<span class="srv-state-inline"><span class="state-dot"></span>' + srv.statusText + '</span>' +
+                                        '</div>' +
+                                    '</div>' +
+                                '</div>' +
+                                '<div class="more-wrap">' +
+                                    '<button type="button" class="card-more-btn act-more" aria-label="Server quick actions">' +
+                                        '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>' +
+                                    '</button>' +
+                                    '<div class="card-more-menu" role="menu">' +
+                                        (isOffline
+                                            ? '<button type="button" class="more-item start-txt act-start">Start server</button>'
+                                            : '<button type="button" class="more-item act-restart">Restart</button>' +
+                                              '<button type="button" class="more-item danger act-stop">Stop server</button>') +
+                                        '<div class="more-sep"></div>' +
+                                        '<button type="button" class="more-item act-console">Open Console</button>' +
+                                        '<button type="button" class="more-item act-copy">Copy address</button>' +
+                                        '<div class="more-sep"></div>' +
+                                        '<button type="button" class="more-item act-up" ' + (isFirst ? 'disabled' : '') + '>Move earlier</button>' +
+                                        '<button type="button" class="more-item act-down" ' + (isLast ? 'disabled' : '') + '>Move later</button>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="card-footer-stats">' +
+                                '<div class="stats-cluster">' +
+                                    '<span class="stat-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="1" y1="9" x2="4" y2="9"/></svg>' + srv.cpu + '</span>' +
+                                    '<span class="stat-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v2m5-2v2m5-2v2"/></svg>' + srv.ram + '</span>' +
+                                    '<span class="stat-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7" cy="17" r="1" fill="currentColor"/></svg>' + srv.disk + '</span>' +
+                                '</div>' +
+                                '<span class="srv-ip-mini">' + srv.ip + '</span>' +
+                            '</div>' +
+                        '</div>';
+
+                    var moreMenu = card.querySelector('.card-more-menu');
+                    card.querySelector('.act-more').addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        var wasOpen = moreMenu.classList.contains('open');
+                        closeAllCardMenus();
+                        if (!wasOpen) {
+                            card.classList.add('menu-active');
+                            moreMenu.classList.add('open');
+                        }
+                    });
+
+                    var btnStart = card.querySelector('.act-start');
+                    if (btnStart) btnStart.addEventListener('click', function (e) { e.stopPropagation(); closeAllCardMenus(); setServerState(srv, 'online'); });
+                    var btnRestart = card.querySelector('.act-restart');
+                    if (btnRestart) btnRestart.addEventListener('click', function (e) { e.stopPropagation(); closeAllCardMenus(); setServerState(srv, 'starting'); });
+                    var btnStop = card.querySelector('.act-stop');
+                    if (btnStop) btnStop.addEventListener('click', function (e) { e.stopPropagation(); closeAllCardMenus(); setServerState(srv, 'offline'); });
+
+                    function openServerDashboard(srv) {
+                        var params = new URLSearchParams({
+                            id: srv.id,
+                            name: srv.name,
+                            egg: srv.eggKey === 'paper' ? 'minecraft' : srv.eggKey,
+                            ip: srv.ip,
+                            status: srv.status
+                        });
+                        window.location.href = 'server-preview.html?' + params.toString();
+                    }
+
+                    card.querySelector('.act-console').addEventListener('click', function (e) {
+                        e.stopPropagation(); closeAllCardMenus();
+                        openServerDashboard(srv);
+                    });
+
+                    card.querySelector('.act-copy').addEventListener('click', function (e) {
+                        e.stopPropagation(); closeAllCardMenus();
+                        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(srv.ip).catch(function () {});
+                        showNotice('Copied ' + srv.ip);
+                    });
+
+                    card.querySelector('.act-up').addEventListener('click', function (e) {
+                        e.stopPropagation(); if (isFirst) return;
+                        var ci = servers.indexOf(srv), pi = servers.indexOf(visible[idx - 1]);
+                        var tmp = servers[pi]; servers[pi] = srv; servers[ci] = tmp;
+                        renderServers();
+                    });
+
+                    card.querySelector('.act-down').addEventListener('click', function (e) {
+                        e.stopPropagation(); if (isLast) return;
+                        var ci = servers.indexOf(srv), ni = servers.indexOf(visible[idx + 1]);
+                        var tmp = servers[ni]; servers[ni] = srv; servers[ci] = tmp;
+                        renderServers();
+                    });
+
+                    card.addEventListener('click', function () {
+                        openServerDashboard(srv);
+                    });
+
+                    serverGridEl.appendChild(card);
+                });
+            }
+
+            document.addEventListener('click', closeAllCardMenus);
+
+            document.querySelectorAll('.filter-chip').forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    document.querySelectorAll('.filter-chip').forEach(function (c) { c.classList.remove('active'); });
+                    chip.classList.add('active');
+                    statusFilter = chip.getAttribute('data-filter');
+                    renderServers();
+                });
+            });
+
+            // 4. Profile Dropdown & Admin Toggle
+            var profileBtn = document.getElementById('profile-btn');
+            var dropdown = document.getElementById('profile-dropdown');
+            var ddAdminLink = document.getElementById('dd-admin-link');
+            var previewRoleText = document.getElementById('preview-role-text');
+
+            function syncAdminUI() {
+                ddAdminLink.classList.toggle('hidden', !isAdmin);
+                adminOthersWrap.classList.toggle('hidden', !isAdmin);
+                previewRoleText.textContent = isAdmin ? 'Admin' : 'User';
+                if (!isAdmin) { showOthers = false; toggleOthersInput.checked = false; }
+                toggleLabelText.textContent = showOthers ? "Showing others' servers" : 'Showing your servers';
+                renderServers();
+            }
+
+            profileBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var willOpen = !dropdown.classList.contains('open');
+                dropdown.classList.toggle('open', willOpen);
+                profileBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            });
+
+            document.addEventListener('click', function (e) {
+                if (!dropdown.contains(e.target) && !profileBtn.contains(e.target)) {
+                    dropdown.classList.remove('open');
+                    profileBtn.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            document.getElementById('btn-toggle-admin-mode').addEventListener('click', function () { isAdmin = !isAdmin; syncAdminUI(); });
+            toggleOthersInput.addEventListener('change', function () {
+                showOthers = toggleOthersInput.checked;
+                toggleLabelText.textContent = showOthers ? "Showing others' servers" : 'Showing your servers';
+                renderServers();
+            });
+            document.getElementById('server-search').addEventListener('input', function (e) { searchQuery = e.target.value; renderServers(); });
+            window.closeDropdown = function () { dropdown.classList.remove('open'); profileBtn.setAttribute('aria-expanded', 'false'); };
+
+            syncAdminUI();
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+/* ==========================================================================
+   Comet Nodes — Pterodactyl v1 Server Panel Stylesheet
+   Neutral Carbon/Zinc + Flat 2D Mechanical Animated Icons & Brand Pass
+   ========================================================================== */
+
+:root {
+    --cn-bg: #000000;
+    --cn-nav: rgba(10, 10, 12, 0.9);
+    --cn-sidebar: rgba(12, 12, 15, 0.96);
+    --cn-card: rgba(17, 17, 20, 0.92);
+    --cn-card-elevated: #1b1b20;
+    --cn-input: #09090b;
+    --cn-border: #232329;
+    --cn-border-hover: #383842;
+
+    --cn-text: #f4f4f5;
+    --cn-secondary: #a1a1aa;
+    --cn-muted: #71717a;
+
+    --cn-online: #22c55e;
+    --cn-starting: #f59e0b;
+    --cn-offline: #71717a;
+}
+
+@keyframes cnCometUnderlinePass {
+    0% { transform: translateX(0); opacity: 0; }
+    10% { opacity: 1; }
+    55% { transform: translateX(210px); opacity: 1; }
+    65%, 100% { transform: translateX(220px); opacity: 0; }
+}
+
+@keyframes cnSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes cnBobY {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-1.8px); }
+}
+
+@keyframes cnDropTray {
+    0%, 100% { transform: translateY(-2px); }
+    50% { transform: translateY(2px); }
+}
+
+@keyframes cnSlideX {
+    0%, 100% { transform: translateX(-1.5px); }
+    50% { transform: translateX(1.8px); }
+}
+
+@keyframes cnBarScale {
+    0%, 100% { transform: scaleY(0.45); }
+    50% { transform: scaleY(1); }
+}
+
+@keyframes cnThrustDiag {
+    0%, 100% { transform: translate(-1.2px, -1.2px); }
+    50% { transform: translate(1.4px, 1.4px); }
+}
+
+.cn-brand-text {
+    position: relative;
+    color: var(--cn-text);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 4px;
+    overflow: hidden;
+}
+
+.cn-brand-comet { color: #f4f4f5; font-weight: 800; }
+.cn-brand-nodes { color: #a1a1aa; font-weight: 600; }
+
+.cn-brand-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.cn-brand-track::before {
+    content: "";
+    position: absolute;
+    left: -38px;
+    top: 0;
+    width: 34px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #d4d4d8 65%, #ffffff 100%);
+    animation: cnCometUnderlinePass 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.cn-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cn-icon svg { display: block; overflow: visible; }
+.cn-icon .m-spin { transform-origin: 12px 12px; animation: cnSpin 7s linear infinite; }
+.cn-icon .m-spin-fast { transform-origin: 12px 12px; animation: cnSpin 3.5s linear infinite; }
+.cn-icon .m-bob { animation: cnBobY 2.0s ease-in-out infinite; }
+.cn-icon .m-bob-2 { animation: cnBobY 2.0s ease-in-out 0.35s infinite; }
+.cn-icon .m-drop { animation: cnDropTray 1.5s ease-in-out infinite; }
+.cn-icon .m-slide { animation: cnSlideX 1.8s ease-in-out infinite; }
+.cn-icon .m-thrust { animation: cnThrustDiag 1.4s ease-in-out infinite; }
+.cn-icon .m-bar-1 { transform-box: fill-box; transform-origin: bottom; animation: cnBarScale 1.1s ease-in-out infinite; }
+.cn-icon .m-bar-2 { transform-box: fill-box; transform-origin: bottom; animation: cnBarScale 1.1s ease-in-out 0.25s infinite; }
+.cn-icon .m-bar-3 { transform-box: fill-box; transform-origin: bottom; animation: cnBarScale 1.1s ease-in-out 0.5s infinite; }
+.cn-icon .m-bar-4 { transform-box: fill-box; transform-origin: bottom; animation: cnBarScale 1.1s ease-in-out 0.75s infinite; }

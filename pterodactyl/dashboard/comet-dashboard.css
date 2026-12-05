@@ -1,0 +1,195 @@
+/* ==========================================================================
+   Comet Nodes — Finalized Pterodactyl v1 Dashboard & Server List Stylesheet
+   Matches finalized dashboard-preview.html
+   ========================================================================== */
+
+:root {
+    --cn-bg: #000000;
+    --cn-nav: rgba(7, 9, 13, 0.9);
+    --cn-card: #0b0e14;
+    --cn-card-elevated: #141923;
+    --cn-input: #06080c;
+    --cn-border: #1b2230;
+    --cn-border-hover: #2c374c;
+
+    --cn-text: #f1f5f9;
+    --cn-secondary: #94a3b8;
+    --cn-muted: #64748b;
+
+    --cn-accent: #38bdf8;
+    --cn-primary: #0ea5e9;
+    --cn-online: #22c55e;
+    --cn-starting: #f59e0b;
+    --cn-offline: #64748b;
+}
+
+.cn-navbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    height: 58px;
+    background: var(--cn-nav);
+    border-bottom: 1px solid var(--cn-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+.cn-brand-text {
+    position: relative;
+    color: var(--cn-text);
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-decoration: none;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 4px;
+    overflow: hidden;
+}
+
+.cn-brand-comet {
+    color: #f4f4f5;
+    font-weight: 800;
+}
+
+.cn-brand-nodes {
+    color: #a1a1aa;
+    font-weight: 600;
+}
+
+.cn-brand-track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.cn-brand-track::before {
+    content: "";
+    position: absolute;
+    left: -38px;
+    top: 0;
+    width: 34px;
+    height: 2px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, #d4d4d8 65%, #ffffff 100%);
+    animation: cnCometUnderlinePass 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@keyframes cnCometUnderlinePass {
+    0% { transform: translateX(0); opacity: 0; }
+    10% { opacity: 1; }
+    55% { transform: translateX(210px); opacity: 1; }
+    65%, 100% { transform: translateX(220px); opacity: 0; }
+}
+
+.cn-mc-head-box img,
+.cn-mc-head-box svg {
+    width: 30px;
+    height: 30px;
+    border-radius: 5px;
+    display: block;
+    object-fit: cover;
+}
+
+.cn-search-input {
+    width: 100%;
+    background: var(--cn-input);
+    border: 1px solid var(--cn-border);
+    border-radius: 8px;
+    padding: 8px 11px 8px 32px;
+    color: var(--cn-text);
+    font-size: 13px;
+    outline: none;
+}
+
+.cn-search-input:focus {
+    border-color: var(--cn-border-hover);
+    outline: none;
+    box-shadow: none;
+}
+
+.cn-server-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 520px) {
+    .cn-server-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cn-server-card {
+    position: relative;
+    background: var(--cn-card);
+    border: 1px solid var(--cn-border);
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.16s ease;
+}
+
+.cn-server-card:hover {
+    border-color: var(--cn-border-hover);
+}
+
+.cn-card-banner {
+    position: relative;
+    height: 150px;
+    background-color: #100b21;
+    background-size: cover;
+    background-position: center;
+    border-radius: 12px 12px 0 0;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: 16px;
+    cursor: pointer;
+}
+
+.cn-card-banner.default-grad {
+    background-image: linear-gradient(150deg, #1b0f30 0%, #100c20 55%, #0b0e14 100%);
+}
+
+.cn-card-banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        180deg,
+        rgba(6, 8, 14, 0.12) 0%,
+        rgba(6, 8, 14, 0.45) 55%,
+        rgba(11, 14, 20, 0.96) 100%
+    );
+    pointer-events: none;
+}
+
+.cn-card-body {
+    padding: 12px 14px 14px;
+    background: var(--cn-card);
+    border-radius: 0 0 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cn-card-more-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    width: 210px;
+    background: #131720;
+    border: 1px solid #242c3d;
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.88);
+    z-index: 70;
+}

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comet Nodes — Loading Screen Preview</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            background: #07090e;
+            color: #e5e7eb;
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            overflow: hidden;
+        }
+
+        /* Simulated Comet Nodes Pterodactyl Panel underneath */
+        .mock-panel {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background: radial-gradient(circle at top right, rgba(56, 189, 248, 0.08), transparent 45%), #090b12;
+        }
+
+        .mock-topbar {
+            height: 56px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            padding: 0 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(13, 16, 24, 0.88);
+        }
+
+        .mock-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            letter-spacing: 0.02em;
+            color: #f3f4f6;
+        }
+
+        .mock-brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e0f2fe, #0ea5e9);
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+        }
+
+        .mock-body {
+            flex: 1;
+            padding: 24px;
+            max-width: 960px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .mock-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .mock-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #f9fafb;
+        }
+
+        .mock-subtitle {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-top: 2px;
+        }
+
+        .mock-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 14px;
+            margin-top: 6px;
+        }
+
+        .mock-card {
+            background: #10141f;
+            border: 1px solid rgba(56, 189, 248, 0.12);
+            border-radius: 10px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .mock-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .mock-status {
+            font-size: 11px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(56, 189, 248, 0.14);
+            color: #7dd3fc;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .mock-meta {
+            font-size: 12px;
+            color: #9ca3af;
+            display: flex;
+            gap: 12px;
+        }
+
+        /* =========================================================
+           ACTUAL COMET NODES LOADING SCREEN STYLES
+           ========================================================= */
+        #ptero-comet-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        visibility 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: all;
+        }
+
+        #ptero-comet-loader.is-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        #ptero-comet-loader .comet-stage {
+            position: relative;
+            width: 280px;
+            height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #ptero-comet-loader .ambient-glow {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            background: radial-gradient(
+                circle,
+                rgba(56, 189, 248, 0.22) 0%,
+                rgba(37, 99, 235, 0.08) 48%,
+                rgba(0, 0, 0, 0) 74%
+            );
+            filter: blur(12px);
+            animation: cometGlowPulse 2.4s ease-in-out infinite;
+            pointer-events: none;
+        }
+
+        #ptero-comet-loader .streak-layer {
+            position: absolute;
+            inset: -40%;
+            transform: rotate(45deg);
+            pointer-events: none;
+            opacity: 0.45;
+        }
+
+        #ptero-comet-loader .streak {
+            position: absolute;
+            height: 1.5px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(186, 230, 253, 0.5), rgba(255, 255, 255, 0));
+            animation: cometStreakFly linear infinite;
+        }
+
+        #ptero-comet-loader .streak-1 { top: 26%; left: 100%; width: 75px; animation-duration: 1.3s; animation-delay: 0s; }
+        #ptero-comet-loader .streak-2 { top: 43%; left: 100%; width: 120px; animation-duration: 1.0s; animation-delay: 0.35s; }
+        #ptero-comet-loader .streak-3 { top: 60%; left: 100%; width: 90px; animation-duration: 1.45s; animation-delay: 0.7s; }
+        #ptero-comet-loader .streak-4 { top: 74%; left: 100%; width: 60px; animation-duration: 1.15s; animation-delay: 0.15s; }
+
+        #ptero-comet-loader svg.comet-svg {
+            width: 260px;
+            height: 260px;
+            overflow: visible;
+            filter: drop-shadow(0 0 20px rgba(56, 189, 248, 0.35));
+            animation: cometFloatDiag 2.0s ease-in-out infinite;
+        }
+
+        #ptero-comet-loader .dust-tail {
+            transform-origin: 185px 140px;
+            animation: cometTailShimmer 0.45s ease-in-out infinite alternate;
+        }
+
+        #ptero-comet-loader .ion-tail {
+            transform-origin: 190px 140px;
+            animation: cometIonFlicker 0.22s ease-in-out infinite alternate;
+        }
+
+        #ptero-comet-loader .coma-halo {
+            transform-origin: 188px 140px;
+            animation: cometComaPulse 1.6s ease-in-out infinite;
+        }
+
+        #ptero-comet-loader .comet-head {
+            transform-origin: 188px 140px;
+            animation: cometHeadFloat 2.4s ease-in-out infinite;
+        }
+
+        #ptero-comet-loader .bow-shock {
+            animation: cometShockPulse 0.95s ease-in-out infinite alternate;
+        }
+
+        #ptero-comet-loader .stardust {
+            animation: cometDustDrift linear infinite;
+        }
+
+        #ptero-comet-loader .dust-1 { animation-duration: 0.9s; animation-delay: 0s; }
+        #ptero-comet-loader .dust-2 { animation-duration: 1.15s; animation-delay: 0.2s; }
+        #ptero-comet-loader .dust-3 { animation-duration: 0.98s; animation-delay: 0.45s; }
+        #ptero-comet-loader .dust-4 { animation-duration: 1.3s; animation-delay: 0.12s; }
+        #ptero-comet-loader .dust-5 { animation-duration: 0.82s; animation-delay: 0.58s; }
+        #ptero-comet-loader .dust-6 { animation-duration: 1.08s; animation-delay: 0.32s; }
+        #ptero-comet-loader .dust-7 { animation-duration: 1.22s; animation-delay: 0.7s; }
+
+        @keyframes cometFloatDiag {
+            0%, 100% { transform: translate(-3px, -3px); }
+            50% { transform: translate(4px, 4px); }
+        }
+
+        @keyframes cometHeadFloat {
+            0%, 100% { transform: rotate(-0.8deg); }
+            50% { transform: rotate(0.8deg); }
+        }
+
+        @keyframes cometTailShimmer {
+            0% { transform: scaleX(0.95) scaleY(0.96); opacity: 0.82; }
+            100% { transform: scaleX(1.05) scaleY(1.03); opacity: 1; }
+        }
+
+        @keyframes cometIonFlicker {
+            0% { transform: scaleX(0.93) scaleY(0.92); opacity: 0.88; }
+            100% { transform: scaleX(1.07) scaleY(1.05); opacity: 1; }
+        }
+
+        @keyframes cometComaPulse {
+            0%, 100% { transform: scale(0.95); opacity: 0.8; }
+            50% { transform: scale(1.07); opacity: 1; }
+        }
+
+        @keyframes cometShockPulse {
+            0% { opacity: 0.45; stroke-width: 1.8; }
+            100% { opacity: 0.95; stroke-width: 2.6; }
+        }
+
+        @keyframes cometGlowPulse {
+            0%, 100% { transform: scale(0.94); opacity: 0.72; }
+            50% { transform: scale(1.08); opacity: 1; }
+        }
+
+        @keyframes cometDustDrift {
+            0% { transform: translate(0px, 0px) scale(1); opacity: 0.95; }
+            100% { transform: translate(-115px, 0px) scale(0.12); opacity: 0; }
+        }
+
+        @keyframes cometStreakFly {
+            0% { transform: translateX(0); opacity: 0; }
+            15% { opacity: 0.8; }
+            85% { opacity: 0.8; }
+            100% { transform: translateX(-220vw); opacity: 0; }
+        }
+
+        /* Preview Review Controls Bar */
+        .preview-controls {
+            position: fixed;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000000;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            background: rgba(15, 20, 30, 0.8);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            backdrop-filter: blur(8px);
+            font-size: 12px;
+        }
+
+        .preview-btn {
+            border: none;
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e5e7eb;
+            transition: background 0.15s ease, color 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .preview-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        .preview-btn.active {
+            background: linear-gradient(135deg, #7dd3fc, #0284c7);
+            color: #04070d;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Screen Overlay -->
+    <div id="ptero-comet-loader" aria-label="Loading Comet Nodes panel" role="status">
+        <div class="streak-layer" aria-hidden="true">
+            <span class="streak streak-1"></span>
+            <span class="streak streak-2"></span>
+            <span class="streak streak-3"></span>
+            <span class="streak streak-4"></span>
+        </div>
+
+        <div class="comet-stage">
+            <div class="ambient-glow" aria-hidden="true"></div>
+
+            <!-- Rotated +45deg clockwise -> comet head points directly bottom-right -->
+            <svg class="comet-svg" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <linearGradient id="cometDustTailGrad" x1="12" y1="140" x2="202" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0" />
+                        <stop offset="35%" stop-color="#2563eb" stop-opacity="0.22" />
+                        <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.58" />
+                        <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.92" />
+                    </linearGradient>
+
+                    <linearGradient id="cometIonTailGrad" x1="36" y1="140" x2="204" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0" />
+                        <stop offset="48%" stop-color="#38bdf8" stop-opacity="0.55" />
+                        <stop offset="84%" stop-color="#bae6fd" stop-opacity="0.9" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+                    </linearGradient>
+
+                    <radialGradient id="cometComaGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse"
+                        gradientTransform="translate(190 140) scale(34)">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                        <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.6" />
+                        <stop offset="70%" stop-color="#0284c7" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+                    </radialGradient>
+
+                    <linearGradient id="cometNucleusGrad" x1="166" y1="124" x2="212" y2="152" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0c4a6e" />
+                        <stop offset="42%" stop-color="#38bdf8" />
+                        <stop offset="78%" stop-color="#bae6fd" />
+                        <stop offset="100%" stop-color="#ffffff" />
+                    </linearGradient>
+                </defs>
+
+                <g transform="rotate(45 140 140)">
+                    <path class="dust-tail"
+                        d="M 10 137
+                           Q 88 112 184 114
+                           Q 206 125 206 140
+                           Q 206 155 184 166
+                           Q 88 168 10 143 Z"
+                        fill="url(#cometDustTailGrad)" />
+
+                    <path class="ion-tail"
+                        d="M 26 140
+                           Q 104 127 188 125
+                           Q 204 132 204 140
+                           Q 204 148 188 155
+                           Q 104 153 26 140 Z"
+                        fill="url(#cometIonTailGrad)" />
+
+                    <path class="ion-tail"
+                        d="M 78 140
+                           Q 142 134 196 134
+                           Q 204 140 196 146
+                           Q 142 146 78 140 Z"
+                        fill="#ffffff"
+                        opacity="0.88" />
+
+                    <circle class="stardust dust-1" cx="156" cy="122" r="2.1" fill="#e0f2fe" />
+                    <circle class="stardust dust-2" cx="148" cy="157" r="1.8" fill="#7dd3fc" />
+                    <circle class="stardust dust-3" cx="164" cy="134" r="1.4" fill="#ffffff" />
+                    <circle class="stardust dust-4" cx="136" cy="128" r="2.0" fill="#38bdf8" />
+                    <circle class="stardust dust-5" cx="158" cy="148" r="1.5" fill="#bae6fd" />
+                    <circle class="stardust dust-6" cx="128" cy="143" r="1.7" fill="#7dd3fc" />
+                    <circle class="stardust dust-7" cx="144" cy="116" r="1.3" fill="#ffffff" />
+
+                    <circle class="coma-halo" cx="190" cy="140" r="34" fill="url(#cometComaGrad)" />
+
+                    <g class="comet-head">
+                        <path
+                            d="M 168 133
+                               L 177 124
+                               L 193 125
+                               L 208 134
+                               L 215 140
+                               L 208 146
+                               L 193 155
+                               L 177 156
+                               L 168 147 Z"
+                            fill="url(#cometNucleusGrad)"
+                            stroke="#e0f2fe"
+                            stroke-opacity="0.7"
+                            stroke-width="1"
+                            stroke-linejoin="round" />
+
+                        <polygon points="177,124 193,125 196,138 178,137" fill="#7dd3fc" opacity="0.45" />
+                        <polygon points="177,156 193,155 196,142 178,143" fill="#0369a1" opacity="0.55" />
+                        <polygon points="196,138 208,134 215,140 208,146 196,142" fill="#ffffff" opacity="0.72" />
+
+                        <ellipse cx="195" cy="140" rx="7" ry="4.5" fill="#ffffff" opacity="0.92" />
+
+                        <path class="bow-shock"
+                            d="M 204 124 Q 224 140 204 156"
+                            fill="none"
+                            stroke="#e0f2fe"
+                            stroke-linecap="round" />
+                    </g>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Simulated Comet Nodes Panel behind the loader -->
+    <div class="mock-panel">
+        <header class="mock-topbar">
+            <div class="mock-brand">
+                <span class="mock-brand-dot"></span>
+                <span>Comet Nodes</span>
+            </div>
+            <span style="font-size: 12px; color: #9ca3af;">Panel Loaded</span>
+        </header>
+
+        <main class="mock-body">
+            <div class="mock-header">
+                <div>
+                    <div class="mock-title">Your Servers</div>
+                    <div class="mock-subtitle">Preview placeholder showing Comet Nodes after the loading screen fades out.</div>
+                </div>
+            </div>
+
+            <div class="mock-grid">
+                <div class="mock-card">
+                    <div class="mock-card-top">
+                        <span>Survival SMP</span>
+                        <span class="mock-status">Online</span>
+                    </div>
+                    <div class="mock-meta">
+                        <span>CPU: 18%</span>
+                        <span>RAM: 4.2 / 8 GB</span>
+                    </div>
+                </div>
+
+                <div class="mock-card">
+                    <div class="mock-card-top">
+                        <span>Proxy Node</span>
+                        <span class="mock-status">Online</span>
+                    </div>
+                    <div class="mock-meta">
+                        <span>CPU: 6%</span>
+                        <span>RAM: 0.8 / 2 GB</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Preview Review Controls -->
+    <div class="preview-controls">
+        <button id="btn-pin" class="preview-btn active" type="button">Pinned on Loader</button>
+        <button id="btn-replay" class="preview-btn" type="button">Simulate Refresh (1s)</button>
+    </div>
+
+    <script>
+        (function () {
+            var loader = document.getElementById('ptero-comet-loader');
+            var btnPin = document.getElementById('btn-pin');
+            var btnReplay = document.getElementById('btn-replay');
+            var pinned = true;
+            var timer = null;
+
+            function showLoader() {
+                clearTimeout(timer);
+                loader.classList.remove('is-hidden');
+            }
+
+            function hideLoaderAfter(ms) {
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    if (!pinned) {
+                        loader.classList.add('is-hidden');
+                    }
+                }, ms);
+            }
+
+            btnPin.addEventListener('click', function () {
+                pinned = !pinned;
+                btnPin.classList.toggle('active', pinned);
+                btnPin.textContent = pinned ? 'Pinned on Loader' : 'Auto-Dismiss Mode';
+                if (pinned) {
+                    showLoader();
+                } else {
+                    hideLoaderAfter(1000);
+                }
+            });
+
+            btnReplay.addEventListener('click', function () {
+                pinned = false;
+                btnPin.classList.remove('active');
+                btnPin.textContent = 'Auto-Dismiss Mode';
+                showLoader();
+                hideLoaderAfter(1000);
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Comet Nodes — Account Settings</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --cn-bg: #080b11;
+            --cn-nav: rgba(9, 13, 21, 0.88);
+            --cn-card: #0d121c;
+            --cn-card-elevated: #131a28;
+            --cn-input: #080c14;
+            --cn-border: #1a2233;
+            --cn-border-hover: #28354d;
+            --cn-text: #f8fafc;
+            --cn-secondary: #94a3b8;
+            --cn-muted: #64748b;
+            --cn-accent: #38bdf8;
+            --cn-accent-soft: #7dd3fc;
+            --cn-online: #34d399;
+            --cn-amber: #fbbf24;
+            --cn-danger: #f43f5e;
+        }
+
+        html, body {
+            min-height: 100%;
+            background-color: var(--cn-bg);
+            color: var(--cn-text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: clip;
+        }
+
+        /* =========================================================
+           1-SECOND FINALIZED COMET LOADING SCREEN
+           ========================================================= */
+        #ptero-comet-loader {
+            position: fixed;
+            inset: 0;
+            z-index: 999999;
+            background: #000000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s ease;
+        }
+
+        #ptero-comet-loader.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .streak-layer { position: fixed; inset: 0; transform: rotate(45deg) scale(1.6); pointer-events: none; overflow: hidden; }
+        .streak { position: absolute; height: 1.5px; border-radius: 999px; background: linear-gradient(90deg, rgba(56,189,248,0) 0%, rgba(125,211,252,0.7) 55%, rgba(255,255,255,0.95) 100%); opacity: 0; animation: cometStreakFly 1s linear infinite; }
+        .streak-1 { top: 20%; left: 110%; width: 140px; animation-delay: 0.05s; }
+        .streak-2 { top: 38%; left: 115%; width: 95px; animation-delay: 0.38s; }
+        .streak-3 { top: 65%; left: 108%; width: 165px; animation-delay: 0.18s; }
+        .streak-4 { top: 82%; left: 112%; width: 110px; animation-delay: 0.56s; }
+        .comet-stage { position: relative; width: 240px; height: 240px; display: flex; align-items: center; justify-content: center; animation: cometEntry 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+        .ambient-glow { position: absolute; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(37,99,235,0.08) 45%, rgba(0,0,0,0) 72%); filter: blur(18px); animation: haloPulse 1s ease-in-out infinite alternate; }
+        .comet-svg { width: 215px; height: 215px; overflow: visible; filter: drop-shadow(0 0 18px rgba(56,189,248,0.45)); animation: cometFloat 0.95s ease-in-out infinite alternate; }
+        .coma-halo { transform-origin: 190px 140px; animation: comaBreath 0.8s ease-in-out infinite alternate; }
+        .bow-shock { stroke-dasharray: 28 24; stroke-width: 2.2; opacity: 0.85; animation: bowShimmer 0.7s linear infinite; }
+        .ion-tail { transform-origin: 190px 140px; animation: tailFlicker 0.6s ease-in-out infinite alternate; }
+        .dust-tail { transform-origin: 190px 140px; animation: dustWave 0.85s ease-in-out infinite alternate; }
+        .stardust { opacity: 0; animation: cometDustDrift 0.9s linear infinite; }
+        .dust-1 { animation-delay: 0s; } .dust-2 { animation-delay: 0.14s; } .dust-3 { animation-delay: 0.28s; }
+        .dust-4 { animation-delay: 0.42s; } .dust-5 { animation-delay: 0.56s; } .dust-6 { animation-delay: 0.7s; } .dust-7 { animation-delay: 0.84s; }
+
+        @keyframes cometEntry { 0% { opacity: 0; transform: translate(-28px,-28px) scale(0.9); } 100% { opacity: 1; transform: translate(0,0) scale(1); } }
+        @keyframes cometFloat { 0% { transform: translate(0,0); } 100% { transform: translate(3px,3px); } }
+        @keyframes haloPulse { 0% { transform: scale(0.95); opacity: 0.75; } 100% { transform: scale(1.08); opacity: 1; } }
+        @keyframes comaBreath { 0% { transform: scale(0.94); opacity: 0.85; } 100% { transform: scale(1.08); opacity: 1; } }
+        @keyframes bowShimmer { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -52; } }
+        @keyframes tailFlicker { 0% { transform: scaleX(0.97) scaleY(0.96); opacity: 0.88; } 100% { transform: scaleX(1.03) scaleY(1.05); opacity: 1; } }
+        @keyframes dustWave { 0% { transform: scaleX(0.98) scaleY(1.02); opacity: 0.65; } 100% { transform: scaleX(1.04) scaleY(0.96); opacity: 0.82; } }
+        @keyframes cometDustDrift { 0% { transform: translate(0,0) scale(1); opacity: 0.95; } 100% { transform: translate(-115px,0) scale(0.12); opacity: 0; } }
+        @keyframes cometStreakFly { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 0.8; } 85% { opacity: 0.8; } 100% { transform: translateX(-220vw); opacity: 0; } }
+
+        #cn-space-bg {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.68;
+        }
+
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            min-height: 100%;
+            overflow-x: clip;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* =========================================================
+           NAVBAR (MATCHES FINALIZED SERVER LIST & MENU LOCKUP)
+           ========================================================= */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            height: 60px;
+            background: var(--cn-nav);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .navbar-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            height: 100%;
+            padding: 0 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .brand-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--cn-text);
+            user-select: none;
+        }
+
+        .brand-lockup-div { width: 1px; height: 17px; background: #273247; }
+        .nav-right { display: flex; align-items: center; gap: 10px; }
+
+        .nav-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1px solid var(--cn-border);
+            background: rgba(16, 22, 34, 0.85);
+            color: var(--cn-secondary);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .nav-icon-btn:hover { color: var(--cn-text); border-color: var(--cn-border-hover); background: #141c2c; }
+
+        .profile-wrap { position: relative; }
+
+        .mc-profile-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 4px 10px 4px 5px;
+            border-radius: 10px;
+            border: 1px solid var(--cn-border);
+            background: rgba(16, 22, 34, 0.88);
+            color: var(--cn-text);
+            cursor: pointer;
+        }
+
+        .mc-head-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background: #161d2b;
+            flex-shrink: 0;
+        }
+
+        .mc-head-box img, .mc-head-box svg { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+        .profile-name { font-size: 13px; font-weight: 500; color: var(--cn-text); }
+        @media (max-width: 540px) { .profile-name { display: none; } }
+
+        .profile-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            width: 215px;
+            background: #0e1420;
+            border: 1px solid #212b3f;
+            border-radius: 12px;
+            padding: 6px;
+            box-shadow: 0 22px 54px rgba(0, 0, 0, 0.88);
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-6px) scale(0.97);
+            transform-origin: top right;
+            transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s ease;
+            z-index: 80;
+        }
+
+        .profile-dropdown.open { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+        .dd-header { padding: 8px 10px; border-bottom: 1px solid var(--cn-border); margin-bottom: 5px; }
+        .dd-user-name { font-size: 13px; font-weight: 600; color: var(--cn-text); }
+        .dd-user-email { font-size: 11.5px; color: var(--cn-muted); margin-top: 2px; }
+        .dd-item { width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 7px; border: none; background: transparent; color: var(--cn-secondary); font-size: 13px; text-align: left; cursor: pointer; text-decoration: none; }
+        .dd-item:hover { background: rgba(255, 255, 255, 0.06); color: var(--cn-text); }
+        .dd-item.admin { color: #7dd3fc; }
+        .dd-item.danger:hover { background: rgba(244, 63, 94, 0.12); color: #fda4af; }
+        .dd-sep { height: 1px; background: var(--cn-border); margin: 5px 0; }
+
+        /* =========================================================
+           MAIN ACCOUNT WORKSPACE
+           ========================================================= */
+        .main-content {
+            width: 100%;
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 26px 18px 100px;
+            flex: 1;
+        }
+
+        /* Account Hero Profile Card */
+        .acc-hero-card {
+            position: relative;
+            background: var(--cn-card);
+            border: 1px solid var(--cn-border);
+            border-radius: 16px;
+            padding: 22px;
+            margin-bottom: 18px;
+            box-shadow: 0 18px 46px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+            overflow: hidden;
+        }
+
+        .acc-hero-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 86% 18%, rgba(56, 189, 248, 0.16) 0%, rgba(14, 165, 233, 0.04) 42%, transparent 72%),
+                linear-gradient(115deg, rgba(13, 18, 28, 0.96) 0%, rgba(15, 23, 38, 0.78) 65%, rgba(19, 31, 52, 0.85) 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .acc-hero-accent {
+            position: absolute;
+            top: 0;
+            left: 16%;
+            right: 16%;
+            height: 2.5px;
+            border-radius: 0 0 999px 999px;
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), #7dd3fc 50%, rgba(56, 189, 248, 0.08));
+            box-shadow: 0 2px 16px rgba(56, 189, 248, 0.48);
+            z-index: 2;
+        }
+
+        .acc-hero-grid {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px;
+        }
+
+        .acc-user-block {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            min-width: 0;
+            flex: 1 1 280px;
+        }
+
+        .acc-avatar-frame {
+            width: 58px;
+            height: 58px;
+            flex: 0 0 58px;
+            border-radius: 13px;
+            border: 1px solid rgba(125, 211, 252, 0.35);
+            background: #141c2b;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+
+        .acc-avatar-frame img,
+        .acc-avatar-frame svg {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            image-rendering: pixelated;
+        }
+
+        .acc-user-meta { min-width: 0; flex: 1; }
+
+        .acc-display-name {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--cn-text);
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .acc-email-sub {
+            margin-top: 4px;
+            font-size: 13px;
+            color: var(--cn-muted);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            overflow-wrap: anywhere;
+        }
+
+        .acc-quick-stats {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .acc-stat-pill {
+            padding: 8px 13px;
+            border-radius: 10px;
+            background: rgba(8, 11, 17, 0.72);
+            border: 1px solid var(--cn-border);
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .acc-stat-k { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: #5b6980; }
+        .acc-stat-v { font-size: 13px; font-weight: 700; color: var(--cn-text); font-family: ui-monospace, monospace; }
+
+        /* Account Sub-Navigation Pills */
+        .acc-tabs {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            padding: 5px;
+            border-radius: 12px;
+            background: var(--cn-card);
+            border: 1px solid var(--cn-border);
+            margin-bottom: 18px;
+        }
+
+        .acc-tab-btn {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: none;
+            background: transparent;
+            color: var(--cn-secondary);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+
+        .acc-tab-btn:hover { color: var(--cn-text); background: rgba(255, 255, 255, 0.04); }
+
+        .acc-tab-btn.active {
+            background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.34) 68%, rgba(56, 189, 248, 0.06) 100%);
+            color: #06111c;
+            font-weight: 700;
+        }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeUp 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+        .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+        @media (max-width: 780px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .box-card {
+            background: var(--cn-card);
+            border: 1px solid var(--cn-border);
+            border-radius: 14px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+        }
+
+        .box-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .box-title { font-size: 15px; font-weight: 700; color: var(--cn-text); }
+        .box-sub { font-size: 12.5px; color: var(--cn-muted); margin-top: 3px; line-height: 1.45; }
+
+        .field-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 480px) { .field-row-2 { grid-template-columns: 1fr; } }
+
+        .field-label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--cn-secondary);
+            margin-bottom: 5px;
+            display: block;
+        }
+
+        .field-input, .field-textarea {
+            width: 100%;
+            background: var(--cn-input);
+            border: 1px solid var(--cn-border);
+            border-radius: 9px;
+            padding: 10px 12px;
+            color: var(--cn-text);
+            font-size: 13.5px;
+            outline: none;
+            transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .field-input:focus, .field-textarea:focus { border-color: #3a4d6e; background: #0b101a; }
+        .field-help { font-size: 12px; color: var(--cn-muted); line-height: 1.45; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+
+        .section-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .section-heading { font-size: 18px; font-weight: 700; color: var(--cn-text); }
+        .section-sub { font-size: 12.5px; color: var(--cn-muted); margin-top: 2px; }
+        .btn-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .ui-btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 9px;
+            border: 1px solid var(--cn-border);
+            background: var(--cn-card-elevated);
+            color: var(--cn-text);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .ui-btn:hover:not(:disabled) { border-color: var(--cn-border-hover); background: #192234; }
+        .ui-btn:active:not(:disabled) { transform: scale(0.97); }
+        .ui-btn:disabled { opacity: 0.4; cursor: default; }
+        .ui-btn.light { background: #7dd3fc; border-color: #7dd3fc; color: #06111c; font-weight: 700; }
+        .ui-btn.light:hover:not(:disabled) { background: #bae6fd; border-color: #bae6fd; }
+        .ui-btn.danger-outline { color: #fda4af; border-color: rgba(244, 63, 94, 0.34); background: rgba(48, 16, 26, 0.65); }
+
+        .badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--cn-card-elevated);
+            border: 1px solid var(--cn-border);
+            color: var(--cn-secondary);
+        }
+
+        .badge.green { color: #86efac; border-color: rgba(52, 211, 153, 0.32); background: rgba(52, 211, 153, 0.08); }
+        .badge.cyan { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.34); background: rgba(56, 189, 248, 0.08); }
+        .badge.amber { color: #fcd34d; border-color: rgba(251, 191, 36, 0.32); background: rgba(251, 191, 36, 0.08); }
+        .badge.red { color: #fda4af; border-color: rgba(244, 63, 94, 0.34); background: rgba(244, 63, 94, 0.08); }
+
+        .list-card {
+            background: var(--cn-card);
+            border: 1px solid var(--cn-border);
+            border-radius: 13px;
+            overflow: hidden;
+        }
+
+        .list-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--cn-border);
+        }
+
+        .list-row:last-child { border-bottom: none; }
+        .row-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 240px; }
+        .row-info { min-width: 0; flex: 1; }
+        .row-title { font-size: 13.5px; font-weight: 600; color: var(--cn-text); overflow-wrap: anywhere; display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
+        .row-sub { font-size: 12px; color: var(--cn-muted); margin-top: 3px; overflow-wrap: anywhere; line-height: 1.45; }
+        .row-right { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0; }
+
+        @media (max-width: 720px) {
+            .list-row { flex-direction: column; align-items: stretch; gap: 11px; }
+            .row-left { flex: none; width: 100%; }
+            .row-right { width: 100%; justify-content: flex-start; }
+        }
+
+        .ico-tile {
+            width: 42px;
+            height: 42px;
+            flex: 0 0 42px;
+            border-radius: 11px;
+            background: rgba(56, 189, 248, 0.08);
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            color: #7dd3fc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .oauth-conn-card {
+            background: rgba(8, 12, 20, 0.78);
+            border: 1px solid var(--cn-border);
+            border-radius: 12px;
+            padding: 15px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            transition: border-color 0.16s ease, background-color 0.16s ease;
+        }
+
+        .oauth-conn-card:hover { border-color: var(--cn-border-hover); background: #0b101b; }
+
+        .oauth-logo-tile {
+            width: 44px;
+            height: 44px;
+            flex: 0 0 44px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.04);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .oauth-logo-tile.discord {
+            background: rgba(88, 101, 242, 0.14);
+            border-color: rgba(88, 101, 242, 0.34);
+        }
+
+        .oauth-logo-tile.google {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.14);
+        }
+
+        .input-pw-wrap { position: relative; display: flex; align-items: center; }
+        .input-pw-wrap .field-input { padding-right: 40px; }
+        .pw-eye-btn {
+            position: absolute;
+            right: 10px;
+            background: none;
+            border: none;
+            color: var(--cn-muted);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+        }
+        .pw-eye-btn:hover { color: var(--cn-text); }
+
+        .acc-tab-ico { width: 15px; height: 15px; opacity: 0.86; flex-shrink: 0; }
+        .acc-tab-btn.active .acc-tab-ico { color: #06111c; opacity: 1; }
+
+        .cred-card {
+            position: relative;
+            background: var(--cn-card);
+            border: 1px solid var(--cn-border);
+            border-radius: 13px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+            transition: border-color 0.16s ease;
+        }
+
+        .cred-card:hover { border-color: var(--cn-border-hover); }
+
+        .cred-top-strip {
+            position: absolute;
+            top: 0;
+            left: 18%;
+            right: 18%;
+            height: 2px;
+            border-radius: 0 0 999px 999px;
+            background: linear-gradient(90deg, transparent, #34d399, transparent);
+        }
+
+        .cred-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .secret-reveal-box {
+            padding: 12px 14px;
+            border-radius: 10px;
+            background: rgba(52, 211, 153, 0.08);
+            border: 1px solid rgba(52, 211, 153, 0.34);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .inline-notice {
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.32);
+            color: #a7f3d0;
+            display: none;
+        }
+        .inline-notice.show { display: block; }
+
+        /* Recovery Codes Grid */
+        .recovery-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            padding: 12px;
+            border-radius: 10px;
+            background: #080b11;
+            border: 1px solid var(--cn-border);
+            font-family: ui-monospace, monospace;
+            font-size: 12.5px;
+            color: #e2e8f0;
+        }
+
+        /* WebView-Safe Modals (NO vh units) */
+        .cn-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 150;
+            background: rgba(2, 6, 14, 0.78);
+            backdrop-filter: blur(5px);
+            display: none;
+            align-items: flex-start;
+            justify-content: center;
+            padding: 24px 16px;
+            overflow-y: auto;
+        }
+        .cn-modal-backdrop.open { display: flex; }
+
+        .cn-modal-card {
+            width: 100%;
+            max-width: 470px;
+            margin: auto 0;
+            background: #0d121c;
+            border: 1px solid #243047;
+            border-radius: 14px;
+            padding: 20px;
+            box-shadow: 0 28px 72px rgba(0, 0, 0, 0.92);
+            max-height: none;
+            overflow: visible;
+        }
+
+        .cn-modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--cn-border); }
+        .cn-modal-title { font-size: 16px; font-weight: 700; color: var(--cn-text); }
+        .cn-modal-close { background: none; border: none; color: var(--cn-muted); font-size: 20px; cursor: pointer; line-height: 1; }
+        .cn-modal-body { display: flex; flex-direction: column; gap: 12px; }
+        .cn-modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+
+        .page-footer { padding: 28px 0 12px; text-align: center; font-size: 12px; color: #475569; }
+        .page-footer strong { color: #64748b; font-weight: 600; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <!-- 1-Second Finalized Comet Loading Screen -->
+    <div id="ptero-comet-loader" aria-label="Loading Comet Nodes" role="status">
+        <div class="streak-layer" aria-hidden="true">
+            <span class="streak streak-1"></span>
+            <span class="streak streak-2"></span>
+            <span class="streak streak-3"></span>
+            <span class="streak streak-4"></span>
+        </div>
+        <div class="comet-stage">
+            <div class="ambient-glow" aria-hidden="true"></div>
+            <svg class="comet-svg" viewBox="0 0 280 280" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                    <linearGradient id="cometDustTailGrad" x1="12" y1="140" x2="202" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0" />
+                        <stop offset="35%" stop-color="#2563eb" stop-opacity="0.22" />
+                        <stop offset="72%" stop-color="#38bdf8" stop-opacity="0.58" />
+                        <stop offset="100%" stop-color="#e0f2fe" stop-opacity="0.92" />
+                    </linearGradient>
+                    <linearGradient id="cometIonTailGrad" x1="36" y1="140" x2="204" y2="140" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0ea5e9" stop-opacity="0" />
+                        <stop offset="48%" stop-color="#38bdf8" stop-opacity="0.55" />
+                        <stop offset="84%" stop-color="#bae6fd" stop-opacity="0.9" />
+                        <stop offset="100%" stop-color="#ffffff" stop-opacity="1" />
+                    </linearGradient>
+                    <radialGradient id="cometComaGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(190 140) scale(34)">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95" />
+                        <stop offset="35%" stop-color="#7dd3fc" stop-opacity="0.6" />
+                        <stop offset="70%" stop-color="#0284c7" stop-opacity="0.22" />
+                        <stop offset="100%" stop-color="#0284c7" stop-opacity="0" />
+                    </radialGradient>
+                    <linearGradient id="cometNucleusGrad" x1="166" y1="124" x2="212" y2="152" gradientUnits="userSpaceOnUse">
+                        <stop offset="0%" stop-color="#0c4a6e" />
+                        <stop offset="42%" stop-color="#38bdf8" />
+                        <stop offset="78%" stop-color="#bae6fd" />
+                        <stop offset="100%" stop-color="#ffffff" />
+                    </linearGradient>
+                </defs>
+                <g transform="rotate(45 140 140)">
+                    <path class="dust-tail" d="M 10 137 Q 88 112 184 114 Q 206 125 206 140 Q 206 155 184 166 Q 88 168 10 143 Z" fill="url(#cometDustTailGrad)" />
+                    <path class="ion-tail" d="M 26 140 Q 104 127 188 125 Q 204 132 204 140 Q 204 148 188 155 Q 104 153 26 140 Z" fill="url(#cometIonTailGrad)" />
+                    <path class="ion-tail" d="M 78 140 Q 142 134 196 134 Q 204 140 196 146 Q 142 146 78 140 Z" fill="#ffffff" opacity="0.88" />
+                    <circle class="stardust dust-1" cx="156" cy="122" r="2.1" fill="#e0f2fe" />
+                    <circle class="stardust dust-2" cx="148" cy="157" r="1.8" fill="#7dd3fc" />
+                    <circle class="stardust dust-3" cx="164" cy="134" r="1.4" fill="#ffffff" />
+                    <circle class="stardust dust-4" cx="136" cy="128" r="2.0" fill="#38bdf8" />
+                    <circle class="stardust dust-5" cx="158" cy="148" r="1.5" fill="#bae6fd" />
+                    <circle class="stardust dust-6" cx="128" cy="143" r="1.7" fill="#7dd3fc" />
+                    <circle class="stardust dust-7" cx="144" cy="116" r="1.3" fill="#ffffff" />
+                    <circle class="coma-halo" cx="190" cy="140" r="34" fill="url(#cometComaGrad)" />
+                    <g class="comet-head">
+                        <path d="M 168 133 L 177 124 L 193 125 L 208 134 L 215 140 L 208 146 L 193 155 L 177 156 L 168 147 Z"
+                            fill="url(#cometNucleusGrad)" stroke="#e0f2fe" stroke-opacity="0.7" stroke-width="1" stroke-linejoin="round" />
+                        <polygon points="177,124 193,125 196,138 178,137" fill="#7dd3fc" opacity="0.45" />
+                        <polygon points="177,156 193,155 196,142 178,143" fill="#0369a1" opacity="0.55" />
+                        <polygon points="196,138 208,134 215,140 208,146 196,142" fill="#ffffff" opacity="0.72" />
+                        <ellipse cx="195" cy="140" rx="7" ry="4.5" fill="#ffffff" opacity="0.92" />
+                        <path class="bow-shock" d="M 204 124 Q 224 140 204 156" fill="none" stroke="#e0f2fe" stroke-linecap="round" />
+                    </g>
+                </g>
+            </svg>
+        </div>
+    </div>
+
+    <canvas id="cn-space-bg" aria-hidden="true"></canvas>
+
+    <div class="app-shell">
+        <header class="navbar">
+            <div class="navbar-inner">
+                <a href="dashboard-preview.html" class="brand-lockup">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <polygon points="3,6 16,12 9,19" fill="#38bdf8"/>
+                        <circle cx="15" cy="12" r="4" fill="#e0f2fe"/>
+                    </svg>
+                    <span class="brand-lockup-div" aria-hidden="true"></span>
+                    <span>COMET NODES</span>
+                </a>
+
+                <div class="nav-right">
+                    <a href="dashboard-preview.html" class="nav-icon-btn" title="Back to Servers">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/>
+                            <line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/>
+                        </svg>
+                    </a>
+
+                    <div class="profile-wrap">
+                        <button type="button" class="mc-profile-btn" id="profile-btn" aria-haspopup="true" aria-expanded="false">
+                            <span class="mc-head-box">
+                                <img src="https://mc-heads.net/avatar/MHF_Steve/64" alt="Minecraft head"
+                                     onerror="this.style.display='none'; document.getElementById('nav-head-fallback').style.display='block';" />
+                                <svg id="nav-head-fallback" style="display:none;" viewBox="0 0 8 8" shape-rendering="crispEdges">
+                                    <rect width="8" height="2" fill="#2f1f16"/><rect x="1" y="2" width="6" height="6" fill="#c6906b"/>
+                                    <rect x="0" y="3" width="8" height="5" fill="#c6906b"/>
+                                    <rect x="1" y="4" width="1" height="1" fill="#fff"/><rect x="2" y="4" width="1" height="1" fill="#3b5998"/>
+                                    <rect x="5" y="4" width="1" height="1" fill="#3b5998"/><rect x="6" y="4" width="1" height="1" fill="#fff"/>
+                                    <rect x="2" y="6" width="4" height="2" fill="#6b422a"/>
+                                </svg>
+                            </span>
+                            <span class="profile-name">alex_mercer</span>
+                        </button>
+
+                        <div class="profile-dropdown" id="profile-dropdown" role="menu">
+                            <div class="dd-header">
+                                <div class="dd-user-name">alex_mercer</div>
+                                <div class="dd-user-email" id="dd-email">alex@cometnodes.com</div>
+                            </div>
+                            <a href="dashboard-preview.html" class="dd-item">My Servers</a>
+                            <button type="button" class="dd-item admin" onclick="closeDropdown()">Administration</button>
+                            <div class="dd-sep"></div>
+                            <button type="button" class="dd-item danger" onclick="closeDropdown()">Sign Out</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- Account Hero Identity Card -->
+            <section class="acc-hero-card">
+                <div class="acc-hero-bg" aria-hidden="true"></div>
+                <span class="acc-hero-accent" aria-hidden="true"></span>
+                <div class="acc-hero-grid">
+                    <div class="acc-user-block">
+                        <div class="acc-avatar-frame">
+                            <img src="https://mc-heads.net/avatar/MHF_Steve/96" alt="Alex Mercer"
+                                 onerror="this.style.display='none'; document.getElementById('hero-head-fallback').style.display='block';" />
+                            <svg id="hero-head-fallback" style="display:none;" viewBox="0 0 8 8" shape-rendering="crispEdges">
+                                <rect width="8" height="2" fill="#2f1f16"/><rect x="1" y="2" width="6" height="6" fill="#c6906b"/>
+                                <rect x="0" y="3" width="8" height="5" fill="#c6906b"/>
+                                <rect x="1" y="4" width="1" height="1" fill="#fff"/><rect x="2" y="4" width="1" height="1" fill="#3b5998"/>
+                                <rect x="5" y="4" width="1" height="1" fill="#3b5998"/><rect x="6" y="4" width="1" height="1" fill="#fff"/>
+                                <rect x="2" y="6" width="4" height="2" fill="#6b422a"/>
+                            </svg>
+                        </div>
+                        <div class="acc-user-meta">
+                            <div class="acc-display-name">
+                                <span id="hero-full-name">Alex Mercer</span>
+                                <span class="badge cyan">Admin</span>
+                                <span class="badge green" id="hero-2fa-badge">2FA Active</span>
+                            </div>
+                            <div class="acc-email-sub"><span id="hero-username">@alex_mercer</span> &bull; <span id="hero-email">alex@cometnodes.com</span></div>
+                        </div>
+                    </div>
+
+                    <div class="acc-quick-stats">
+                        <div class="acc-stat-pill">
+                            <span class="acc-stat-k">API Keys</span>
+                            <span class="acc-stat-v" id="hero-api-count">2</span>
+                        </div>
+                        <div class="acc-stat-pill">
+                            <span class="acc-stat-k">SSH Keys</span>
+                            <span class="acc-stat-v" id="hero-ssh-count">2</span>
+                        </div>
+                        <div class="acc-stat-pill">
+                            <span class="acc-stat-k">OAuth Links</span>
+                            <span class="acc-stat-v" id="hero-oauth-count">2</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Account Navigation Tabs -->
+            <nav class="acc-tabs" id="acc-tabs" aria-label="Account sections">
+                <button type="button" class="acc-tab-btn active" data-tab="profile">
+                    <svg class="acc-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    <span>Profile &amp; Auth</span>
+                </button>
+                <button type="button" class="acc-tab-btn" data-tab="api">
+                    <svg class="acc-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+                    <span>API Credentials</span>
+                </button>
+                <button type="button" class="acc-tab-btn" data-tab="ssh">
+                    <svg class="acc-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+                    <span>SSH Keys</span>
+                </button>
+                <button type="button" class="acc-tab-btn" data-tab="security">
+                    <svg class="acc-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Security &amp; 2FA</span>
+                </button>
+                <button type="button" class="acc-tab-btn" data-tab="activity">
+                    <svg class="acc-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>Activity</span>
+                </button>
+            </nav>
+
+            <!-- 1. PROFILE & PASSWORD & OAUTH -->
+            <section class="tab-panel active" id="tab-profile">
+                <div class="grid-2">
+                    <!-- Profile Information -->
+                    <div class="box-card">
+                        <div class="box-head">
+                            <div>
+                                <div class="box-title">Profile &amp; Email</div>
+                                <div class="box-sub">Update your display name, username, or panel email address.</div>
+                            </div>
+                        </div>
+                        <div class="field-row-2">
+                            <div>
+                                <label class="field-label">First Name</label>
+                                <input id="in-first" class="field-input" value="Alex" />
+                            </div>
+                            <div>
+                                <label class="field-label">Last Name</label>
+                                <input id="in-last" class="field-input" value="Mercer" />
+                            </div>
+                        </div>
+                        <div>
+                            <label class="field-label">Email Address</label>
+                            <input id="in-email" class="field-input" type="email" value="alex@cometnodes.com" />
+                        </div>
+                        <div>
+                            <label class="field-label">Confirm Password to Update Email</label>
+                            <div class="input-pw-wrap">
+                                <input id="in-email-pw" class="field-input" type="password" placeholder="Current password" />
+                                <button type="button" class="pw-eye-btn" data-pw="in-email-pw" aria-label="Toggle password">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="inline-notice" id="profile-notice"></div>
+                        <div class="btn-row">
+                            <button type="button" class="ui-btn light" id="btn-save-profile">Update Details</button>
+                        </div>
+                    </div>
+
+                    <!-- Update Password -->
+                    <div class="box-card">
+                        <div class="box-head">
+                            <div>
+                                <div class="box-title">Update Password</div>
+                                <div class="box-sub">Use at least 8 characters. Applies to both Panel &amp; SFTP logins.</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="field-label">Current Password</label>
+                            <div class="input-pw-wrap">
+                                <input id="pw-current" class="field-input" type="password" placeholder="••••••••" />
+                                <button type="button" class="pw-eye-btn" data-pw="pw-current" aria-label="Toggle password">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="field-label">New Password</label>
+                            <div class="input-pw-wrap">
+                                <input id="pw-new" class="field-input" type="password" placeholder="Minimum 8 characters" />
+                                <button type="button" class="pw-eye-btn" data-pw="pw-new" aria-label="Toggle password">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="field-label">Confirm New Password</label>
+                            <div class="input-pw-wrap">
+                                <input id="pw-confirm" class="field-input" type="password" placeholder="Re-enter new password" />
+                                <button type="button" class="pw-eye-btn" data-pw="pw-confirm" aria-label="Toggle password">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="inline-notice" id="pw-notice"></div>
+                        <div class="btn-row">
+                            <button type="button" class="ui-btn light" id="btn-update-pw">Update Password</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Linked OAuth Connections -->
+                <div class="box-card" style="margin-top:16px;">
+                    <div class="box-head">
+                        <div>
+                            <div class="box-title">Connected Accounts</div>
+                            <div class="box-sub">Link Google or Discord for one-click passwordless login.</div>
+                        </div>
+                    </div>
+                    <div class="grid-2" id="oauth-list"></div>
+                </div>
+            </section>
+
+            <!-- 2. API CREDENTIALS -->
+            <section class="tab-panel" id="tab-api">
+                <div class="section-bar">
+                    <div>
+                        <h2 class="section-heading">API Credentials</h2>
+                        <p class="section-sub">Generate Client API keys for WHMCS, bots, or custom automation scripts.</p>
+                    </div>
+                    <button type="button" class="ui-btn light" id="btn-new-api">Create API Key</button>
+                </div>
+
+                <div class="secret-reveal-box hidden" id="api-reveal-box">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:12px;font-weight:700;color:#86efac;margin-bottom:3px;">API Token Created — Copy it now (shown only once)</div>
+                        <div class="mono" style="font-size:13px;color:#f8fafc;overflow-wrap:anywhere;" id="api-reveal-token"></div>
+                    </div>
+                    <div class="btn-row">
+                        <button type="button" class="ui-btn light" id="btn-copy-api">Copy Token</button>
+                        <button type="button" class="ui-btn" id="btn-hide-reveal">Dismiss</button>
+                    </div>
+                </div>
+
+                <div class="list-card" id="api-list"></div>
+            </section>
+
+            <!-- 3. SSH KEYS -->
+            <section class="tab-panel" id="tab-ssh">
+                <div class="section-bar">
+                    <div>
+                        <h2 class="section-heading">SSH Keys</h2>
+                        <p class="section-sub">Authorize Ed25519 / RSA public keys for key-based SFTP authentication.</p>
+                    </div>
+                    <button type="button" class="ui-btn light" id="btn-new-ssh">Add SSH Key</button>
+                </div>
+                <div class="list-card" id="ssh-list"></div>
+            </section>
+
+            <!-- 4. SECURITY & 2FA -->
+            <section class="tab-panel" id="tab-security">
+                <div class="grid-2" style="margin-bottom:16px;">
+                    <div class="box-card">
+                        <div class="box-head">
+                            <div>
+                                <div class="box-title">Two-Factor Authentication (TOTP)</div>
+                                <div class="box-sub">Protect your Comet Nodes account with an authenticator app.</div>
+                            </div>
+                            <span class="badge green" id="tfa-status-pill">Enabled</span>
+                        </div>
+                        <p class="field-help" id="tfa-desc">Two-step verification is active on your account using Google Authenticator / Authy.</p>
+                        <div class="btn-row">
+                            <button type="button" class="ui-btn" id="btn-view-recovery">Recovery Codes</button>
+                            <button type="button" class="ui-btn danger-outline" id="btn-toggle-tfa">Disable 2FA</button>
+                        </div>
+                    </div>
+
+                    <div class="box-card">
+                        <div class="box-head">
+                            <div>
+                                <div class="box-title">SFTP Passwordless Info</div>
+                                <div class="box-sub">Use your username with your account password or registered SSH keys.</div>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="field-label">Global Username Prefix</label>
+                            <input class="field-input mono" readonly value="alex_mercer.<server_id>" />
+                        </div>
+                        <div class="field-help">Connect on port <span class="mono" style="color:var(--cn-text);">2022</span> for every node.</div>
+                    </div>
+                </div>
+
+                <div class="section-bar" style="margin-top:4px;">
+                    <div>
+                        <h3 class="section-heading" style="font-size:16px;">Active Login Sessions</h3>
+                        <p class="section-sub">Devices currently authenticated with your panel cookie.</p>
+                    </div>
+                </div>
+                <div class="list-card" id="session-list"></div>
+            </section>
+
+            <!-- 5. ACCOUNT ACTIVITY -->
+            <section class="tab-panel" id="tab-activity">
+                <div class="section-bar">
+                    <div>
+                        <h2 class="section-heading">Account Activity</h2>
+                        <p class="section-sub">Chronological audit trail of logins, credentials, and profile changes.</p>
+                    </div>
+                </div>
+                <div class="list-card" id="acc-activity-list"></div>
+            </section>
+
+            <footer class="page-footer">
+                <div>Pterodactyl® &copy; 2015 - 2026</div>
+                <div><strong>Comet Nodes</strong></div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- Reusable In-Page Modal -->
+    <div class="cn-modal-backdrop" id="cn-modal">
+        <div class="cn-modal-card" role="dialog" aria-modal="true">
+            <div class="cn-modal-head">
+                <div class="cn-modal-title" id="cn-modal-title">Modal</div>
+                <button type="button" class="cn-modal-close" id="cn-modal-close" aria-label="Close modal">&times;</button>
+            </div>
+            <div class="cn-modal-body" id="cn-modal-body"></div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            function esc(str) {
+                return String(str).replace(/[&<>"']/g, function (c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
+            // 1. 1-Second Comet Loader
+            var loader = document.getElementById('ptero-comet-loader');
+            setTimeout(function () { loader.classList.add('is-hidden'); }, 1000);
+
+            // 2. Animated Comet Canvas
+            var canvas = document.getElementById('cn-space-bg');
+            var ctx = canvas.getContext('2d');
+            var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var width = 0, height = 0, dpr = 1, stars = [], comets = [], frameTick = 0;
+
+            function resizeCanvas() {
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                width = window.innerWidth; height = window.innerHeight;
+                canvas.width = width * dpr; canvas.height = height * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            function initStars() {
+                stars = [];
+                var count = Math.min(90, Math.floor((width * height) / 13000));
+                for (var i = 0; i < count; i++) {
+                    stars.push({
+                        x: Math.random() * width, y: Math.random() * height,
+                        r: Math.random() * 1.15 + 0.35, alpha: Math.random() * 0.5 + 0.14,
+                        twinkleSpeed: Math.random() * 0.015 + 0.005, phase: Math.random() * Math.PI * 2,
+                        vx: Math.random() * 0.04 + 0.01, vy: Math.random() * 0.04 + 0.01
+                    });
+                }
+            }
+
+            function spawnComet(initial) {
+                var fromTop = Math.random() > 0.38;
+                comets.push({
+                    x: initial ? Math.random() * width * 0.6 : (fromTop ? Math.random() * width * 0.8 : -70),
+                    y: initial ? Math.random() * height * 0.4 : (fromTop ? -50 : Math.random() * height * 0.6),
+                    vx: Math.random() * 2.3 + 2.6, vy: (Math.random() * 2.3 + 2.6) * 0.9,
+                    len: Math.random() * 90 + 80, alpha: 0, maxAlpha: Math.random() * 0.32 + 0.36,
+                    life: 0, maxLife: Math.random() * 120 + 120
+                });
+            }
+
+            function drawSpace() {
+                ctx.clearRect(0, 0, width, height);
+                for (var i = 0; i < stars.length; i++) {
+                    var s = stars[i];
+                    if (!reducedMotion) {
+                        s.x += s.vx; s.y += s.vy; s.phase += s.twinkleSpeed;
+                        if (s.x > width + 4) s.x = -4; if (s.y > height + 4) s.y = -4;
+                    }
+                    var a = s.alpha * (0.65 + 0.35 * Math.sin(s.phase));
+                    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(210, 235, 255, ' + a.toFixed(3) + ')'; ctx.fill();
+                }
+                if (!reducedMotion) {
+                    frameTick++;
+                    if (frameTick % 125 === 0 && comets.length < 3) spawnComet(false);
+                    for (var c = comets.length - 1; c >= 0; c--) {
+                        var cm = comets[c];
+                        cm.x += cm.vx; cm.y += cm.vy; cm.life++;
+                        var p = cm.life / cm.maxLife;
+                        cm.alpha = p < 0.18 ? (p / 0.18) * cm.maxAlpha : (p > 0.72 ? ((1 - p) / 0.28) * cm.maxAlpha : cm.maxAlpha);
+                        var mag = Math.hypot(cm.vx, cm.vy);
+                        var tx = cm.x - (cm.vx / mag) * cm.len, ty = cm.y - (cm.vy / mag) * cm.len;
+                        var grad = ctx.createLinearGradient(tx, ty, cm.x, cm.y);
+                        grad.addColorStop(0, 'rgba(37,99,235,0)');
+                        grad.addColorStop(0.55, 'rgba(56,189,248,' + (cm.alpha * 0.25).toFixed(3) + ')');
+                        grad.addColorStop(1, 'rgba(186,230,253,' + (cm.alpha * 0.75).toFixed(3) + ')');
+                        ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(cm.x, cm.y);
+                        ctx.strokeStyle = grad; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+                        if (cm.life >= cm.maxLife || cm.x > width + 120 || cm.y > height + 120) comets.splice(c, 1);
+                    }
+                    requestAnimationFrame(drawSpace);
+                }
+            }
+            resizeCanvas(); initStars();
+            if (!reducedMotion) { spawnComet(true); setTimeout(function () { spawnComet(false); }, 650); }
+            drawSpace();
+            window.addEventListener('resize', function () { resizeCanvas(); initStars(); if (reducedMotion) drawSpace(); });
+
+            // Dropdown & Modal
+            var profileBtn = document.getElementById('profile-btn');
+            var dropdown = document.getElementById('profile-dropdown');
+            profileBtn.addEventListener('click', function (e) { e.stopPropagation(); dropdown.classList.toggle('open'); });
+            document.addEventListener('click', function (e) { if (!dropdown.contains(e.target) && !profileBtn.contains(e.target)) dropdown.classList.remove('open'); });
+            window.closeDropdown = function () { dropdown.classList.remove('open'); };
+
+            var modalBackdrop = document.getElementById('cn-modal');
+            var modalTitle = document.getElementById('cn-modal-title');
+            var modalBody = document.getElementById('cn-modal-body');
+
+            function openModal(title, html, onMount) {
+                modalTitle.textContent = title;
+                modalBody.innerHTML = html;
+                modalBackdrop.scrollTop = 0;
+                modalBackdrop.classList.add('open');
+                if (onMount) onMount(modalBody);
+            }
+            function closeModal() { modalBackdrop.classList.remove('open'); modalBody.innerHTML = ''; }
+            document.getElementById('cn-modal-close').onclick = closeModal;
+            modalBackdrop.addEventListener('click', function (e) { if (e.target === modalBackdrop) closeModal(); });
+
+            // Tabs
+            document.querySelectorAll('#acc-tabs .acc-tab-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var target = btn.getAttribute('data-tab');
+                    document.querySelectorAll('#acc-tabs .acc-tab-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+                    document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + target); });
+                });
+            });
+
+            // Activity Feed
+            var accLogs = [
+                { ev: 'user:auth.checkpoint-pass', ip: '194.164.12.88', meta: 'Android Mobile Chrome', time: 'Just now' },
+                { ev: 'user:api-key.create', ip: '194.164.12.88', meta: 'Discord Monitor Bot', time: '2 hours ago' },
+                { ev: 'user:ssh-key.create', ip: '194.164.12.88', meta: 'Workstation Ed25519', time: '3 days ago' }
+            ];
+            function pushAccLog(ev, meta) {
+                accLogs.unshift({ ev: ev, ip: '194.164.12.88', meta: meta, time: 'Just now' });
+                renderAccLogs();
+            }
+            function renderAccLogs() {
+                var el = document.getElementById('acc-activity-list');
+                el.innerHTML = '';
+                accLogs.forEach(function (l) {
+                    var row = document.createElement('div'); row.className = 'list-row';
+                    row.innerHTML =
+                        '<div class="row-left"><div class="ico-tile"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>' +
+                        '<div class="row-info"><div class="row-title mono">' + esc(l.ev) + '</div><div class="row-sub">' + esc(l.meta) + ' &bull; <span class="mono">' + esc(l.ip) + '</span></div></div></div>' +
+                        '<div class="row-right"><span style="font-size:12px;color:var(--cn-muted);">' + esc(l.time) + '</span></div>';
+                    el.appendChild(row);
+                });
+            }
+            renderAccLogs();
+
+            // Profile & Password
+            function flashNotice(elId, txt) {
+                var el = document.getElementById(elId);
+                el.textContent = txt; el.classList.add('show');
+                setTimeout(function () { el.classList.remove('show'); }, 2400);
+            }
+
+            document.getElementById('btn-save-profile').onclick = function () {
+                var f = document.getElementById('in-first').value.trim() || 'Alex';
+                var l = document.getElementById('in-last').value.trim() || 'Mercer';
+                var em = document.getElementById('in-email').value.trim() || 'alex@cometnodes.com';
+                document.getElementById('hero-full-name').textContent = f + ' ' + l;
+                document.getElementById('hero-email').textContent = em;
+                document.getElementById('dd-email').textContent = em;
+                pushAccLog('user:account.email-update', em);
+                flashNotice('profile-notice', 'Account profile updated cleanly.');
+            };
+
+            document.getElementById('btn-update-pw').onclick = function () {
+                var np = document.getElementById('pw-new').value;
+                var cp = document.getElementById('pw-confirm').value;
+                if (np.length < 8 || np !== cp) {
+                    flashNotice('pw-notice', 'Passwords must match and be at least 8 characters.');
+                    return;
+                }
+                document.getElementById('pw-current').value = '';
+                document.getElementById('pw-new').value = '';
+                document.getElementById('pw-confirm').value = '';
+                pushAccLog('user:account.password-update', 'Credentials updated');
+                flashNotice('pw-notice', 'Password changed cleanly.');
+            };
+
+            document.querySelectorAll('.pw-eye-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var inp = document.getElementById(btn.getAttribute('data-pw'));
+                    if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+                });
+            });
+
+            // Connected OAuth (Real Google & Discord Vector Logos)
+            var GOOGLE_SVG = '<svg width="20" height="20" viewBox="0 0 24 24">' +
+                '<path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>' +
+                '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>' +
+                '<path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.1-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/>' +
+                '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>' +
+                '</svg>';
+
+            var DISCORD_SVG = '<svg width="22" height="22" viewBox="0 0 24 24" fill="#5865F2">' +
+                '<path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.8 13.8 0 0 0-.6 1.3 18.4 18.4 0 0 0-5.6 0A13.8 13.8 0 0 0 8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9-.2 13.5.2 18a19.9 19.9 0 0 0 6 3 14.5 14.5 0 0 0 1.3-2.1 12.8 12.8 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a12.8 12.8 0 0 1-2 .9A14.5 14.5 0 0 0 17.8 21a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.6zM8.1 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4z"/>' +
+                '</svg>';
+
+            var oauthProviders = [
+                { key: 'google', name: 'Google', handle: 'alex.mercer@gmail.com', linked: true },
+                { key: 'discord', name: 'Discord', handle: 'alex_mercer#0001', linked: true }
+            ];
+            function renderOAuth() {
+                var el = document.getElementById('oauth-list');
+                el.innerHTML = '';
+                var cnt = 0;
+                oauthProviders.forEach(function (op) {
+                    if (op.linked) cnt++;
+                    var card = document.createElement('div');
+                    card.className = 'oauth-conn-card';
+                    card.innerHTML =
+                        '<div class="row-left" style="flex:1 1 180px;">' +
+                            '<div class="oauth-logo-tile ' + op.key + '">' + (op.key === 'google' ? GOOGLE_SVG : DISCORD_SVG) + '</div>' +
+                            '<div class="row-info">' +
+                                '<div class="row-title">' + esc(op.name) + ' <span class="badge ' + (op.linked ? 'green' : '') + '">' + (op.linked ? 'Connected' : 'Not Linked') + '</span></div>' +
+                                '<div class="row-sub">' + (op.linked ? esc(op.handle) : 'Link for instant one-tap sign in') + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<button type="button" class="ui-btn ' + (op.linked ? 'danger-outline' : 'light') + ' act-oa" style="height:33px;">' + (op.linked ? 'Disconnect' : 'Connect') + '</button>';
+                    card.querySelector('.act-oa').onclick = function () {
+                        op.linked = !op.linked;
+                        pushAccLog('user:oauth.' + (op.linked ? 'link' : 'unlink'), op.name);
+                        renderOAuth();
+                    };
+                    el.appendChild(card);
+                });
+                document.getElementById('hero-oauth-count').textContent = cnt;
+            }
+            renderOAuth();
+
+            // API Keys (Premium Card Grid)
+            var apiKeys = [
+                { desc: 'WHMCS Billing Sync', prefix: 'ptlc_9fKxB4mQ...', ips: '0.0.0.0/0', lastUsed: '14 mins ago' },
+                { desc: 'Discord Monitor Bot', prefix: 'ptlc_3aVpN9wL...', ips: '194.164.12.88', lastUsed: 'Yesterday' }
+            ];
+            function renderApiKeys() {
+                document.getElementById('hero-api-count').textContent = apiKeys.length;
+                var el = document.getElementById('api-list');
+                el.className = 'grid-2';
+                el.innerHTML = '';
+                apiKeys.forEach(function (k, idx) {
+                    var card = document.createElement('div'); card.className = 'cred-card';
+                    card.innerHTML =
+                        '<div class="row-left"><div class="ico-tile"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></div>' +
+                        '<div class="row-info"><div class="row-title">' + esc(k.desc) + '</div>' +
+                        '<div class="row-sub mono">' + esc(k.prefix) + ' &bull; ' + esc(k.lastUsed) + '</div></div></div>' +
+                        '<div class="cred-foot"><span class="badge cyan mono">IPs: ' + esc(k.ips) + '</span>' +
+                        '<button type="button" class="ui-btn danger-outline act-del" style="height:31px;padding:0 11px;">Revoke</button></div>';
+                    card.querySelector('.act-del').onclick = function () {
+                        pushAccLog('user:api-key.delete', k.desc);
+                        apiKeys.splice(idx, 1); renderApiKeys();
+                    };
+                    el.appendChild(card);
+                });
+            }
+            document.getElementById('btn-new-api').onclick = function () {
+                openModal('Create API Key',
+                    '<div><label class="field-label">Description</label><input id="m-ak-desc" class="field-input" placeholder="Backup Automation Script" /></div>' +
+                    '<div><label class="field-label">Allowed IPs (optional, one per line)</label><textarea id="m-ak-ips" class="field-textarea mono" rows="3" placeholder="Leave blank for any IP"></textarea></div>' +
+                    '<div class="cn-modal-foot"><button type="button" class="ui-btn" id="m-cancel">Cancel</button><button type="button" class="ui-btn light" id="m-ok">Create Key</button></div>',
+                    function (body) {
+                        body.querySelector('#m-cancel').onclick = closeModal;
+                        body.querySelector('#m-ok').onclick = function () {
+                            var d = body.querySelector('#m-ak-desc').value.trim() || 'Personal API Token';
+                            var ips = body.querySelector('#m-ak-ips').value.trim().replace(/\n+/g, ', ') || '0.0.0.0/0';
+                            var tok = 'ptlc_' + Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 14);
+                            apiKeys.unshift({ desc: d, prefix: tok.slice(0, 13) + '...', ips: ips, lastUsed: 'Never' });
+                            document.getElementById('api-reveal-token').textContent = tok;
+                            document.getElementById('api-reveal-box').classList.remove('hidden');
+                            pushAccLog('user:api-key.create', d);
+                            renderApiKeys(); closeModal();
+                        };
+                    }
+                );
+            };
+            document.getElementById('btn-copy-api').onclick = function () {
+                var t = document.getElementById('api-reveal-token').textContent;
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).catch(function () {});
+                document.getElementById('btn-copy-api').textContent = 'Copied';
+                setTimeout(function () { document.getElementById('btn-copy-api').textContent = 'Copy Token'; }, 1400);
+            };
+            document.getElementById('btn-hide-reveal').onclick = function () { document.getElementById('api-reveal-box').classList.add('hidden'); };
+            renderApiKeys();
+
+            // SSH Keys (Premium Card Grid)
+            var sshKeys = [
+                { name: 'Workstation Ed25519', fp: 'SHA256:k9XmP2qL8vT4rZ1wN7yC5jF3hB6nD0' },
+                { name: 'Mobile Termux Key', fp: 'SHA256:p4QrV8sM2xY9bK1cZ5fL3wH6tJ0nN4' }
+            ];
+            function renderSshKeys() {
+                document.getElementById('hero-ssh-count').textContent = sshKeys.length;
+                var el = document.getElementById('ssh-list');
+                el.className = 'grid-2';
+                el.innerHTML = '';
+                sshKeys.forEach(function (s, idx) {
+                    var card = document.createElement('div'); card.className = 'cred-card';
+                    card.innerHTML =
+                        '<div class="row-left"><div class="ico-tile"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg></div>' +
+                        '<div class="row-info"><div class="row-title">' + esc(s.name) + '</div><div class="row-sub mono">' + esc(s.fp) + '</div></div></div>' +
+                        '<div class="cred-foot"><button type="button" class="ui-btn act-cp-fp" style="height:31px;padding:0 11px;">Copy Fingerprint</button>' +
+                        '<button type="button" class="ui-btn danger-outline act-del" style="height:31px;padding:0 11px;">Delete</button></div>';
+                    card.querySelector('.act-cp-fp').onclick = function (e) {
+                        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s.fp).catch(function () {});
+                        e.target.textContent = 'Copied'; setTimeout(function () { e.target.textContent = 'Copy Fingerprint'; }, 1200);
+                    };
+                    card.querySelector('.act-del').onclick = function () { pushAccLog('user:ssh-key.delete', s.name); sshKeys.splice(idx, 1); renderSshKeys(); };
+                    el.appendChild(card);
+                });
+            }
+            document.getElementById('btn-new-ssh').onclick = function () {
+                openModal('Add Public SSH Key',
+                    '<div><label class="field-label">SSH Key Name</label><input id="m-ssh-name" class="field-input" placeholder="MacBook Pro" /></div>' +
+                    '<div><label class="field-label">Public Key</label><textarea id="m-ssh-pub" class="field-textarea mono" rows="4" placeholder="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI..."></textarea></div>' +
+                    '<div class="cn-modal-foot"><button type="button" class="ui-btn" id="m-cancel">Cancel</button><button type="button" class="ui-btn light" id="m-ok">Save Key</button></div>',
+                    function (body) {
+                        body.querySelector('#m-cancel').onclick = closeModal;
+                        body.querySelector('#m-ok').onclick = function () {
+                            var n = body.querySelector('#m-ssh-name').value.trim() || 'SSH Key';
+                            sshKeys.unshift({ name: n, fp: 'SHA256:' + Math.random().toString(36).slice(2, 16) + 'a8K2mP' });
+                            pushAccLog('user:ssh-key.create', n); renderSshKeys(); closeModal();
+                        };
+                    }
+                );
+            };
+            renderSshKeys();
+
+            // Security & 2FA + Active Sessions
+            var tfaEnabled = true;
+            function syncTfaUI() {
+                document.getElementById('tfa-status-pill').textContent = tfaEnabled ? 'Enabled' : 'Disabled';
+                document.getElementById('tfa-status-pill').className = 'badge ' + (tfaEnabled ? 'green' : 'amber');
+                document.getElementById('hero-2fa-badge').textContent = tfaEnabled ? '2FA Active' : '2FA Off';
+                document.getElementById('hero-2fa-badge').className = 'badge ' + (tfaEnabled ? 'green' : 'amber');
+                document.getElementById('tfa-desc').textContent = tfaEnabled
+                    ? 'Two-step verification is active on your account using Google Authenticator / Authy.'
+                    : 'Enable an authenticator app to add a second verification layer at sign in.';
+                document.getElementById('btn-toggle-tfa').textContent = tfaEnabled ? 'Disable 2FA' : 'Enable 2FA';
+                document.getElementById('btn-toggle-tfa').className = 'ui-btn ' + (tfaEnabled ? 'danger-outline' : 'light');
+            }
+            document.getElementById('btn-view-recovery').onclick = function () {
+                var codes = ['9841-2039', '4418-7731', '6502-1940', '3190-8824', '7712-4098', '1045-6632'];
+                openModal('2FA Recovery Codes',
+                    '<p class="field-help">Store these one-time recovery codes in a password manager in case you lose your authenticator device.</p>' +
+                    '<div class="recovery-grid">' + codes.map(function (c) { return '<span>' + c + '</span>'; }).join('') + '</div>' +
+                    '<div class="cn-modal-foot"><button type="button" class="ui-btn" id="m-cp-rec">Copy Codes</button><button type="button" class="ui-btn light" id="m-ok">Done</button></div>',
+                    function (body) {
+                        body.querySelector('#m-cp-rec').onclick = function (e) {
+                            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(codes.join('\n')).catch(function () {});
+                            e.target.textContent = 'Copied';
+                        };
+                        body.querySelector('#m-ok').onclick = closeModal;
+                    }
+                );
+            };
+            document.getElementById('btn-toggle-tfa').onclick = function () {
+                tfaEnabled = !tfaEnabled;
+                pushAccLog('user:two-factor.' + (tfaEnabled ? 'enable' : 'disable'), 'Authenticator app');
+                syncTfaUI();
+            };
+
+            var sessions = [
+                { device: 'Chrome on Android', ip: '194.164.12.88', loc: 'Frankfurt, DE', current: true, seen: 'Active now' },
+                { device: 'Firefox on Windows 11', ip: '89.201.44.19', loc: 'Munich, DE', current: false, seen: '3 hours ago' }
+            ];
+            function renderSessions() {
+                var el = document.getElementById('session-list');
+                el.className = 'grid-2';
+                el.innerHTML = '';
+                sessions.forEach(function (s, idx) {
+                    var card = document.createElement('div'); card.className = 'cred-card';
+                    card.innerHTML =
+                        (s.current ? '<span class="cred-top-strip"></span>' : '') +
+                        '<div class="row-left"><div class="ico-tile"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>' +
+                        '<div class="row-info"><div class="row-title">' + esc(s.device) + '</div>' +
+                        '<div class="row-sub mono">' + esc(s.ip) + ' &bull; ' + esc(s.loc) + ' &bull; ' + esc(s.seen) + '</div></div></div>' +
+                        '<div class="cred-foot">' + (s.current ? '<span class="badge green">Current Device</span>' : '<span class="badge">Active Cookie</span><button type="button" class="ui-btn danger-outline act-rev" style="height:31px;padding:0 11px;">Revoke Session</button>') + '</div>';
+                    var rb = card.querySelector('.act-rev');
+                    if (rb) rb.onclick = function () { pushAccLog('user:session.revoke', s.ip); sessions.splice(idx, 1); renderSessions(); };
+                    el.appendChild(card);
+                });
+            }
+            renderSessions();
+        })();
+    </script>
+</body>
+</html>

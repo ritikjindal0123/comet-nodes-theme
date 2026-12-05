@@ -1,0 +1,474 @@
+/* =========================================================
+   COMET NODES — PRODUCTION PTERODACTYL V1 MASTER STYLESHEET
+   Deep Midnight Obsidian + Ice-Cyan Cosmic Edition
+   ========================================================= */
+
+:root {
+    --cn-bg: #080b11;
+    --cn-nav: rgba(9, 13, 21, 0.9);
+    --cn-sidebar: #0a0e16;
+    --cn-card: #0d121c;
+    --cn-card-elevated: #131a28;
+    --cn-input: #080c14;
+    --cn-border: #1a2233;
+    --cn-border-hover: #28354d;
+    --cn-text: #f8fafc;
+    --cn-secondary: #94a3b8;
+    --cn-muted: #64748b;
+    --cn-accent: #38bdf8;
+    --cn-accent-soft: #7dd3fc;
+    --cn-online: #34d399;
+    --cn-starting: #fbbf24;
+    --cn-offline: #f43f5e;
+}
+
+/* Base Canvas (React Client & Auth SPA) */
+html,
+body.bg-neutral-800,
+body.bg-neutral-900,
+body.bg-gray-800,
+body.bg-gray-900 {
+    background-color: var(--cn-bg) !important;
+    color: var(--cn-text) !important;
+    overflow-x: clip !important;
+}
+
+#app {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    overflow-x: clip;
+}
+
+/* =========================================================
+   1-SECOND COMET LOADING SCREEN
+   ========================================================= */
+#ptero-comet-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: #000000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.25s ease;
+}
+
+#ptero-comet-loader.is-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+#ptero-comet-loader .streak-layer { position: fixed; inset: 0; transform: rotate(45deg) scale(1.6); pointer-events: none; overflow: hidden; }
+#ptero-comet-loader .streak { position: absolute; height: 1.5px; border-radius: 999px; background: linear-gradient(90deg, rgba(56,189,248,0) 0%, rgba(125,211,252,0.7) 55%, rgba(255,255,255,0.95) 100%); opacity: 0; animation: cnStreakFly 1s linear infinite; }
+#ptero-comet-loader .streak-1 { top: 20%; left: 110%; width: 140px; animation-delay: 0.05s; }
+#ptero-comet-loader .streak-2 { top: 38%; left: 115%; width: 95px; animation-delay: 0.38s; }
+#ptero-comet-loader .streak-3 { top: 65%; left: 108%; width: 165px; animation-delay: 0.18s; }
+#ptero-comet-loader .streak-4 { top: 82%; left: 112%; width: 110px; animation-delay: 0.56s; }
+#ptero-comet-loader .comet-stage { position: relative; width: 240px; height: 240px; display: flex; align-items: center; justify-content: center; animation: cnCometEntry 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+#ptero-comet-loader .ambient-glow { position: absolute; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, rgba(56,189,248,0.22) 0%, rgba(37,99,235,0.08) 45%, rgba(0,0,0,0) 72%); filter: blur(18px); animation: cnHaloPulse 1s ease-in-out infinite alternate; }
+#ptero-comet-loader .comet-svg { width: 215px; height: 215px; overflow: visible; filter: drop-shadow(0 0 18px rgba(56,189,248,0.45)); animation: cnCometFloat 0.95s ease-in-out infinite alternate; }
+#ptero-comet-loader .coma-halo { transform-origin: 190px 140px; animation: cnComaBreath 0.8s ease-in-out infinite alternate; }
+#ptero-comet-loader .bow-shock { stroke-dasharray: 28 24; stroke-width: 2.2; opacity: 0.85; animation: cnBowShimmer 0.7s linear infinite; }
+#ptero-comet-loader .ion-tail { transform-origin: 190px 140px; animation: cnTailFlicker 0.6s ease-in-out infinite alternate; }
+#ptero-comet-loader .dust-tail { transform-origin: 190px 140px; animation: cnDustWave 0.85s ease-in-out infinite alternate; }
+#ptero-comet-loader .stardust { opacity: 0; animation: cnDustDrift 0.9s linear infinite; }
+#ptero-comet-loader .dust-1 { animation-delay: 0s; }
+#ptero-comet-loader .dust-2 { animation-delay: 0.14s; }
+#ptero-comet-loader .dust-3 { animation-delay: 0.28s; }
+#ptero-comet-loader .dust-4 { animation-delay: 0.42s; }
+#ptero-comet-loader .dust-5 { animation-delay: 0.56s; }
+#ptero-comet-loader .dust-6 { animation-delay: 0.70s; }
+#ptero-comet-loader .dust-7 { animation-delay: 0.84s; }
+
+@keyframes cnCometEntry { 0% { opacity: 0; transform: translate(-28px,-28px) scale(0.9); } 100% { opacity: 1; transform: translate(0,0) scale(1); } }
+@keyframes cnCometFloat { 0% { transform: translate(0,0); } 100% { transform: translate(3px,3px); } }
+@keyframes cnHaloPulse { 0% { transform: scale(0.95); opacity: 0.75; } 100% { transform: scale(1.08); opacity: 1; } }
+@keyframes cnComaBreath { 0% { transform: scale(0.94); opacity: 0.85; } 100% { transform: scale(1.08); opacity: 1; } }
+@keyframes cnBowShimmer { 0% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -52; } }
+@keyframes cnTailFlicker { 0% { transform: scaleX(0.97) scaleY(0.96); opacity: 0.88; } 100% { transform: scaleX(1.03) scaleY(1.05); opacity: 1; } }
+@keyframes cnDustWave { 0% { transform: scaleX(0.98) scaleY(1.02); opacity: 0.65; } 100% { transform: scaleX(1.04) scaleY(0.96); opacity: 0.82; } }
+@keyframes cnDustDrift { 0% { transform: translate(0,0) scale(1); opacity: 0.95; } 100% { transform: translate(-115px,0) scale(0.12); opacity: 0; } }
+@keyframes cnStreakFly { 0% { transform: translateX(0); opacity: 0; } 15% { opacity: 0.8; } 85% { opacity: 0.8; } 100% { transform: translateX(-220vw); opacity: 0; } }
+
+/* Ambient Starfield Canvas */
+#cn-space-bg {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    opacity: 0.68;
+}
+
+/* =========================================================
+   NAVBAR & SUB-NAVIGATION OVERRIDES (PTERODACTYL V1 SPA)
+   ========================================================= */
+#app [class*="NavigationBar__Navigation-"],
+#app nav[class*="NavigationBar"] {
+    background: var(--cn-nav) !important;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+    box-shadow: none !important;
+}
+
+.cn-brand-lockup {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cn-text) !important;
+    text-decoration: none !important;
+}
+
+.cn-brand-lockup-div {
+    width: 1px;
+    height: 17px;
+    background: #273247;
+}
+
+.cn-brand-logo-img {
+    height: 24px;
+    width: auto;
+    max-width: 120px;
+    object-fit: contain;
+    border-radius: 5px;
+    display: block;
+}
+
+/* Front-facing Minecraft Head Badge in Navbar */
+.cn-mc-head {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: #141c2b;
+    overflow: hidden;
+    display: inline-flex;
+    flex-shrink: 0;
+}
+
+.cn-mc-head img,
+.cn-mc-head svg {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+}
+
+/* SubNavigation Horizontal Pill Bar */
+#app [class*="SubNavigation-"] {
+    background: rgba(10, 14, 22, 0.85) !important;
+    border-bottom: 1px solid var(--cn-border) !important;
+    box-shadow: none !important;
+}
+
+#app [class*="SubNavigation-"] a,
+#app [class*="SubNavigation-"] button {
+    color: var(--cn-secondary) !important;
+    font-weight: 500;
+    transition: color 0.15s ease, border-color 0.15s ease !important;
+}
+
+#app [class*="SubNavigation-"] a:hover,
+#app [class*="SubNavigation-"] a.active {
+    color: var(--cn-accent-soft) !important;
+    box-shadow: inset 0 -2px 0 var(--cn-accent) !important;
+}
+
+/* =========================================================
+   AUTH / LOGIN & REGISTER CONTAINER OVERRIDES
+   ========================================================= */
+#app [class*="LoginContainer-"] form > div,
+#app [class*="LoginFormContainer-"] {
+    background: var(--cn-card) !important;
+    border: 1px solid var(--cn-border) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+#app [class*="LoginFormContainer-"] img {
+    border-radius: 10px;
+}
+
+/* =========================================================
+   INPUTS, BUTTONS & SURFACE CARDS (PTERODACTYL V1 GLOBAL)
+   ========================================================= */
+#app .bg-neutral-700,
+#app .bg-neutral-800,
+#app .bg-gray-700,
+#app .bg-gray-800,
+#app [class*="TitledGreyBox__StyledOuter"],
+#app [class*="ContentBox-"],
+#app [class*="GreyRowBox-"] {
+    background-color: var(--cn-card) !important;
+    border-color: var(--cn-border) !important;
+    border-radius: 12px !important;
+}
+
+#app .bg-neutral-900,
+#app .bg-gray-900,
+#app [class*="Input-"] {
+    background-color: var(--cn-input) !important;
+    border-color: var(--cn-border) !important;
+    color: var(--cn-text) !important;
+}
+
+#app input:focus,
+#app select:focus,
+#app textarea:focus {
+    outline: none !important;
+    border-color: #3a4d6e !important;
+    box-shadow: none !important;
+}
+
+#app button[class*="Button__Style-"] {
+    border-radius: 9px !important;
+    font-weight: 600 !important;
+    transition: background-color 0.15s ease, transform 0.12s ease !important;
+}
+
+/* Server List Cards — Full-Bleed Egg Banner + Top Status Strip */
+#app a[class*="ServerRow__StatusIndicatorBox"],
+#app a[href^="/server/"] {
+    position: relative;
+    background-color: var(--cn-card) !important;
+    border: 1px solid var(--cn-border) !important;
+    border-radius: 14px !important;
+    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease !important;
+}
+
+#app a[href^="/server/"]:hover {
+    border-color: var(--cn-border-hover) !important;
+    transform: translateY(-2px);
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Console Card Polish */
+#app [class*="Console__Container"] {
+    background: #06090e !important;
+    border: 1px solid var(--cn-border) !important;
+    border-radius: 14px !important;
+}
+
+/* =========================================================
+   MINECRAFT EXTENSIONS PANEL (PLAYERS, WORLDS, PLUGINS)
+   ========================================================= */
+.cn-mc-toolbar-strip {
+    max-width: 1200px;
+    margin: 12px auto 0;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.cn-mc-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--cn-border);
+    background: var(--cn-card);
+    color: var(--cn-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.cn-mc-nav-pill:hover {
+    color: var(--cn-text);
+    border-color: var(--cn-border-hover);
+}
+
+.cn-mc-nav-pill.active {
+    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.34) 68%, rgba(56, 189, 248, 0.06) 100%);
+    border-color: rgba(125, 211, 252, 0.5);
+    color: #06111c;
+    font-weight: 700;
+}
+
+.cn-mc-drawer-panel {
+    max-width: 1200px;
+    margin: 16px auto 64px;
+    padding: 0 16px;
+}
+
+.cn-mc-card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (max-width: 780px) {
+    .cn-mc-card-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.cn-mc-card {
+    position: relative;
+    background: var(--cn-card);
+    border: 1px solid var(--cn-border);
+    border-radius: 13px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.cn-mc-card:hover {
+    border-color: var(--cn-border-hover);
+}
+
+.cn-mc-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cn-mc-id {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    flex: 1;
+}
+
+.cn-mc-avatar {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #141c2b;
+    overflow: hidden;
+}
+
+.cn-mc-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+}
+
+.cn-mc-meta { min-width: 0; flex: 1; }
+.cn-mc-title { font-size: 14.5px; font-weight: 700; color: var(--cn-text); display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.cn-mc-sub { font-size: 12px; color: var(--cn-muted); margin-top: 3px; font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+
+.cn-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--cn-card-elevated);
+    border: 1px solid var(--cn-border);
+    color: var(--cn-secondary);
+}
+
+.cn-badge.cyan { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.34); background: rgba(56, 189, 248, 0.08); }
+.cn-badge.green { color: #86efac; border-color: rgba(52, 211, 153, 0.32); background: rgba(52, 211, 153, 0.08); }
+.cn-badge.red { color: #fda4af; border-color: rgba(244, 63, 94, 0.34); background: rgba(244, 63, 94, 0.08); }
+
+.cn-btn {
+    height: 33px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid var(--cn-border);
+    background: var(--cn-card-elevated);
+    color: var(--cn-text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.cn-btn:hover:not(:disabled) { border-color: var(--cn-border-hover); background: #192234; }
+.cn-btn:disabled { opacity: 0.4; cursor: default; }
+.cn-btn.light { background: #7dd3fc; border-color: #7dd3fc; color: #06111c; font-weight: 700; }
+.cn-btn.danger { color: #fda4af; border-color: rgba(244, 63, 94, 0.34); background: rgba(48, 16, 26, 0.65); }
+
+.cn-gm-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 9px;
+    background: #080b11;
+    border: 1px solid var(--cn-border);
+    width: 100%;
+}
+
+.cn-gm-pill {
+    flex: 1;
+    padding: 5px 4px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--cn-muted);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+}
+
+.cn-gm-pill.active {
+    background: #192438;
+    color: #7dd3fc;
+}
+
+.cn-mc-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* Modal Backdrop — Zero vh bug */
+.cn-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 150000;
+    background: rgba(2, 6, 14, 0.8);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+    overflow-y: auto;
+}
+
+.cn-modal-backdrop.open { display: flex; }
+
+.cn-modal-card {
+    width: 100%;
+    max-width: 470px;
+    margin: auto 0;
+    background: #0d121c;
+    border: 1px solid #243047;
+    border-radius: 14px;
+    padding: 20px;
+    color: var(--cn-text);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.92);
+}
