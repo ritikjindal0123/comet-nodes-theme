@@ -82,6 +82,12 @@ body.cn-mc-active #app {
     display: none !important;
 }
 
+body:not(.cn-tab-console) #cn-console-slot,
+body:not(.cn-tab-console) #cn-metrics-slot,
+body:not(.cn-tab-console) #cn-charts-slot {
+    display: none !important;
+}
+
 /* Auth route hides stock Pterodactyl copyright footer cleanly even when logged out */
 body.cn-route-auth footer,
 body.cn-route-auth [class*="Copyright"] {
@@ -496,6 +502,7 @@ body.cn-route-server .cn-navbar-inner {
 }
 
 .cn-side-sub-btn:hover { color: var(--cn-text); background: rgba(255, 255, 255, 0.04); }
+.cn-side-sub-btn.active { color: #7dd3fc; font-weight: 600; background: rgba(56, 189, 248, 0.08); }
 
 /* =========================================================
    SERVER LIST DASHBOARD (100% DASHBOARD-PREVIEW.HTML)

@@ -555,21 +555,21 @@
             '<div class="cn-drawer-group-lbl">General</div>' +
             navBtn('console', 'Overview', overviewIco, false, '') +
             '<div class="cn-side-row' + (filesExpanded ? ' expanded' : '') + '" id="cn-row-files">' +
-                '<button type="button" class="cn-side-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-expand="cn-row-files" data-cn-nav="files" data-mc="0" data-path="/files">' +
+                '<button type="button" class="cn-side-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-expand="cn-row-files">' +
                     ICONS.files + '<span>Files</span>' + chevSvg +
                 '</button>' +
                 '<div class="cn-side-sub-list">' +
-                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="files" data-mc="0" data-path="/files">File Manager</button>' +
+                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-nav="files" data-mc="0" data-path="/files">File Manager</button>' +
                     '<button type="button" class="cn-side-sub-btn" data-cn-nav="settings" data-mc="0" data-path="/settings">SFTP Details</button>' +
                 '</div>' +
             '</div>' +
             '<div class="cn-side-row' + (settingsExpanded ? ' expanded' : '') + '" id="cn-row-settings">' +
-                '<button type="button" class="cn-side-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-expand="cn-row-settings" data-cn-nav="settings" data-mc="0" data-path="/settings">' +
+                '<button type="button" class="cn-side-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-expand="cn-row-settings">' +
                     ICONS.settings + '<span>Settings</span>' + chevSvg +
                 '</button>' +
                 '<div class="cn-side-sub-list">' +
-                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="settings" data-mc="0" data-path="/settings">General &amp; Info</button>' +
-                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="startup" data-mc="0" data-path="/startup">Startup Flags</button>' +
+                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-nav="settings" data-mc="0" data-path="/settings">General &amp; Info</button>' +
+                    '<button type="button" class="cn-side-sub-btn' + (activeSub === 'startup' ? ' active' : '') + '" data-cn-nav="startup" data-mc="0" data-path="/startup">Startup Flags</button>' +
                 '</div>' +
             '</div>' +
             mcGroup +
@@ -586,14 +586,16 @@
         var closeBtn = dr.querySelector('#cn-drawer-close-btn');
         if (closeBtn) closeBtn.onclick = function () { toggleDrawer(false); };
 
+        dr.querySelectorAll('[data-cn-expand]').forEach(function (expBtn) {
+            expBtn.onclick = function (e) {
+                e.stopPropagation();
+                var r = document.getElementById(expBtn.getAttribute('data-cn-expand'));
+                if (r) r.classList.toggle('expanded');
+            };
+        });
+
         dr.querySelectorAll('[data-cn-nav]').forEach(function (btn) {
-            btn.onclick = function (e) {
-                if (e.target && e.target.closest && e.target.closest('.cn-side-chevron')) {
-                    e.stopPropagation();
-                    var r = document.getElementById(btn.getAttribute('data-cn-expand'));
-                    if (r) r.classList.toggle('expanded');
-                    return;
-                }
+            btn.onclick = function () {
                 var key = btn.getAttribute('data-cn-nav');
                 var isMc = btn.getAttribute('data-mc') === '1';
                 var suffix = btn.getAttribute('data-path');
@@ -947,8 +949,8 @@
     }
 
     function skinSubpageElements() {
-        var appRoot = document.getElementById('app');
-        if (!appRoot) return;
+        var roots = [document.getElementById('app'), document.getElementById('modal-portal')].filter(Boolean);
+        roots.forEach(function (appRoot) {
         appRoot.querySelectorAll('button, a[role="button"]').forEach(function (btn) {
             if (btn.dataset.cnSkinBtn) return;
             var cs = window.getComputedStyle(btn);
@@ -983,6 +985,7 @@
                 box.style.setProperty('background-color', '#0c1018', 'important');
                 box.style.setProperty('border-color', '#1a2233', 'important');
             }
+        });
         });
     }
 
@@ -2027,21 +2030,31 @@
     }
 
     var uptimeTicker = null;
+    var lastObservedPath = window.location.pathname;
 
     // 12. ROUTE COORDINATOR
     function cleanupRouteShells(nextPath) {
+        lastObservedPath = nextPath;
         var isDash = nextPath === '/';
         var isAcc = nextPath.startsWith('/account');
         var isAuth = nextPath.startsWith('/auth');
         var srvRoute = parseServerRoute();
         var isSrv = !!srvRoute;
+        var isConsoleTab = isSrv && srvRoute.sub === 'console' && !activeMcTab;
 
         document.body.classList.toggle('cn-panel-active', !!user);
         document.body.classList.toggle('cn-route-auth', isAuth);
         document.body.classList.toggle('cn-route-dashboard', isDash && !!user);
         document.body.classList.toggle('cn-route-account', isAcc && !!user);
         document.body.classList.toggle('cn-route-server', isSrv && !!user);
-        document.body.classList.toggle('cn-tab-console', isSrv && srvRoute.sub === 'console' && !activeMcTab);
+        document.body.classList.toggle('cn-tab-console', isConsoleTab);
+
+        if (!isConsoleTab) {
+            ['cn-console-slot', 'cn-metrics-slot', 'cn-charts-slot'].forEach(function (id) {
+                var s = document.getElementById(id);
+                if (s) s.innerHTML = '';
+            });
+        }
 
         if (!isAuth) {
             document.body.classList.remove('cn-auth-custom');
@@ -2154,14 +2167,28 @@
 
     var mutationDebounce = null;
     var observer = new MutationObserver(function () {
+        if (window.location.pathname !== lastObservedPath) {
+            checkRouteChange();
+            return;
+        }
         if (mutationDebounce) return;
         mutationDebounce = setTimeout(function () {
             mutationDebounce = null;
+            if (window.location.pathname !== lastObservedPath) {
+                checkRouteChange();
+                return;
+            }
             forceHidePterodactylNativeNav();
             mountAuthShell();
             hideStockServerClutter();
         }, 120);
     });
+
+    setInterval(function () {
+        if (window.location.pathname !== lastObservedPath) {
+            checkRouteChange();
+        }
+    }, 180);
 
     if (document.body) {
         observer.observe(document.body, { childList: true, subtree: true });
