@@ -30,6 +30,29 @@ class CometMinecraftController extends ClientApiController
     }
 
     /**
+     * GET /api/client/comet/eggs
+     * Batch egg & Minecraft detection metadata for Server List cards.
+     */
+    public function eggs(Request $request): JsonResponse
+    {
+        $servers = $request->user()->accessibleServers()->with(['egg', 'nest'])->get();
+        $out = [];
+        foreach ($servers as $srv) {
+            $isMc = $this->mc->isMinecraftServer($srv);
+            $out[$srv->uuidShort] = [
+                'uuid' => $srv->uuid,
+                'identifier' => $srv->uuidShort,
+                'is_minecraft' => $isMc,
+                'egg_type' => $this->mc->detectEggType($srv),
+                'egg_name' => $srv->egg ? $srv->egg->name : 'Server',
+                'nest_name' => $srv->nest ? $srv->nest->name : '',
+            ];
+        }
+
+        return new JsonResponse(['servers' => $out]);
+    }
+
+    /**
      * GET /api/client/servers/{server}/comet/status
      * Frontend calls this to know if Minecraft Players / Worlds / Plugins should appear.
      */
@@ -38,20 +61,7 @@ class CometMinecraftController extends ClientApiController
         $server->loadMissing(['egg', 'nest']);
 
         $isMc = $this->mc->isMinecraftServer($server);
-        $haystack = strtolower(
-            ($server->egg ? $server->egg->name : '') . ' ' .
-            ($server->nest ? $server->nest->name : '') . ' ' .
-            ($server->startup ?? '')
-        );
-
-        $eggType = 'generic';
-        if ($isMc) {
-            $eggType = 'minecraft';
-        } elseif (str_contains($haystack, 'python') || str_contains($haystack, 'pycord') || str_contains($haystack, 'nextcord') || str_contains($haystack, 'pip')) {
-            $eggType = 'python';
-        } elseif (str_contains($haystack, 'node') || str_contains($haystack, 'npm') || str_contains($haystack, 'discord.js') || str_contains($haystack, 'bun')) {
-            $eggType = 'nodejs';
-        }
+        $eggType = $this->mc->detectEggType($server);
 
         return new JsonResponse([
             'is_minecraft' => $isMc,

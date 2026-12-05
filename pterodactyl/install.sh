@@ -85,6 +85,15 @@ if "comet-admin.php" not in src:
 client_rt = os.path.join(ptero, "routes/api-client.php")
 with open(client_rt, "r") as f:
     src = f.read()
+changed = False
+if "/comet/eggs" not in src:
+    egg_route = "\nRoute::get('/comet/eggs', [\\Pterodactyl\\Http\\Controllers\\Api\\Client\\Servers\\CometMinecraftController::class, 'eggs']);\n"
+    m0 = re.search(r"Route::group\(\['prefix'\s*=>\s*'/servers/\{server\}'", src)
+    if m0:
+        src = src[:m0.start()] + egg_route + "\n" + src[m0.start():]
+    else:
+        src += egg_route
+    changed = True
 if "comet-client.php" not in src:
     pattern = r"(Route::group\(\['prefix'\s*=>\s*'/servers/\{server\}'[^\]]*\]\s*,\s*function\s*\(\)\s*\{)"
     m = re.search(pattern, src)
@@ -93,6 +102,8 @@ if "comet-client.php" not in src:
         src = src[:idx] + "\n    require __DIR__ . '/comet-client.php';\n" + src[idx:]
     else:
         src += "\nRoute::group(['prefix' => '/servers/{server}', 'middleware' => [\\Pterodactyl\\Http\\Middleware\\Api\\Client\\Server\\AuthenticateServerAccess::class]], function () {\n    require __DIR__ . '/comet-client.php';\n});\n"
+    changed = True
+if changed:
     with open(client_rt, "w") as f:
         f.write(src)
 

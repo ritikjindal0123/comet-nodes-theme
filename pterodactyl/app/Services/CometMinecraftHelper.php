@@ -65,6 +65,36 @@ class CometMinecraftHelper
     }
 
     /**
+     * Classify any server Egg into minecraft | python | nodejs | generic for theme UI & banners.
+     */
+    public function detectEggType(Server $server): string
+    {
+        if ($this->isMinecraftServer($server)) {
+            return 'minecraft';
+        }
+
+        $server->loadMissing(['egg', 'nest']);
+        $haystack = Str::lower(
+            ($server->egg ? $server->egg->name : '') . ' ' .
+            ($server->nest ? $server->nest->name : '') . ' ' .
+            ($server->startup ?? '')
+        );
+        if ($server->egg && is_array($server->egg->docker_images)) {
+            $haystack .= ' ' . Str::lower(implode(' ', array_values($server->egg->docker_images)));
+        }
+
+        if (Str::contains($haystack, ['python', 'pycord', 'nextcord', 'pip', 'django', 'flask', 'fastapi'])) {
+            return 'python';
+        }
+
+        if (Str::contains($haystack, ['node', 'nodejs', 'node.js', 'npm', 'discord.js', 'discord', 'typescript', 'bun', 'deno'])) {
+            return 'nodejs';
+        }
+
+        return 'generic';
+    }
+
+    /**
      * Parse raw server.properties into associative key => value array.
      */
     public function parseProperties(string $raw): array
