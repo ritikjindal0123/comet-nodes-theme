@@ -9,12 +9,14 @@
         'email' => $cometAuthUser->email,
         'name' => trim($cometAuthUser->name_first . ' ' . $cometAuthUser->name_last),
         'root_admin' => (bool) $cometAuthUser->root_admin,
+        'two_factor' => (bool) $cometAuthUser->use_totp,
+        'created_at' => $cometAuthUser->created_at ? $cometAuthUser->created_at->format('M Y') : null,
     ] : null;
 @endphp
 
 <link rel="icon" type="image/png" href="{{ $cometFavicon }}" />
 <link rel="shortcut icon" href="{{ $cometFavicon }}" />
-<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=1.2.0" />
+<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=1.3.0" />
 
 <script>
     window.CometThemeConfig = {!! json_encode($cometSettings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!};

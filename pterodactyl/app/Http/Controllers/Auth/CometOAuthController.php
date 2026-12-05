@@ -186,7 +186,17 @@ class CometOAuthController extends Controller
             ];
         }
 
-        return new JsonResponse(['providers' => $providers]);
+        return new JsonResponse([
+            'providers' => $providers,
+            'user' => [
+                'username' => $user->username,
+                'email' => $user->email,
+                'name' => trim($user->name_first . ' ' . $user->name_last),
+                'root_admin' => (bool) $user->root_admin,
+                'two_factor' => (bool) $user->use_totp,
+                'created_at' => $user->created_at ? $user->created_at->format('M Y') : null,
+            ],
+        ]);
     }
 
     /**

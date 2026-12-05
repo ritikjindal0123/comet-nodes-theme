@@ -35,7 +35,10 @@
         return fetch(url, o).then(function (r) {
             if (r.status === 204) return { ok: true };
             return r.json().catch(function () { return {}; }).then(function (body) {
-                if (!r.ok) throw new Error(body.error || (body.errors && body.errors[0] && body.errors[0].detail) || ('HTTP ' + r.status));
+                if (!r.ok) {
+                    var msg = body.error || (body.errors && body.errors[0] && body.errors[0].detail) || body.message || ('HTTP ' + r.status);
+                    throw new Error(msg);
+                }
                 return body;
             });
         });
@@ -67,7 +70,7 @@
         setTimeout(function () { loaderEl.classList.add('is-hidden'); }, 1000);
     }
 
-    // 2. Animated Ambient Starfield & Comet Canvas
+    // 2. Animated Ambient Starfield Canvas
     var canvas = document.getElementById('cn-space-bg');
     if (canvas && canvas.getContext) {
         var ctx = canvas.getContext('2d');
@@ -147,8 +150,8 @@
         window.addEventListener('resize', function () { resizeCanvas(); initStars(); if (reduced) drawSpace(); });
     }
 
-    // 3. Brand Lockup & Inbuilt Egg Banners (MC, JS, PY, Generic)
-    function buildLockupHtml() {
+    // 3. Brand Lockup + Inbuilt Banners + Icons
+    function buildLockupInner() {
         var logoPart = '';
         if (cfg.logo_mode === 'custom_image' && cfg.logo_url) {
             logoPart = '<img class="cn-brand-logo-img" src="' + esc(cfg.logo_url) + '" alt="' + esc(cfg.brand_text) + '" />' +
@@ -159,7 +162,11 @@
                 '<circle cx="15" cy="12" r="4" fill="#e0f2fe"/></svg>' +
                 '<span class="cn-brand-lockup-div"></span>';
         }
-        return '<span class="cn-brand-lockup">' + logoPart + '<span>' + esc(cfg.brand_text || 'COMET NODES') + '</span></span>';
+        return logoPart + '<span>' + esc(cfg.brand_text || 'COMET NODES') + '</span>';
+    }
+
+    function buildLockupHtml() {
+        return '<span class="cn-brand-lockup">' + buildLockupInner() + '</span>';
     }
 
     var INBUILT_BANNERS = {
@@ -318,7 +325,7 @@
         if (modalBackdrop) modalBackdrop.classList.remove('open');
     }
 
-    // 5. Static White Outline Icons for Drawer
+    // 5. Static White Outline Icons
     var ICONS = {
         console: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><polyline points="7.5 9.5 11 12.2 7.5 15"/><line x1="12.5" y1="15" x2="16.5" y2="15"/></svg>',
         files: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5C3 6.4 3.9 5.5 5 5.5H9.2L11 7.5H19C20.1 7.5 21 8.4 21 9.5V17.5C21 18.6 20.1 19.5 19 19.5H5C3.9 19.5 3 18.6 3 17.5V7.5Z"/></svg>',
@@ -333,21 +340,56 @@
         startup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
         settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
         activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>',
-        servers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><circle cx="7" cy="17.5" r="1" fill="currentColor"/></svg>'
+        servers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><circle cx="7" cy="6.5" r="1" fill="currentColor"/><circle cx="7" cy="17.5" r="1" fill="currentColor"/></svg>',
+        cpu: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="1" y1="9" x2="4" y2="9"/></svg>',
+        ram: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 17v2m5-2v2m5-2v2"/></svg>',
+        disk: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="14" x2="21" y2="14"/><circle cx="7" cy="17" r="1" fill="currentColor"/></svg>'
     };
 
-    // 6. Topbar Shell + Drawer + Route State
+    var EYE_OPEN_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+    var EYE_OFF_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+    var GOOGLE_OAUTH_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>' +
+        '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>' +
+        '<path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.1-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/>' +
+        '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>';
+
+    var DISCORD_OAUTH_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true">' +
+        '<path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.8 13.8 0 0 0-.6 1.3 18.4 18.4 0 0 0-5.6 0A13.8 13.8 0 0 0 8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9-.2 13.5.2 18a19.9 19.9 0 0 0 6 3 14.5 14.5 0 0 0 1.3-2.1 12.8 12.8 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a12.8 12.8 0 0 1-2 .9A14.5 14.5 0 0 0 17.8 21a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.6zM8.1 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4z"/></svg>';
+
+    // 6. Topbar & Drawer & React Stock Bar Hider
     var currentServerUuid = null;
     var currentIsMinecraft = false;
-    var activeMcTab = null; // null | 'players' | 'worlds' | 'plugins'
+    var activeMcTab = null;
     var currentServerMeta = null;
     var currentServerRes = null;
     var serverResTimer = null;
     var dashResTimer = null;
+    var telemetrySamples = [];
 
     function parseServerRoute() {
         var m = window.location.pathname.match(/^\/server\/([a-zA-Z0-9_-]+)(?:\/([a-zA-Z0-9_-]+))?/);
         return m ? { id: m[1], sub: m[2] || 'console' } : null;
+    }
+
+    function forceHidePterodactylNativeNav() {
+        if (!user) return;
+        var logoEl = document.querySelector('#app #logo');
+        if (logoEl) {
+            var navRoot = logoEl.closest('div[class]');
+            if (navRoot && navRoot.parentElement && navRoot.parentElement.id !== 'app') {
+                navRoot = navRoot.parentElement;
+            }
+            if (navRoot && navRoot.id !== 'app') {
+                navRoot.setAttribute('data-cn-hidden-nav', '1');
+            }
+        }
+        document.querySelectorAll('#app [class*="SubNavigation"], #app nav').forEach(function (el) {
+            if (el.querySelector('a[href^="/server/"]')) {
+                el.setAttribute('data-cn-hidden-subnav', '1');
+            }
+        });
     }
 
     function navigateSpa(targetPath) {
@@ -385,69 +427,54 @@
         }
         var srvRoute = parseServerRoute();
         var skin = encodeURIComponent(user.username || 'MHF_Steve');
+        // Server Dashboard topbar has NO COMET NODES text (per design); Server List & Account show [Comet] | COMET NODES
         var leftHtml = srvRoute
-            ? '<div style="display:flex;align-items:center;gap:10px;">' +
-                '<button type="button" class="cn-icon-btn" id="cn-mobile-menu-btn" aria-label="Menu">' +
-                    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
-                '</button>' +
-                '<a href="/" id="cn-back-servers-mini" class="cn-icon-btn" title="All Servers">' + ICONS.servers.replace('<svg ', '<svg width="16" height="16" ') + '</a>' +
-              '</div>'
-            : '<a href="/" class="cn-brand-lockup">' + buildLockupHtml().replace('<span class="cn-brand-lockup">', '').replace(/<\/span>$/, '') + '</a>';
+            ? '<button type="button" class="cn-nav-icon-btn" id="cn-mobile-menu-btn" aria-label="Menu">' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
+              '</button>'
+            : '<a href="/" class="cn-brand-lockup">' + buildLockupInner() + '</a>';
 
         var ipChipHtml = (srvRoute && currentServerMeta && currentServerMeta.ip)
             ? '<span class="cn-nav-ip-chip">' + esc(currentServerMeta.ip) + '</span>'
             : '';
 
         var adminBtnHtml = (!srvRoute && user.root_admin)
-            ? '<a href="/admin" class="cn-icon-btn" title="Admin Panel">' +
+            ? '<a href="/admin" class="cn-nav-icon-btn" title="Admin Panel">' +
                 '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
               '</a>'
             : '';
 
-        bar.innerHTML = leftHtml +
+        bar.innerHTML = '<div class="cn-navbar-inner">' +
+            leftHtml +
             '<div class="cn-topbar-right">' +
                 ipChipHtml +
                 adminBtnHtml +
-                '<button type="button" class="cn-mc-head-btn" id="cn-head-profile-btn" title="' + esc(user.username) + '">' +
-                    '<img src="https://mc-heads.net/avatar/' + skin + '/64" alt="' + esc(user.username) + '" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/64\'" />' +
+                '<button type="button" class="cn-mc-profile-btn" id="cn-head-profile-btn">' +
+                    '<span class="cn-mc-head-box"><img src="https://mc-heads.net/avatar/' + skin + '/64" alt="' + esc(user.username) + '" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/64\'" /></span>' +
+                    '<span class="cn-profile-name">' + esc(user.username || 'Account') + '</span>' +
                 '</button>' +
                 '<div class="cn-profile-menu" id="cn-profile-menu">' +
-                    '<div class="cn-pm-head">' +
-                        '<div class="cn-pm-name">' + esc(user.name || user.username) + '</div>' +
-                        '<div class="cn-pm-email">' + esc(user.email || '') + '</div>' +
-                    '</div>' +
+                    '<div class="cn-pm-head"><div class="cn-pm-name">' + esc(user.name || user.username) + '</div><div class="cn-pm-email">' + esc(user.email || '') + '</div></div>' +
                     '<a class="cn-pm-item" href="/">All Servers</a>' +
                     '<a class="cn-pm-item" href="/account">Account Settings</a>' +
-                    (user.root_admin ? '<a class="cn-pm-item" href="/admin">Admin Area</a><a class="cn-pm-item" href="/admin/comet">Comet Theme Settings</a>' : '') +
-                    '<button type="button" class="cn-pm-item danger" id="cn-logout-btn">Sign Out</button>' +
+                    (user.root_admin ? '<div class="cn-pm-sep"></div><a class="cn-pm-item admin" href="/admin">Admin Area</a><a class="cn-pm-item admin" href="/admin/comet">Comet Branding &amp; OAuth</a>' : '') +
+                    '<div class="cn-pm-sep"></div><button type="button" class="cn-pm-item danger" id="cn-logout-btn">Sign Out</button>' +
                 '</div>' +
-            '</div>';
+            '</div>' +
+        '</div>';
 
         var headBtn = bar.querySelector('#cn-head-profile-btn');
         var profMenu = bar.querySelector('#cn-profile-menu');
         if (headBtn && profMenu) {
-            headBtn.onclick = function (e) {
-                e.stopPropagation();
-                profMenu.classList.toggle('open');
-            };
-        }
-        var backBtn = bar.querySelector('#cn-back-servers-mini');
-        if (backBtn) {
-            backBtn.onclick = function (e) {
-                e.preventDefault();
-                navigateSpa('/');
-            };
+            headBtn.onclick = function (e) { e.stopPropagation(); profMenu.classList.toggle('open'); };
         }
         var menuBtn = bar.querySelector('#cn-mobile-menu-btn');
-        if (menuBtn) {
-            menuBtn.onclick = function () { toggleDrawer(true); };
-        }
+        if (menuBtn) menuBtn.onclick = function () { toggleDrawer(true); };
+
         var logoutBtn = bar.querySelector('#cn-logout-btn');
         if (logoutBtn) {
             logoutBtn.onclick = function () {
-                api('/auth/logout', { method: 'POST', body: '{}' }).finally(function () {
-                    window.location.href = '/auth/login';
-                });
+                api('/auth/logout', { method: 'POST', body: '{}' }).finally(function () { window.location.href = '/auth/login'; });
             };
         }
         return bar;
@@ -502,7 +529,7 @@
         dr.innerHTML =
             '<div class="cn-drawer-header">' +
                 buildLockupHtml() +
-                '<button type="button" class="cn-icon-btn" id="cn-drawer-close-btn" style="width:32px;height:32px;">&times;</button>' +
+                '<button type="button" class="cn-nav-icon-btn" id="cn-drawer-close-btn" style="width:30px;height:30px;">&times;</button>' +
             '</div>' +
             '<div class="cn-drawer-group-lbl">Manage</div>' +
             navBtn('console', 'Console', ICONS.console, false, '') +
@@ -534,6 +561,9 @@
                 if (isMc) {
                     activeMcTab = key;
                     document.body.classList.add('cn-mc-active');
+                    document.body.classList.remove('cn-tab-console');
+                    var chStage = document.getElementById('cn-server-charts-stage');
+                    if (chStage) chStage.style.display = 'none';
                     ensureDrawer(srvId);
                     openMcModule(srvId, key);
                 } else {
@@ -543,7 +573,7 @@
         });
     }
 
-    // 7. 1:1 SERVER LIST PAGE (/)
+    // 7. 1:1 SERVER LIST VIEW (dashboard-preview.html)
     var dashSearch = '';
     var dashFilter = 'all';
     var dashShowOthers = false;
@@ -575,8 +605,7 @@
                     node: a.node || '',
                     eggType: eggMeta.egg_type || 'generic',
                     eggName: eggMeta.egg_name || 'Server',
-                    isMc: !!eggMeta.is_minecraft,
-                    limits: a.limits || {}
+                    isMc: !!eggMeta.is_minecraft
                 };
             });
             renderDashboardCards();
@@ -593,7 +622,6 @@
 
     function mountDashboardShell() {
         if (window.location.pathname !== '/' || !user) return;
-        document.body.classList.add('cn-route-dashboard');
         var host = document.getElementById('cn-live-dashboard');
         if (!host) {
             host = document.createElement('section');
@@ -601,22 +629,26 @@
             host.className = 'cn-live-dashboard';
             host.innerHTML =
                 '<div class="cn-dash-header">' +
-                    '<div><h1 class="cn-dash-title">Servers</h1><p class="cn-dash-sub">Manage instances, monitor live resources, and launch consoles.</p></div>' +
+                    '<div><h1 class="cn-dash-title">Servers</h1><p class="cn-dash-sub">Select an instance to launch the live console or manage resources.</p></div>' +
                     (user.root_admin
-                        ? '<button type="button" class="cn-admin-toggle" id="cn-toggle-others">' +
-                            '<span id="cn-toggle-others-dot" style="width:8px;height:8px;border-radius:50%;background:#475569;"></span>' +
+                        ? '<button type="button" class="cn-switch-btn" id="cn-toggle-others">' +
+                            '<span class="cn-switch-track"><span class="cn-switch-thumb"></span></span>' +
                             '<span id="cn-toggle-others-lbl">Showing your servers</span></button>'
                         : '') +
                 '</div>' +
                 '<div class="cn-dash-toolbar">' +
-                    '<div class="cn-search-wrap">' +
-                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-                        '<input type="text" class="cn-search-input" id="cn-dash-search" placeholder="Search servers by name, IP, or egg..." />' +
-                    '</div>' +
-                    '<div class="cn-filter-group">' +
-                        '<button type="button" class="cn-filter-pill active" data-df="all">All</button>' +
-                        '<button type="button" class="cn-filter-pill" data-df="online">Online</button>' +
-                        '<button type="button" class="cn-filter-pill" data-df="offline">Offline</button>' +
+                    '<div class="cn-dash-left-tools">' +
+                        '<div class="cn-search-wrap">' +
+                            '<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--cn-muted);display:flex;">' +
+                                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+                            '</span>' +
+                            '<input type="text" class="cn-search-input" id="cn-dash-search" placeholder="Search servers by name, IP, or egg..." />' +
+                        '</div>' +
+                        '<div class="cn-filter-chips">' +
+                            '<button type="button" class="cn-filter-chip active" data-df="all">All</button>' +
+                            '<button type="button" class="cn-filter-chip" data-df="online">Online</button>' +
+                            '<button type="button" class="cn-filter-chip" data-df="offline">Offline</button>' +
+                        '</div>' +
                     '</div>' +
                 '</div>' +
                 '<div class="cn-server-grid" id="cn-server-grid">' +
@@ -626,10 +658,7 @@
             var topbar = ensureTopbar();
             document.body.insertBefore(host, topbar ? topbar.nextSibling : document.body.firstChild);
 
-            host.querySelector('#cn-dash-search').oninput = function (e) {
-                dashSearch = e.target.value || '';
-                renderDashboardCards();
-            };
+            host.querySelector('#cn-dash-search').oninput = function (e) { dashSearch = e.target.value || ''; renderDashboardCards(); };
             host.querySelectorAll('[data-df]').forEach(function (btn) {
                 btn.onclick = function () {
                     dashFilter = btn.getAttribute('data-df');
@@ -641,8 +670,8 @@
             if (adminBtn) {
                 adminBtn.onclick = function () {
                     dashShowOthers = !dashShowOthers;
+                    adminBtn.classList.toggle('on', dashShowOthers);
                     host.querySelector('#cn-toggle-others-lbl').textContent = dashShowOthers ? "Showing all servers" : "Showing your servers";
-                    host.querySelector('#cn-toggle-others-dot').style.background = dashShowOthers ? '#38bdf8' : '#475569';
                     loadDashboardData();
                 };
             }
@@ -664,10 +693,8 @@
             if (dashFilter === 'online' && !isOn) return false;
             if (dashFilter === 'offline' && isOn) return false;
             if (!q) return true;
-            return s.name.toLowerCase().indexOf(q) !== -1 ||
-                s.ip.toLowerCase().indexOf(q) !== -1 ||
-                s.eggName.toLowerCase().indexOf(q) !== -1 ||
-                s.id.toLowerCase().indexOf(q) !== -1;
+            return s.name.toLowerCase().indexOf(q) !== -1 || s.ip.toLowerCase().indexOf(q) !== -1 ||
+                s.eggName.toLowerCase().indexOf(q) !== -1 || s.id.toLowerCase().indexOf(q) !== -1;
         });
 
         if (!filtered.length) {
@@ -690,13 +717,15 @@
 
             return '<article class="cn-srv-card ' + stClass + '" data-srv-id="' + esc(srv.id) + '">' +
                 '<span class="cn-srv-status-bar"></span>' +
-                '<div class="cn-srv-bg" style="background-image:url(\'' + bannerUrl.replace(/'/g, "\\'") + '\');"></div>' +
-                '<div class="cn-srv-scrim"></div>' +
+                '<div class="cn-card-bg-layer">' +
+                    '<div class="cn-card-bg-art" style="background-image:url(\'' + bannerUrl.replace(/'/g, "\\'") + '\');"></div>' +
+                    '<div class="cn-card-bg-scrim"></div>' +
+                '</div>' +
                 '<div class="cn-srv-inner">' +
                     '<div class="cn-srv-head">' +
                         '<div class="cn-srv-id">' +
                             '<div class="cn-egg-badge">' + badgeSvg + '</div>' +
-                            '<div style="min-width:0;">' +
+                            '<div style="min-width:0;flex:1;">' +
                                 '<div class="cn-srv-title">' + esc(srv.name) + ' <span class="cn-srv-hash">#' + esc(srv.id) + '</span></div>' +
                                 '<div class="cn-srv-sub"><span>' + esc(srv.eggName) + '</span><span><span class="cn-state-dot"></span>' + stText + '</span></div>' +
                             '</div>' +
@@ -717,11 +746,11 @@
                     '</div>' +
                     '<div class="cn-srv-foot">' +
                         '<div class="cn-stats-row">' +
-                            '<span class="cn-stat-chip">CPU ' + esc(cpuVal) + '</span>' +
-                            '<span class="cn-stat-chip">RAM ' + esc(ramVal) + '</span>' +
-                            '<span class="cn-stat-chip">DISK ' + esc(diskVal) + '</span>' +
+                            '<span class="cn-stat-chip">' + ICONS.cpu + esc(cpuVal) + '</span>' +
+                            '<span class="cn-stat-chip">' + ICONS.ram + esc(ramVal) + '</span>' +
+                            '<span class="cn-stat-chip">' + ICONS.disk + esc(diskVal) + '</span>' +
                         '</div>' +
-                        '<span class="cn-ip-chip">' + esc(srv.ip) + '</span>' +
+                        '<span class="cn-ip-mini">' + esc(srv.ip) + '</span>' +
                     '</div>' +
                 '</div>' +
             '</article>';
@@ -739,8 +768,7 @@
             };
             card.querySelectorAll('[data-pwr]').forEach(function (pBtn) {
                 pBtn.onclick = function (e) {
-                    e.stopPropagation();
-                    menu.classList.remove('open');
+                    e.stopPropagation(); menu.classList.remove('open');
                     api('/api/client/servers/' + id + '/power', { method: 'POST', body: JSON.stringify({ signal: pBtn.getAttribute('data-pwr') }) })
                         .then(function () { setTimeout(loadDashboardData, 700); });
                 };
@@ -748,50 +776,77 @@
             var copyBtn = card.querySelector('[data-act="copy"]');
             if (copyBtn) {
                 copyBtn.onclick = function (e) {
-                    e.stopPropagation();
-                    menu.classList.remove('open');
+                    e.stopPropagation(); menu.classList.remove('open');
                     if (navigator.clipboard) navigator.clipboard.writeText(copyBtn.getAttribute('data-ip')).catch(function () {});
                 };
             }
-            card.onclick = function () {
-                window.location.href = '/server/' + id;
-            };
+            card.onclick = function () { window.location.href = '/server/' + id; };
         });
     }
 
-    // 8. 1:1 SERVER HERO CARD, METRICS & STOCK CLUTTER HIDER
+    // 8. 1:1 SERVER HERO CARD, METRIC CARDS, CONSOLE HEADER & STACKED TELEMETRY CHARTS
     function hideStockServerClutter() {
         var srvRoute = parseServerRoute();
-        if (!srvRoute || srvRoute.sub !== 'console') return;
-        // Hide stock bright Start/Restart/Stop power buttons group
+        if (!srvRoute || srvRoute.sub !== 'console' || activeMcTab) return;
+
+        // 1. Hide bright stock Start/Restart/Stop power buttons wrapper
         document.querySelectorAll('#app button').forEach(function (b) {
             var txt = (b.textContent || '').trim().toLowerCase();
             if ((txt === 'start' || txt === 'restart' || txt === 'stop') && b.parentElement && b.parentElement.querySelectorAll('button').length >= 2) {
                 var par = b.parentElement;
-                if (!par.querySelector('[class*="Terminal"], [class*="xterm"]')) {
+                if (!par.querySelector('.xterm, [class*="Terminal"], [class*="Console"]')) {
                     par.style.display = 'none';
+                    if (par.parentElement && par.parentElement.children.length <= 2 && !par.parentElement.querySelector('.xterm, [class*="Terminal"], [class*="Console"]')) {
+                        par.parentElement.style.display = 'none';
+                    }
                 }
             }
         });
-        // Hide duplicate stock stat blocks (Address, Uptime, CPU Load, Memory, Disk) without touching Console terminal
-        document.querySelectorAll('#app div').forEach(function (el) {
-            if (el.dataset.cnChecked) return;
-            if (el.querySelector('[class*="Terminal"], [class*="xterm"], [class*="Console__Container"], input[placeholder*="command"]')) return;
-            var ch = el.children;
-            if (ch.length >= 1 && ch.length <= 4) {
-                var p = (el.textContent || '').trim();
-                if (/^(Address|Uptime|CPU Load|Memory|Disk|Outbound|Inbound)/i.test(p) && p.length < 70) {
-                    el.dataset.cnChecked = '1';
-                    var cardBox = el.closest('[class*="GreyRowBox"], [class*="StatBlock"], div.rounded');
-                    if (cardBox && !cardBox.querySelector('[class*="Terminal"], [class*="xterm"]')) {
-                        cardBox.style.display = 'none';
-                    }
+
+        // 2. Hide stock non-terminal canvases (Chart.js graphs) — NEVER touch .xterm terminal canvas!
+        document.querySelectorAll('#app canvas').forEach(function (cv) {
+            if (!cv.closest('.xterm, [class*="Terminal"], [class*="Console"]')) {
+                var box = cv.closest('div[class]');
+                if (box) box.style.display = 'none';
+            }
+        });
+
+        // 3. Hide stock StatBlock cards (Address, Uptime, CPU Load, Memory, Disk, Network)
+        document.querySelectorAll('#app p, #app span').forEach(function (lbl) {
+            var t = (lbl.textContent || '').trim();
+            if (/^(Address|Uptime|CPU Load|Memory|Disk|Network \(Inbound\)|Network \(Outbound\))$/i.test(t)) {
+                var tile = lbl.closest('div[class*="StatBlock"], div[class*="GreyRowBox"], div[class*="rounded"]');
+                if (!tile) tile = lbl.parentElement && lbl.parentElement.parentElement;
+                if (tile && !tile.querySelector('.xterm, [class*="Terminal"], [class*="Console"]')) {
+                    tile.style.display = 'none';
                 }
             }
         });
     }
 
-    function renderServerHeroAndMetrics() {
+    function buildAreaSvg(points, maxVal, color, idPrefix) {
+        var pts = points.length ? points : [0, 0];
+        if (pts.length === 1) pts = [pts[0], pts[0]];
+        var w = 400, h = 88, pad = 4;
+        var cap = Math.max(maxVal || 1, 1);
+        var coords = pts.map(function (v, idx) {
+            var x = (idx / Math.max(1, pts.length - 1)) * w;
+            var ratio = Math.max(0, Math.min(1, v / cap));
+            var y = h - pad - ratio * (h - pad * 2);
+            return [x.toFixed(1), y.toFixed(1)];
+        });
+        var linePath = 'M ' + coords.map(function (c) { return c[0] + ' ' + c[1]; }).join(' L ');
+        var areaPath = linePath + ' L ' + w + ' ' + h + ' L 0 ' + h + ' Z';
+        return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:88px;display:block;">' +
+            '<defs><linearGradient id="' + idPrefix + 'Grad" x1="0" y1="0" x2="0" y2="1">' +
+                '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.34"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/>' +
+            '</linearGradient></defs>' +
+            '<path d="' + areaPath + '" fill="url(#' + idPrefix + 'Grad)"/>' +
+            '<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>' +
+        '</svg>';
+    }
+
+    function renderServerHeroAndTelemetry() {
         var srvRoute = parseServerRoute();
         if (!srvRoute || !user) return;
 
@@ -800,17 +855,11 @@
             stage = document.createElement('div');
             stage.id = 'cn-server-stage';
             stage.className = 'cn-server-stage';
-            var topbar = ensureTopbar();
-            document.body.insertBefore(stage, topbar ? topbar.nextSibling : document.body.firstChild);
+            var appEl = document.getElementById('app');
+            document.body.insertBefore(stage, appEl || null);
         }
 
-        var meta = currentServerMeta || {
-            name: 'Server ' + srvRoute.id,
-            ip: '',
-            eggType: 'generic',
-            eggName: 'Server',
-            limits: {}
-        };
+        var meta = currentServerMeta || { name: 'Server ' + srvRoute.id, ip: '', eggType: 'generic', eggName: 'Server', limits: {} };
         var res = currentServerRes || {};
         var rawSt = (res.current_state || 'offline').toLowerCase();
         var stClass = rawSt === 'running' ? '' : ((rawSt === 'starting' || rawSt === 'stopping') ? 'starting' : 'offline');
@@ -820,47 +869,45 @@
         var isConsoleOverview = (srvRoute.sub === 'console' && !activeMcTab);
 
         var cpuPct = rs.cpu_absolute != null ? Number(rs.cpu_absolute).toFixed(1) : '0.0';
-        var cpuLimit = meta.limits && meta.limits.cpu ? meta.limits.cpu + '%' : 'Unlimited';
+        var cpuLimitNum = meta.limits && meta.limits.cpu ? Number(meta.limits.cpu) : 100;
+        var cpuLimitTxt = meta.limits && meta.limits.cpu ? (meta.limits.cpu + '%') : '∞';
         var ramBytes = rs.memory_bytes || 0;
         var ramLimitBytes = meta.limits && meta.limits.memory ? meta.limits.memory * 1048576 : 0;
-        var ramBar = ramLimitBytes > 0 ? Math.min(100, (ramBytes / ramLimitBytes) * 100) : Math.min(100, Number(cpuPct));
         var diskBytes = rs.disk_bytes || 0;
         var diskLimitBytes = meta.limits && meta.limits.disk ? meta.limits.disk * 1048576 : 0;
-        var diskBar = diskLimitBytes > 0 ? Math.min(100, (diskBytes / diskLimitBytes) * 100) : 12;
 
         stage.innerHTML =
             '<section class="cn-hero-card">' +
                 '<div class="cn-hero-art" style="background-image:url(\'' + heroUrl.replace(/'/g, "\\'") + '\');"></div>' +
                 '<div class="cn-hero-scrim"></div>' +
                 '<div class="cn-hero-inner">' +
-                    '<div class="cn-hero-top">' +
-                        '<div class="cn-hero-id">' +
-                            '<div class="cn-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
-                            '<div style="min-width:0;flex:1;">' +
-                                '<div class="cn-hero-title-row">' +
-                                    '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
-                                    '<span class="cn-hero-uptime">Uptime: <strong>' + esc(rawSt === 'running' ? fmtUptime(rs.uptime || 0) : '0s') + '</strong></span>' +
-                                '</div>' +
-                                '<div class="cn-hero-pills">' +
-                                    '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
-                                    (meta.ip ? '<button type="button" class="cn-hero-ip-btn" id="cn-hero-copy-ip"><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
-                                '</div>' +
+                    '<div class="cn-hero-id">' +
+                        '<div class="cn-hero-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                        '<div style="min-width:0;flex:1;">' +
+                            '<div class="cn-hero-name-line">' +
+                                '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
+                                '<span class="cn-hero-uptime">Uptime: <strong>' + esc(rawSt === 'running' ? fmtUptime(rs.uptime || 0) : '0s') + '</strong></span>' +
+                            '</div>' +
+                            '<div class="cn-hero-pills">' +
+                                '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
+                                (meta.ip ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-ip"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11.5px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
                             '</div>' +
                         '</div>' +
-                        '<div class="cn-power-row">' +
-                            '<button type="button" class="cn-pwr-btn start" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
-                            '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
-                            '<button type="button" class="cn-pwr-btn stop" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
-                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-power-group">' +
+                        '<button type="button" class="cn-pwr-btn start-pill" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
+                        '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                        '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
                     '</div>' +
                 '</div>' +
             '</section>' +
             (isConsoleOverview
-                ? '<div class="cn-metrics-row">' +
-                    '<div class="cn-metric-card"><div class="cn-metric-top"><span>CPU Usage</span><span>Limit: ' + esc(cpuLimit) + '</span></div><div class="cn-metric-val">' + esc(cpuPct) + '%</div><div class="cn-metric-bar"><div class="cn-metric-fill" style="width:' + Math.min(100, Number(cpuPct)) + '%;"></div></div></div>' +
-                    '<div class="cn-metric-card"><div class="cn-metric-top"><span>Memory</span><span>' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : 'Unlimited') + '</span></div><div class="cn-metric-val">' + esc(fmtBytes(ramBytes)) + '</div><div class="cn-metric-bar"><div class="cn-metric-fill" style="width:' + ramBar.toFixed(1) + '%;"></div></div></div>' +
-                    '<div class="cn-metric-card"><div class="cn-metric-top"><span>Disk Space</span><span>' + esc(diskLimitBytes ? fmtBytes(diskLimitBytes) : 'Unlimited') + '</span></div><div class="cn-metric-val">' + esc(fmtBytes(diskBytes)) + '</div><div class="cn-metric-bar"><div class="cn-metric-fill" style="width:' + diskBar.toFixed(1) + '%;"></div></div></div>' +
-                  '</div>'
+                ? '<div class="cn-metrics-grid">' +
+                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.cpu + '</div><div><div class="cn-metric-label">CPU Usage</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(cpuPct) + '%</span><span class="cn-metric-cap">/ ' + esc(cpuLimitTxt) + '</span></div></div></div>' +
+                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.ram + '</div><div><div class="cn-metric-label">Memory</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(ramBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></div></div></div>' +
+                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.disk + '</div><div><div class="cn-metric-label">Disk Space</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(diskBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(diskLimitBytes ? fmtBytes(diskLimitBytes) : '∞') + '</span></div></div></div>' +
+                  '</div>' +
+                  '<div class="cn-console-bar"><span class="cn-console-bar-title">Terminal Console</span><span style="font-size:11px;color:#64748b;font-family:monospace;">Live Stream</span></div>'
                 : '');
 
         var copyBtn = stage.querySelector('#cn-hero-copy-ip');
@@ -868,7 +915,7 @@
             copyBtn.onclick = function () {
                 if (navigator.clipboard) navigator.clipboard.writeText(meta.ip).catch(function () {});
                 var lbl = stage.querySelector('#cn-hero-copy-lbl');
-                if (lbl) { lbl.textContent = 'Copied!'; setTimeout(function () { lbl.textContent = 'Copy'; }, 1200); }
+                if (lbl) { lbl.textContent = 'Copied'; setTimeout(function () { lbl.textContent = 'Copy'; }, 1200); }
             };
         }
         stage.querySelectorAll('[data-hero-pwr]').forEach(function (b) {
@@ -880,6 +927,30 @@
                     .catch(function () { b.disabled = false; });
             };
         });
+
+        // Stacked Telemetry Charts below live terminal Console (#app)
+        var chStage = document.getElementById('cn-server-charts-stage');
+        if (isConsoleOverview) {
+            if (!chStage) {
+                chStage = document.createElement('section');
+                chStage.id = 'cn-server-charts-stage';
+                chStage.className = 'cn-charts-stage';
+                document.body.appendChild(chStage);
+            }
+            chStage.style.display = 'flex';
+            var cpuArr = telemetrySamples.map(function (x) { return x.cpu; });
+            var ramArr = telemetrySamples.map(function (x) { return x.ramMb; });
+            var netArr = telemetrySamples.map(function (x) { return x.netKb; });
+            var ramCapMb = ramLimitBytes ? Math.round(ramLimitBytes / 1048576) : Math.max(512, Math.max.apply(null, ramArr.concat([512])));
+            var netNow = netArr.length ? netArr[netArr.length - 1].toFixed(1) : '0.0';
+
+            chStage.innerHTML =
+                '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">CPU Load</span><span class="cn-chart-readout">' + esc(cpuPct) + '% <span class="cap">/ ' + esc(cpuLimitTxt) + '</span></span></div>' + buildAreaSvg(cpuArr, Math.max(cpuLimitNum, 100), '#38bdf8', 'cnCpu') + '</div>' +
+                '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Memory Usage</span><span class="cn-chart-readout">' + esc(fmtBytes(ramBytes)) + ' <span class="cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></span></div>' + buildAreaSvg(ramArr, ramCapMb, '#34d399', 'cnRam') + '</div>' +
+                '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Network Traffic</span><span class="cn-chart-readout">' + esc(netNow) + ' KB <span class="cap">total</span></span></div>' + buildAreaSvg(netArr, Math.max(50, Math.max.apply(null, netArr.concat([50]))), '#a78bfa', 'cnNet') + '</div>';
+        } else if (chStage) {
+            chStage.style.display = 'none';
+        }
     }
 
     function fetchServerLiveState() {
@@ -888,7 +959,14 @@
         api('/api/client/servers/' + srvRoute.id + '/resources').then(function (r) {
             if (parseServerRoute() && parseServerRoute().id === srvRoute.id && r && r.attributes) {
                 currentServerRes = r.attributes;
-                renderServerHeroAndMetrics();
+                var rs = r.attributes.resources || {};
+                telemetrySamples.push({
+                    cpu: Number(rs.cpu_absolute || 0),
+                    ramMb: Number(rs.memory_bytes || 0) / 1048576,
+                    netKb: (Number(rs.network_rx_bytes || 0) + Number(rs.network_tx_bytes || 0)) / 1024
+                });
+                if (telemetrySamples.length > 24) telemetrySamples.shift();
+                renderServerHeroAndTelemetry();
             }
         }).catch(function () {});
     }
@@ -904,7 +982,6 @@
             document.body.insertBefore(container, stage ? stage.nextSibling : null);
         }
         container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Loading Minecraft ' + esc(tab) + '...</div></div>';
-
         if (tab === 'players') renderPlayersModule(uuid, container);
         else if (tab === 'worlds') renderWorldsModule(uuid, container);
         else if (tab === 'plugins') renderPluginsModule(uuid, container);
@@ -973,7 +1050,7 @@
                             '<button type="button" class="cn-btn" data-pa="kick" data-pname="' + esc(p.name) + '">Kick</button>' +
                             '<button type="button" class="cn-btn danger" data-pa="ban" data-pname="' + esc(p.name) + '">Ban</button>' +
                         '</div></div>';
-                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No online players reported by SLP query (' + esc(data.online_count || 0) + '/' + esc(data.max_players || 20) + '). Note: Paper/Spigot limits anonymous sample list to 12 players unless query is enabled.</div></div>';
+                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No online players reported by SLP query (' + esc(data.online_count || 0) + '/' + esc(data.max_players || 20) + ').</div></div>';
             } else {
                 var arr = data[subTab] || [];
                 cardsHtml = arr.length ? arr.map(function (row) {
@@ -997,17 +1074,14 @@
                     function (b) {
                         b.querySelector('#cn-m-psubmit').onclick = function () {
                             var nm = b.querySelector('#cn-m-pname').value.trim();
-                            if (!nm) return;
-                            postAction({ action: b.querySelector('#cn-m-ptype').value, player: nm }, closeModal);
+                            if (nm) postAction({ action: b.querySelector('#cn-m-ptype').value, player: nm }, closeModal);
                         };
                     }
                 );
             };
             container.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { subTab = b.getAttribute('data-st'); render(); }; });
             container.querySelectorAll('[data-pa]').forEach(function (b) {
-                b.onclick = function () {
-                    postAction({ action: b.getAttribute('data-pa'), player: b.getAttribute('data-pname'), value: b.getAttribute('data-gm') || '' });
-                };
+                b.onclick = function () { postAction({ action: b.getAttribute('data-pa'), player: b.getAttribute('data-pname'), value: b.getAttribute('data-gm') || '' }); };
             });
         }
         loadData();
@@ -1017,15 +1091,14 @@
         api('/api/client/servers/' + uuid + '/comet/worlds').then(function (data) {
             var worlds = data.worlds || [];
             if (!worlds.length) {
-                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">No Minecraft worlds containing level.dat found yet. Start the server once to generate worlds.</div></div>';
+                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">No Minecraft worlds containing level.dat found yet.</div></div>';
                 return;
             }
             container.innerHTML = '<div class="cn-mc-card-grid">' + worlds.map(function (w) {
-                var seedInput = w.seed ? 'Seed: ' + w.seed : 'Random Seed';
                 return '<div class="cn-mc-card">' +
                     '<div class="cn-mc-card-top"><div class="cn-mc-meta">' +
                         '<div class="cn-mc-title">' + esc(w.name) + (w.active ? ' <span class="cn-badge cyan">Active</span>' : '') + ' <span class="cn-badge">' + esc(w.dimension) + '</span></div>' +
-                        '<div class="cn-mc-sub">' + esc(seedInput) + ' &bull; Difficulty: ' + esc(w.difficulty) + '</div>' +
+                        '<div class="cn-mc-sub">' + esc(w.seed ? 'Seed: ' + w.seed : 'Random Seed') + ' &bull; Difficulty: ' + esc(w.difficulty) + '</div>' +
                     '</div></div>' +
                     '<div class="cn-mc-foot">' +
                         '<button type="button" class="cn-btn" data-wcfg="' + esc(w.name) + '">Rules &amp; Configure</button>' +
@@ -1066,23 +1139,20 @@
             container.querySelectorAll('[data-wbkp]').forEach(function (b) {
                 b.onclick = function () {
                     b.disabled = true; b.textContent = 'Compressing...';
-                    api('/api/client/servers/' + uuid + '/comet/worlds/backup', {
-                        method: 'POST', body: JSON.stringify({ world: b.getAttribute('data-wbkp') })
-                    }).then(function () { b.textContent = 'Saved .tar.gz!'; }).catch(function () { b.textContent = 'Backup Failed'; b.disabled = false; });
+                    api('/api/client/servers/' + uuid + '/comet/worlds/backup', { method: 'POST', body: JSON.stringify({ world: b.getAttribute('data-wbkp') }) })
+                        .then(function () { b.textContent = 'Saved .tar.gz!'; }).catch(function () { b.textContent = 'Error'; b.disabled = false; });
                 };
             });
             container.querySelectorAll('[data-wdel]').forEach(function (b) {
                 b.onclick = function () {
                     var nm = b.getAttribute('data-wdel');
-                    if (!confirm('Delete world "' + nm + '" permanently?')) return;
-                    api('/api/client/servers/' + uuid + '/comet/worlds/delete', {
-                        method: 'POST', body: JSON.stringify({ world: nm })
-                    }).then(function () { renderWorldsModule(uuid, container); });
+                    if (confirm('Delete world "' + nm + '" permanently?')) {
+                        api('/api/client/servers/' + uuid + '/comet/worlds/delete', { method: 'POST', body: JSON.stringify({ world: nm }) })
+                            .then(function () { renderWorldsModule(uuid, container); });
+                    }
                 };
             });
-        }).catch(function (err) {
-            container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
-        });
+        }).catch(function (err) { container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
     }
 
     function renderPluginsModule(uuid, container) {
@@ -1092,42 +1162,25 @@
         function renderInstalled() {
             api('/api/client/servers/' + uuid + '/comet/plugins/installed').then(function (data) {
                 var list = data.plugins || [];
-                var head =
-                    '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                        '<div style="font-size:15px;font-weight:700;">Installed Plugins (' + list.length + ')</div>' +
-                        '<div style="display:flex;gap:6px;">' +
-                            '<button type="button" class="cn-mc-nav-pill active" data-plm="installed">Installed</button>' +
-                            '<button type="button" class="cn-mc-nav-pill" data-plm="browse">Modrinth Browser</button>' +
-                        '</div>' +
-                    '</div>';
+                var head = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
+                    '<div style="font-size:15px;font-weight:700;">Installed Plugins (' + list.length + ')</div>' +
+                    '<div style="display:flex;gap:6px;"><button type="button" class="cn-mc-nav-pill active" data-plm="installed">Installed</button><button type="button" class="cn-mc-nav-pill" data-plm="browse">Modrinth Browser</button></div></div>';
                 var rows = list.length ? list.map(function (pl) {
-                    return '<div class="cn-mc-card">' +
-                        '<div class="cn-mc-card-top"><div class="cn-mc-meta">' +
-                            '<div class="cn-mc-title">' + esc(pl.name) + ' <span class="cn-badge ' + (pl.enabled ? 'green' : 'amber') + '">' + (pl.enabled ? 'Enabled' : 'Disabled') + '</span></div>' +
-                            '<div class="cn-mc-sub">' + esc(pl.file) + ' &bull; ' + Math.round((pl.size || 0) / 1024) + ' KB</div>' +
-                        '</div></div>' +
-                        '<div class="cn-mc-foot">' +
-                            '<button type="button" class="cn-btn" data-ptog="' + esc(pl.file) + '" data-pen="' + (pl.enabled ? '0' : '1') + '">' + (pl.enabled ? 'Disable' : 'Enable') + '</button>' +
-                            '<button type="button" class="cn-btn danger" data-pdel="' + esc(pl.file) + '">Uninstall</button>' +
-                        '</div></div>';
-                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No plugin .jar files in /plugins yet. Switch to Modrinth Browser to install one!</div></div>';
+                    return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-meta"><div class="cn-mc-title">' + esc(pl.name) + ' <span class="cn-badge ' + (pl.enabled ? 'green' : 'amber') + '">' + (pl.enabled ? 'Enabled' : 'Disabled') + '</span></div><div class="cn-mc-sub">' + esc(pl.file) + ' &bull; ' + Math.round((pl.size || 0) / 1024) + ' KB</div></div></div>' +
+                        '<div class="cn-mc-foot"><button type="button" class="cn-btn" data-ptog="' + esc(pl.file) + '" data-pen="' + (pl.enabled ? '0' : '1') + '">' + (pl.enabled ? 'Disable' : 'Enable') + '</button><button type="button" class="cn-btn danger" data-pdel="' + esc(pl.file) + '">Uninstall</button></div></div>';
+                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No plugins in /plugins yet. Switch to Modrinth Browser!</div></div>';
 
                 container.innerHTML = head + '<div class="cn-mc-card-grid">' + rows + '</div>';
                 container.querySelector('[data-plm="browse"]').onclick = function () { mode = 'browse'; renderBrowser(); };
                 container.querySelectorAll('[data-ptog]').forEach(function (b) {
                     b.onclick = function () {
-                        api('/api/client/servers/' + uuid + '/comet/plugins/toggle', {
-                            method: 'POST', body: JSON.stringify({ file: b.getAttribute('data-ptog'), enabled: b.getAttribute('data-pen') === '1' })
-                        }).then(renderInstalled);
+                        api('/api/client/servers/' + uuid + '/comet/plugins/toggle', { method: 'POST', body: JSON.stringify({ file: b.getAttribute('data-ptog'), enabled: b.getAttribute('data-pen') === '1' }) }).then(renderInstalled);
                     };
                 });
                 container.querySelectorAll('[data-pdel]').forEach(function (b) {
                     b.onclick = function () {
                         var fl = b.getAttribute('data-pdel');
-                        if (!confirm('Remove ' + fl + '?')) return;
-                        api('/api/client/servers/' + uuid + '/comet/plugins/delete', {
-                            method: 'POST', body: JSON.stringify({ file: fl })
-                        }).then(renderInstalled);
+                        if (confirm('Remove ' + fl + '?')) api('/api/client/servers/' + uuid + '/comet/plugins/delete', { method: 'POST', body: JSON.stringify({ file: fl }) }).then(renderInstalled);
                     };
                 });
             });
@@ -1136,22 +1189,12 @@
         function renderBrowser() {
             container.innerHTML =
                 '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<div style="display:flex;gap:8px;align-items:center;flex:1;min-width:220px;">' +
-                        '<input type="text" id="cn-modrinth-q" value="' + esc(query) + '" placeholder="Search Modrinth plugins (e.g. EssentialsX, LuckPerms, spark)..." style="flex:1;padding:9px 12px;border-radius:9px;background:#080c14;border:1px solid #1a2233;color:#f8fafc;" />' +
-                        '<button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button>' +
-                    '</div>' +
-                    '<div style="display:flex;gap:6px;">' +
-                        '<button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button>' +
-                        '<button type="button" class="cn-mc-nav-pill active" data-plm="browse">Modrinth Browser</button>' +
-                    '</div>' +
-                '</div>' +
-                '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching live plugins from Modrinth...</div></div></div>';
+                    '<div style="display:flex;gap:8px;align-items:center;flex:1;min-width:220px;"><input type="text" id="cn-modrinth-q" value="' + esc(query) + '" placeholder="Search Modrinth plugins..." style="flex:1;padding:9px 12px;border-radius:9px;background:#080c14;border:1px solid #1a2233;color:#f8fafc;" /><button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button></div>' +
+                    '<div style="display:flex;gap:6px;"><button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button><button type="button" class="cn-mc-nav-pill active" data-plm="browse">Modrinth Browser</button></div></div>' +
+                '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching plugins from Modrinth...</div></div></div>';
 
             container.querySelector('[data-plm="installed"]').onclick = function () { mode = 'installed'; renderInstalled(); };
-            container.querySelector('#cn-modrinth-go').onclick = function () {
-                query = container.querySelector('#cn-modrinth-q').value;
-                renderBrowser();
-            };
+            container.querySelector('#cn-modrinth-go').onclick = function () { query = container.querySelector('#cn-modrinth-q').value; renderBrowser(); };
 
             api('/api/client/servers/' + uuid + '/comet/plugins/browse?q=' + encodeURIComponent(query)).then(function (data) {
                 var hits = data.plugins || [];
@@ -1159,60 +1202,305 @@
                 if (!resEl) return;
                 resEl.className = 'cn-mc-card-grid';
                 resEl.innerHTML = hits.map(function (h) {
-                    return '<div class="cn-mc-card">' +
-                        '<div class="cn-mc-card-top"><div class="cn-mc-id">' +
-                            (h.icon_url ? '<div class="cn-mc-avatar"><img src="' + esc(h.icon_url) + '" alt="" /></div>' : '') +
-                            '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(h.name) + ' <span class="cn-badge cyan">Modrinth</span></div>' +
-                            '<div class="cn-mc-sub">' + esc(h.author) + ' &bull; ' + (h.downloads || 0).toLocaleString() + ' downloads</div></div>' +
-                        '</div></div>' +
+                    return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-id">' +
+                        (h.icon_url ? '<div class="cn-mc-avatar"><img src="' + esc(h.icon_url) + '" alt="" /></div>' : '') +
+                        '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(h.name) + ' <span class="cn-badge cyan">Modrinth</span></div><div class="cn-mc-sub">' + esc(h.author) + ' &bull; ' + (h.downloads || 0).toLocaleString() + ' downloads</div></div></div></div>' +
                         '<div style="font-size:12.5px;color:var(--cn-secondary);line-height:1.45;">' + esc(h.description) + '</div>' +
-                        '<div class="cn-mc-foot">' +
-                            '<span class="cn-mc-sub">' + esc((h.categories || []).slice(0, 3).join(', ')) + '</span>' +
-                            '<button type="button" class="cn-btn light act-inst" data-pid="' + esc(h.id) + '">Install Jar</button>' +
-                        '</div></div>';
+                        '<div class="cn-mc-foot"><span class="cn-mc-sub">' + esc((h.categories || []).slice(0, 3).join(', ')) + '</span><button type="button" class="cn-btn light act-inst" data-pid="' + esc(h.id) + '">Install Jar</button></div></div>';
                 }).join('');
 
                 resEl.querySelectorAll('.act-inst').forEach(function (b) {
                     b.onclick = function () {
                         b.disabled = true; b.textContent = 'Downloading...';
-                        api('/api/client/servers/' + uuid + '/comet/plugins/install', {
-                            method: 'POST', body: JSON.stringify({ project_id: b.getAttribute('data-pid') })
-                        }).then(function () { b.textContent = 'Installed'; }).catch(function () { b.textContent = 'Error'; b.disabled = false; });
+                        api('/api/client/servers/' + uuid + '/comet/plugins/install', { method: 'POST', body: JSON.stringify({ project_id: b.getAttribute('data-pid') }) })
+                            .then(function () { b.textContent = 'Installed'; }).catch(function () { b.textContent = 'Error'; b.disabled = false; });
                     };
                 });
             });
         }
-
         if (mode === 'installed') renderInstalled(); else renderBrowser();
     }
 
-    // 10. GOOGLE & DISCORD OAUTH2 (AUTH + /ACCOUNT)
-    var GOOGLE_OAUTH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">' +
-        '<path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>' +
-        '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>' +
-        '<path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.1-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/>' +
-        '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>';
-
-    var DISCORD_OAUTH_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true">' +
-        '<path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.8 13.8 0 0 0-.6 1.3 18.4 18.4 0 0 0-5.6 0A13.8 13.8 0 0 0 8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9-.2 13.5.2 18a19.9 19.9 0 0 0 6 3 14.5 14.5 0 0 0 1.3-2.1 12.8 12.8 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a12.8 12.8 0 0 1-2 .9A14.5 14.5 0 0 0 17.8 21a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.6zM8.1 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4z"/></svg>';
-
+    // 10. 100% ACCOUNT SETTINGS PAGE (account-preview.html)
     function consumeOAuthBanner() {
         try {
             var q = new URLSearchParams(window.location.search);
             var err = q.get('comet_oauth_error');
             var linked = q.get('comet_oauth_linked');
             if (!err && !linked) return null;
-            q.delete('comet_oauth_error');
-            q.delete('comet_oauth_linked');
+            q.delete('comet_oauth_error'); q.delete('comet_oauth_linked');
             history.replaceState(null, '', window.location.pathname + (q.toString() ? '?' + q.toString() : '') + window.location.hash);
             return err ? { type: 'error', text: err } : { type: 'success', text: linked.charAt(0).toUpperCase() + linked.slice(1) + ' account linked successfully.' };
-        } catch (e) {
-            return null;
+        } catch (e) { return null; }
+    }
+    var pendingOAuthNotice = consumeOAuthBanner();
+
+    var accTab = 'profile';
+    var accCache = { oauth: [], apiKeys: [], sshKeys: [], activity: [], twoFactor: !!(user && user.two_factor), createdSecret: null };
+
+    function bindPasswordEyes(root) {
+        root.querySelectorAll('.cn-pw-eye').forEach(function (btn) {
+            btn.onclick = function () {
+                var inp = root.querySelector('#' + btn.getAttribute('data-target'));
+                if (!inp) return;
+                inp.type = inp.type === 'password' ? 'text' : 'password';
+                btn.innerHTML = inp.type === 'password' ? EYE_OPEN_SVG : EYE_OFF_SVG;
+            };
+        });
+    }
+
+    function mountAccountShell() {
+        if (!window.location.pathname.startsWith('/account') || !user) return;
+        var host = document.getElementById('cn-live-account');
+        if (host) return;
+        host = document.createElement('main');
+        host.id = 'cn-live-account';
+        host.className = 'cn-live-account';
+        var topbar = ensureTopbar();
+        document.body.insertBefore(host, topbar ? topbar.nextSibling : document.body.firstChild);
+
+        Promise.all([
+            api('/comet-oauth/account').catch(function () { return { providers: [], user: user }; }),
+            api('/api/client/account/api-keys').catch(function () { return { data: [] }; }),
+            api('/api/client/account/ssh-keys').catch(function () { return { data: [] }; }),
+            api('/api/client/account/activity').catch(function () { return { data: [] }; })
+        ]).then(function (all) {
+            if (!document.getElementById('cn-live-account')) return;
+            accCache.oauth = (all[0] && all[0].providers) || [];
+            if (all[0] && all[0].user) accCache.twoFactor = !!all[0].user.two_factor;
+            accCache.apiKeys = ((all[1] && all[1].data) || []).map(function (x) { return x.attributes; });
+            accCache.sshKeys = ((all[2] && all[2].data) || []).map(function (x) { return x.attributes; });
+            accCache.activity = ((all[3] && all[3].data) || []).map(function (x) { return x.attributes; });
+            renderAccountShell();
+        });
+        renderAccountShell();
+    }
+
+    function renderAccountShell() {
+        var host = document.getElementById('cn-live-account');
+        if (!host || !user) return;
+        var skin = encodeURIComponent(user.username || 'MHF_Steve');
+        var linkedCount = accCache.oauth.filter(function (p) { return p.linked; }).length;
+
+        var heroHtml =
+            '<section class="acc-hero-card">' +
+                '<div class="acc-hero-accent"></div><div class="acc-hero-bg"></div>' +
+                '<div class="acc-hero-grid">' +
+                    '<div class="acc-user-block">' +
+                        '<div class="acc-avatar-frame"><img src="https://mc-heads.net/avatar/' + skin + '/128" alt="' + esc(user.username) + '" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/128\'" /></div>' +
+                        '<div style="min-width:0;flex:1;">' +
+                            '<div class="acc-display-name">' + esc(user.name || user.username) + ' <span class="cn-badge cyan">' + (user.root_admin ? 'Administrator' : 'Member') + '</span></div>' +
+                            '<div class="acc-email-sub">' + esc(user.email || '') + ' &bull; @' + esc(user.username || '') + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="acc-quick-stats">' +
+                        '<div class="acc-stat-pill"><span class="acc-stat-k">2FA Status</span><span class="acc-stat-v" style="color:' + (accCache.twoFactor ? '#34d399' : '#fda4af') + ';">' + (accCache.twoFactor ? 'Protected' : 'Disabled') + '</span></div>' +
+                        '<div class="acc-stat-pill"><span class="acc-stat-k">OAuth Links</span><span class="acc-stat-v">' + linkedCount + ' / ' + Math.max(2, accCache.oauth.filter(function (x) { return x.enabled; }).length) + '</span></div>' +
+                        '<div class="acc-stat-pill"><span class="acc-stat-k">API Keys</span><span class="acc-stat-v">' + accCache.apiKeys.length + ' Active</span></div>' +
+                    '</div>' +
+                '</div>' +
+            '</section>' +
+            '<div class="acc-tabs">' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'profile' ? ' active' : '') + '" data-at="profile">Profile &amp; OAuth</button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'api' ? ' active' : '') + '" data-at="api">API Credentials</button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'ssh' ? ' active' : '') + '" data-at="ssh">SSH Keys</button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'security' ? ' active' : '') + '" data-at="security">Security &amp; 2FA</button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'activity' ? ' active' : '') + '" data-at="activity">Activity</button>' +
+            '</div>';
+
+        var noticeHtml = pendingOAuthNotice ? '<div class="cn-oauth-alert ' + pendingOAuthNotice.type + '" style="margin-bottom:14px;">' + esc(pendingOAuthNotice.text) + '</div>' : '';
+        var bodyHtml = '';
+
+        if (accTab === 'profile') {
+            var enabledOAuth = accCache.oauth.filter(function (p) { return p.enabled; });
+            var oauthCards = enabledOAuth.length ? enabledOAuth.map(function (p) {
+                var tile = '<div class="oauth-logo-tile ' + esc(p.key) + '">' + (p.key === 'google' ? GOOGLE_OAUTH_SVG : DISCORD_OAUTH_SVG) + '</div>';
+                var btn = p.linked
+                    ? '<button type="button" class="cn-btn danger cn-acc-unlink" data-p="' + esc(p.key) + '">Disconnect</button>'
+                    : '<a href="/comet-oauth/' + esc(p.key) + '/redirect" class="cn-btn light" style="text-decoration:none;">Connect</a>';
+                return '<div class="oauth-conn-card"><div style="display:flex;align-items:center;gap:12px;">' + tile +
+                    '<div><div style="font-size:13.5px;font-weight:700;">' + esc(p.name) + '</div><div style="font-size:12px;color:var(--cn-muted);">' + (p.linked ? 'Linked as <strong style="color:#7dd3fc;">' + esc(p.handle) + '</strong>' : 'Not connected') + '</div></div></div>' + btn + '</div>';
+            }).join('') : '<div style="font-size:12.5px;color:var(--cn-muted);">No OAuth providers enabled by administrator yet (/admin/comet).</div>';
+
+            bodyHtml = '<div class="cn-grid-2">' +
+                '<div class="cn-box-card">' +
+                    '<div class="cn-box-head"><div><div class="cn-box-title">Update Email Address</div><div class="cn-box-sub">Change the primary email linked to your panel account.</div></div></div>' +
+                    '<div><label class="cn-field-lbl">New Email</label><input class="cn-field-input" id="cn-acc-email" type="email" value="' + esc(user.email || '') + '" /></div>' +
+                    '<div><label class="cn-field-lbl">Current Password</label><div class="cn-pw-wrap"><input class="cn-field-input" id="cn-acc-epw" type="password" placeholder="Enter current password" /><button type="button" class="cn-pw-eye" data-target="cn-acc-epw">' + EYE_OPEN_SVG + '</button></div></div>' +
+                    '<div id="cn-acc-email-msg" style="font-size:12px;"></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-acc-email-save">Update Email</button>' +
+                '</div>' +
+                '<div class="cn-box-card">' +
+                    '<div class="cn-box-head"><div><div class="cn-box-title">Update Password</div><div class="cn-box-sub">Must be at least 8 characters long.</div></div></div>' +
+                    '<div><label class="cn-field-lbl">Current Password</label><div class="cn-pw-wrap"><input class="cn-field-input" id="cn-acc-cpw" type="password" /><button type="button" class="cn-pw-eye" data-target="cn-acc-cpw">' + EYE_OPEN_SVG + '</button></div></div>' +
+                    '<div><label class="cn-field-lbl">New Password</label><div class="cn-pw-wrap"><input class="cn-field-input" id="cn-acc-npw" type="password" /><button type="button" class="cn-pw-eye" data-target="cn-acc-npw">' + EYE_OPEN_SVG + '</button></div></div>' +
+                    '<div><label class="cn-field-lbl">Confirm New Password</label><div class="cn-pw-wrap"><input class="cn-field-input" id="cn-acc-npwc" type="password" /><button type="button" class="cn-pw-eye" data-target="cn-acc-npwc">' + EYE_OPEN_SVG + '</button></div></div>' +
+                    '<div id="cn-acc-pw-msg" style="font-size:12px;"></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-acc-pw-save">Change Password</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="cn-box-card" style="margin-top:16px;"><div class="cn-box-head"><div><div class="cn-box-title">Connected OAuth Identities</div><div class="cn-box-sub">Link Google or Discord for 1-click sign in.</div></div></div>' + oauthCards + '</div>';
+        } else if (accTab === 'api') {
+            var secretHtml = accCache.createdSecret ? '<div class="cn-oauth-alert success" style="margin-bottom:14px;">New API Token (copy now, shown once): <strong style="font-family:monospace;">' + esc(accCache.createdSecret) + '</strong></div>' : '';
+            var keyCards = accCache.apiKeys.length ? accCache.apiKeys.map(function (k) {
+                return '<div class="cn-cred-card"><span class="cn-cred-strip"></span><div class="cn-mc-card-top"><div><div class="cn-mc-title">' + esc(k.description) + '</div><div class="cn-mc-sub">' + esc(k.identifier) + '...</div></div><button type="button" class="cn-btn danger cn-del-api" data-id="' + esc(k.identifier) + '">Revoke</button></div><div class="cn-mc-sub">Last used: ' + esc(k.last_used_at || 'Never') + '</div></div>';
+            }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No API credentials created yet.</div></div>';
+            bodyHtml = secretHtml + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:17px;font-weight:700;">API Credentials</div><div class="cn-mc-sub">Authenticate scripts and integrations against the Client API.</div></div><button type="button" class="cn-btn light" id="cn-new-api-btn">Create API Key</button></div><div class="cn-mc-card-grid">' + keyCards + '</div>';
+        } else if (accTab === 'ssh') {
+            var sshCards = accCache.sshKeys.length ? accCache.sshKeys.map(function (k) {
+                return '<div class="cn-cred-card"><div class="cn-mc-card-top"><div><div class="cn-mc-title">' + esc(k.name) + '</div><div class="cn-mc-sub">' + esc(k.fingerprint) + '</div></div><button type="button" class="cn-btn danger cn-del-ssh" data-fp="' + esc(k.fingerprint) + '">Delete</button></div></div>';
+            }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No SSH public keys added yet.</div></div>';
+            bodyHtml = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><div><div style="font-size:17px;font-weight:700;">SSH Keys</div><div class="cn-mc-sub">Authenticate SFTP connections securely without password.</div></div><button type="button" class="cn-btn light" id="cn-new-ssh-btn">Add SSH Key</button></div><div class="cn-mc-card-grid">' + sshCards + '</div>';
+        } else if (accTab === 'security') {
+            bodyHtml = '<div class="cn-box-card"><div class="cn-box-head"><div><div class="cn-box-title">Two-Factor Authentication (2FA)</div><div class="cn-box-sub">Add authenticator-app TOTP protection to your account.</div></div><span class="cn-badge ' + (accCache.twoFactor ? 'green' : 'red') + '">' + (accCache.twoFactor ? 'Enabled' : 'Disabled') + '</span></div>' +
+                (accCache.twoFactor
+                    ? '<button type="button" class="cn-btn danger" id="cn-dis-2fa">Disable Two-Factor Auth</button>'
+                    : '<button type="button" class="cn-btn light" id="cn-en-2fa">Enable Two-Factor Auth</button>') + '</div>';
+        } else if (accTab === 'activity') {
+            var actRows = accCache.activity.length ? accCache.activity.map(function (a) {
+                return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div><div class="cn-mc-title">' + esc(a.event) + '</div><div class="cn-mc-sub">' + esc(a.ip || '') + ' &bull; ' + esc(a.timestamp || '') + '</div></div></div></div>';
+            }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No recent account activity logs.</div></div>';
+            bodyHtml = '<div class="cn-mc-card-grid">' + actRows + '</div>';
+        }
+
+        host.innerHTML = heroHtml + noticeHtml + bodyHtml;
+        bindPasswordEyes(host);
+
+        host.querySelectorAll('[data-at]').forEach(function (b) {
+            b.onclick = function () { accTab = b.getAttribute('data-at'); renderAccountShell(); };
+        });
+
+        host.querySelectorAll('.cn-acc-unlink').forEach(function (b) {
+            b.onclick = function () {
+                var p = b.getAttribute('data-p');
+                api('/comet-oauth/' + p + '/unlink', { method: 'POST', body: '{}' }).then(function () {
+                    accCache.oauth = accCache.oauth.map(function (x) { return x.key === p ? Object.assign({}, x, { linked: false, handle: null }) : x; });
+                    renderAccountShell();
+                });
+            };
+        });
+
+        var emBtn = host.querySelector('#cn-acc-email-save');
+        if (emBtn) {
+            emBtn.onclick = function () {
+                var msg = host.querySelector('#cn-acc-email-msg');
+                api('/api/client/account/email', { method: 'PUT', body: JSON.stringify({ email: host.querySelector('#cn-acc-email').value, password: host.querySelector('#cn-acc-epw').value }) })
+                    .then(function () { user.email = host.querySelector('#cn-acc-email').value; msg.innerHTML = '<span style="color:#6ee7b7;">Email updated!</span>'; })
+                    .catch(function (e) { msg.innerHTML = '<span style="color:#fda4af;">' + esc(e.message) + '</span>'; });
+            };
+        }
+
+        var pwBtn = host.querySelector('#cn-acc-pw-save');
+        if (pwBtn) {
+            pwBtn.onclick = function () {
+                var msg = host.querySelector('#cn-acc-pw-msg');
+                api('/api/client/account/password', { method: 'PUT', body: JSON.stringify({ current_password: host.querySelector('#cn-acc-cpw').value, password: host.querySelector('#cn-acc-npw').value, password_confirmation: host.querySelector('#cn-acc-npwc').value }) })
+                    .then(function () { msg.innerHTML = '<span style="color:#6ee7b7;">Password changed successfully!</span>'; })
+                    .catch(function (e) { msg.innerHTML = '<span style="color:#fda4af;">' + esc(e.message) + '</span>'; });
+            };
+        }
+
+        var newApi = host.querySelector('#cn-new-api-btn');
+        if (newApi) {
+            newApi.onclick = function () {
+                openModal('Create Client API Key',
+                    '<input id="cn-ak-desc" placeholder="Description (e.g. Billing Panel)" class="cn-field-input" />' +
+                    '<input id="cn-ak-ips" placeholder="Allowed IPs (optional, comma-separated)" class="cn-field-input" />' +
+                    '<button type="button" class="cn-btn light" id="cn-ak-go">Generate Key</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-ak-go').onclick = function () {
+                            var ipsRaw = mb.querySelector('#cn-ak-ips').value.trim();
+                            api('/api/client/account/api-keys', { method: 'POST', body: JSON.stringify({ description: mb.querySelector('#cn-ak-desc').value || 'Comet Key', allowed_ips: ipsRaw ? ipsRaw.split(',').map(function (s) { return s.trim(); }) : [] }) })
+                                .then(function (r) {
+                                    accCache.createdSecret = r.meta && r.meta.secret_token ? r.meta.secret_token : null;
+                                    if (r.attributes) accCache.apiKeys.unshift(r.attributes);
+                                    closeModal(); renderAccountShell();
+                                });
+                        };
+                    }
+                );
+            };
+        }
+
+        host.querySelectorAll('.cn-del-api').forEach(function (b) {
+            b.onclick = function () {
+                var id = b.getAttribute('data-id');
+                api('/api/client/account/api-keys/' + id, { method: 'DELETE' }).then(function () {
+                    accCache.apiKeys = accCache.apiKeys.filter(function (k) { return k.identifier !== id; });
+                    renderAccountShell();
+                });
+            };
+        });
+
+        var newSsh = host.querySelector('#cn-new-ssh-btn');
+        if (newSsh) {
+            newSsh.onclick = function () {
+                openModal('Add SSH Key',
+                    '<input id="cn-ssh-nm" placeholder="Key Name" class="cn-field-input" />' +
+                    '<textarea id="cn-ssh-pub" rows="4" placeholder="ssh-ed25519 AAAAC3..." class="cn-field-textarea"></textarea>' +
+                    '<button type="button" class="cn-btn light" id="cn-ssh-go">Save SSH Key</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-ssh-go').onclick = function () {
+                            api('/api/client/account/ssh-keys', { method: 'POST', body: JSON.stringify({ name: mb.querySelector('#cn-ssh-nm').value, public_key: mb.querySelector('#cn-ssh-pub').value }) })
+                                .then(function (r) { if (r.attributes) accCache.sshKeys.unshift(r.attributes); closeModal(); renderAccountShell(); });
+                        };
+                    }
+                );
+            };
+        }
+
+        host.querySelectorAll('.cn-del-ssh').forEach(function (b) {
+            b.onclick = function () {
+                var fp = b.getAttribute('data-fp');
+                api('/api/client/account/ssh-keys/remove', { method: 'POST', body: JSON.stringify({ fingerprint: fp }) }).then(function () {
+                    accCache.sshKeys = accCache.sshKeys.filter(function (k) { return k.fingerprint !== fp; });
+                    renderAccountShell();
+                });
+            };
+        });
+
+        var en2fa = host.querySelector('#cn-en-2fa');
+        if (en2fa) {
+            en2fa.onclick = function () {
+                api('/api/client/account/two-factor').then(function (r) {
+                    var info = r.data || {};
+                    openModal('Enable Two-Factor Authentication',
+                        '<div style="font-size:12.5px;color:var(--cn-secondary);">Add this secret key into Google Authenticator / Authy:</div>' +
+                        '<div style="padding:10px;border-radius:8px;background:#070a11;border:1px solid #1a2233;font-family:monospace;color:#7dd3fc;word-break:break-all;">' + esc(info.secret || info.image_url_data || '') + '</div>' +
+                        '<input id="cn-2fa-code" placeholder="6-digit code" class="cn-field-input" />' +
+                        '<input id="cn-2fa-pw" type="password" placeholder="Account Password" class="cn-field-input" />' +
+                        '<button type="button" class="cn-btn light" id="cn-2fa-go">Verify &amp; Enable</button>',
+                        function (mb) {
+                            mb.querySelector('#cn-2fa-go').onclick = function () {
+                                api('/api/client/account/two-factor', { method: 'POST', body: JSON.stringify({ code: mb.querySelector('#cn-2fa-code').value, password: mb.querySelector('#cn-2fa-pw').value }) })
+                                    .then(function () { accCache.twoFactor = true; closeModal(); renderAccountShell(); })
+                                    .catch(function (e) { alert(e.message); });
+                            };
+                        }
+                    );
+                });
+            };
+        }
+
+        var dis2fa = host.querySelector('#cn-dis-2fa');
+        if (dis2fa) {
+            dis2fa.onclick = function () {
+                openModal('Disable 2FA',
+                    '<input id="cn-2fa-dpw" type="password" placeholder="Enter your password" class="cn-field-input" />' +
+                    '<button type="button" class="cn-btn danger" id="cn-2fa-dgo">Disable Two-Factor</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-2fa-dgo').onclick = function () {
+                            api('/api/client/account/two-factor/disable', { method: 'POST', body: JSON.stringify({ password: mb.querySelector('#cn-2fa-dpw').value }) })
+                                .then(function () { accCache.twoFactor = false; closeModal(); renderAccountShell(); })
+                                .catch(function (e) { alert(e.message); });
+                        };
+                    }
+                );
+            };
         }
     }
 
-    var pendingOAuthNotice = consumeOAuthBanner();
-
+    // 11. AUTH LOGIN / PASSWORD PAGE ENHANCER
     function enhanceAuthPage() {
         if (!window.location.pathname.startsWith('/auth')) return;
         var form = document.querySelector('#app form');
@@ -1246,72 +1534,27 @@
         form.parentNode.appendChild(box);
     }
 
-    var loadingAccountOAuth = false;
-    function enhanceAccountPage() {
-        if (window.location.pathname !== '/account') return;
-        var oauthCfg = cfg.oauth || {};
-        if ((!oauthCfg.google && !oauthCfg.discord && !pendingOAuthNotice) || document.getElementById('cn-account-oauth-card') || loadingAccountOAuth) return;
-
-        var host = document.querySelector('#app [class*="PageContentBlock"]') || document.querySelector('#app main') || document.getElementById('app');
-        if (!host) return;
-
-        loadingAccountOAuth = true;
-        api('/comet-oauth/account').then(function (res) {
-            loadingAccountOAuth = false;
-            if (window.location.pathname !== '/account' || document.getElementById('cn-account-oauth-card')) return;
-            var providers = ((res && res.providers) || []).filter(function (p) { return p.enabled; });
-            if (!providers.length && !pendingOAuthNotice) return;
-
-            var card = document.createElement('section');
-            card.id = 'cn-account-oauth-card';
-            card.className = 'cn-acc-oauth-card';
-
-            function renderCard(list) {
-                var noticeHtml = pendingOAuthNotice ? '<div class="cn-oauth-alert ' + pendingOAuthNotice.type + '" style="margin-bottom:12px;">' + esc(pendingOAuthNotice.text) + '</div>' : '';
-                var rowsHtml = list.map(function (p) {
-                    var icon = p.key === 'google' ? GOOGLE_OAUTH_SVG : DISCORD_OAUTH_SVG;
-                    var actionBtn = p.linked
-                        ? '<button type="button" class="cn-mc-nav-pill cn-unlink-oauth" data-provider="' + esc(p.key) + '">Disconnect</button>'
-                        : '<a class="cn-mc-nav-pill active" href="/comet-oauth/' + esc(p.key) + '/redirect" style="text-decoration:none;">Connect</a>';
-                    return '<div class="cn-acc-oauth-row"><div class="cn-acc-oauth-left">' +
-                        '<div class="cn-oauth-logo-tile ' + esc(p.key) + '">' + icon + '</div>' +
-                        '<div><div style="font-size:13.5px;font-weight:700;">' + esc(p.name) + '</div>' +
-                        '<div style="font-size:12px;color:var(--cn-muted);">' + (p.linked ? 'Linked as <strong style="color:#7dd3fc;">' + esc(p.handle || p.name) + '</strong>' : 'Not linked') + '</div></div>' +
-                    '</div>' + actionBtn + '</div>';
-                }).join('');
-
-                card.innerHTML = '<div style="margin-bottom:12px;"><div style="font-size:15px;font-weight:700;">Connected Accounts</div><div style="font-size:12px;color:var(--cn-muted);">Sign in faster using your linked Google or Discord identity.</div></div>' +
-                    noticeHtml + '<div style="display:flex;flex-direction:column;gap:10px;">' + rowsHtml + '</div>';
-
-                card.querySelectorAll('.cn-unlink-oauth').forEach(function (btn) {
-                    btn.onclick = function () {
-                        var prov = btn.getAttribute('data-provider');
-                        btn.disabled = true; btn.textContent = 'Disconnecting...';
-                        api('/comet-oauth/' + prov + '/unlink', { method: 'POST', body: '{}' }).then(function () {
-                            list = list.map(function (item) { return item.key === prov ? Object.assign({}, item, { linked: false, handle: null }) : item; });
-                            renderCard(list);
-                        });
-                    };
-                });
-            }
-
-            renderCard(providers);
-            host.appendChild(card);
-        }).catch(function () { loadingAccountOAuth = false; });
-    }
-
-    // 11. MAIN ROUTE COORDINATOR
+    // 12. ROUTE COORDINATOR
     function cleanupRouteShells(nextPath) {
         var isDash = nextPath === '/';
-        var isSrv = /^\/server\/[a-zA-Z0-9_-]+/.test(nextPath);
+        var isAcc = nextPath.startsWith('/account');
+        var srvRoute = parseServerRoute();
+        var isSrv = !!srvRoute;
+
         document.body.classList.toggle('cn-panel-active', !!user);
         document.body.classList.toggle('cn-route-dashboard', isDash && !!user);
+        document.body.classList.toggle('cn-route-account', isAcc && !!user);
         document.body.classList.toggle('cn-route-server', isSrv && !!user);
+        document.body.classList.toggle('cn-tab-console', isSrv && srvRoute.sub === 'console' && !activeMcTab);
 
         if (!isDash) {
             var dash = document.getElementById('cn-live-dashboard');
             if (dash) dash.remove();
             if (dashResTimer) { clearInterval(dashResTimer); dashResTimer = null; }
+        }
+        if (!isAcc) {
+            var acc = document.getElementById('cn-live-account');
+            if (acc) acc.remove();
         }
         if (!isSrv) {
             currentServerUuid = null;
@@ -1319,9 +1562,10 @@
             currentServerMeta = null;
             currentServerRes = null;
             activeMcTab = null;
+            telemetrySamples = [];
             document.body.classList.remove('cn-mc-active');
             if (serverResTimer) { clearInterval(serverResTimer); serverResTimer = null; }
-            ['cn-server-stage', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
+            ['cn-server-stage', 'cn-server-charts-stage', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.remove();
             });
@@ -1331,12 +1575,16 @@
     function checkRouteChange() {
         var nextPath = window.location.pathname;
         cleanupRouteShells(nextPath);
+        forceHidePterodactylNativeNav();
         ensureTopbar();
         enhanceAuthPage();
-        enhanceAccountPage();
 
         if (nextPath === '/') {
             mountDashboardShell();
+            return;
+        }
+        if (nextPath.startsWith('/account')) {
+            mountAccountShell();
             return;
         }
 
@@ -1350,6 +1598,7 @@
             currentServerMeta = null;
             currentServerRes = null;
             activeMcTab = null;
+            telemetrySamples = [];
             document.body.classList.remove('cn-mc-active');
 
             Promise.all([
@@ -1373,14 +1622,14 @@
                 };
                 ensureTopbar();
                 ensureDrawer(srvRoute.id);
-                renderServerHeroAndMetrics();
+                renderServerHeroAndTelemetry();
                 fetchServerLiveState();
                 if (serverResTimer) clearInterval(serverResTimer);
-                serverResTimer = setInterval(fetchServerLiveState, 3500);
+                serverResTimer = setInterval(fetchServerLiveState, 2500);
             });
         } else {
             ensureDrawer(srvRoute.id);
-            renderServerHeroAndMetrics();
+            renderServerHeroAndTelemetry();
         }
     }
 
@@ -1389,8 +1638,8 @@
         if (mutationDebounce) return;
         mutationDebounce = setTimeout(function () {
             mutationDebounce = null;
+            forceHidePterodactylNativeNav();
             enhanceAuthPage();
-            enhanceAccountPage();
             hideStockServerClutter();
         }, 120);
     });
