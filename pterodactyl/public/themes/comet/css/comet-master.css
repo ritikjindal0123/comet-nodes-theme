@@ -1539,35 +1539,34 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 
 .cn-auth-title {
     margin: 0;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 700;
     letter-spacing: -0.02em;
     color: var(--cn-text);
-    text-align: center;
+    text-align: left;
 }
 
 .cn-auth-sub {
-    margin: 6px 0 20px;
+    margin: 4px 0 18px;
     font-size: 13px;
     color: var(--cn-muted);
-    text-align: center;
+    text-align: left;
 }
 
 .cn-auth-btn-primary {
     width: 100%;
-    height: 43px;
+    height: 42px;
     border-radius: 10px;
     border: none;
-    background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 100%);
-    color: #05111e;
+    background: #7dd3fc;
+    color: #06111c;
     font-size: 13.5px;
     font-weight: 700;
     cursor: pointer;
-    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
-    transition: transform 0.12s ease, opacity 0.15s ease;
+    transition: background-color 0.15s ease, transform 0.12s ease, opacity 0.15s ease;
 }
 
-.cn-auth-btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.cn-auth-btn-primary:hover:not(:disabled) { background: #bae6fd; transform: translateY(-1px); }
 .cn-auth-btn-primary:disabled { opacity: 0.6; cursor: default; }
 
 .cn-auth-brand-top { display: flex; justify-content: center; margin-bottom: 16px; }

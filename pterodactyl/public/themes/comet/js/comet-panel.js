@@ -53,14 +53,15 @@
         return b + ' B';
     }
 
-    function fmtUptime(msOrSec) {
-        var sec = Number(msOrSec) || 0;
-        if (sec > 100000000) sec = Math.floor(sec / 1000);
+    function fmtUptime(ms) {
+        var sec = Math.floor(Math.max(0, Number(ms) || 0) / 1000);
         if (sec <= 0) return '0s';
-        var h = Math.floor(sec / 3600);
+        var d = Math.floor(sec / 86400);
+        var h = Math.floor((sec % 86400) / 3600);
         var m = Math.floor((sec % 3600) / 60);
         var s = Math.floor(sec % 60);
-        return (h > 0 ? String(h).padStart(2, '0') + 'h ' : '') +
+        return (d > 0 ? d + 'd ' : '') +
+            (h > 0 || d > 0 ? String(h).padStart(2, '0') + 'h ' : '') +
             String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's';
     }
 
@@ -908,12 +909,7 @@
                             network_tx_bytes: (st.network && st.network.tx_bytes) || 0,
                             uptime: st.uptime || 0
                         };
-                        telemetrySamples.push({
-                            cpu: Number(currentServerRes.resources.cpu_absolute || 0),
-                            ramMb: Number(currentServerRes.resources.memory_bytes || 0) / 1048576,
-                            netKb: (Number(currentServerRes.resources.network_rx_bytes || 0) + Number(currentServerRes.resources.network_tx_bytes || 0)) / 1024
-                        });
-                        if (telemetrySamples.length > 24) telemetrySamples.shift();
+                        pushTelemetryPoint(currentServerRes.resources);
                         updateServerHeroAndTelemetry();
                     } catch (e) {}
                 } else if (pkt.event === 'token expiring' || pkt.event === 'token expired') {
@@ -990,25 +986,79 @@
         });
     }
 
-    function buildAreaSvg(points, maxVal, color, idPrefix) {
-        var pts = points.length ? points : [0, 0];
-        if (pts.length === 1) pts = [pts[0], pts[0]];
-        var w = 400, h = 88, pad = 4;
-        var cap = Math.max(maxVal || 1, 1);
-        var coords = pts.map(function (v, idx) {
-            var x = (idx / Math.max(1, pts.length - 1)) * w;
-            var ratio = Math.max(0, Math.min(1, v / cap));
-            var y = h - pad - ratio * (h - pad * 2);
-            return [x.toFixed(1), y.toFixed(1)];
+    var lastNetBytes = null;
+    var lastNetTs = 0;
+    var liveUptimeMs = 0;
+
+    function pushTelemetryPoint(rs) {
+        var now = Date.now();
+        var totNet = Number(rs.network_rx_bytes || 0) + Number(rs.network_tx_bytes || 0);
+        var netKbps = 0;
+        if (lastNetBytes !== null && lastNetTs > 0 && now > lastNetTs) {
+            var dt = (now - lastNetTs) / 1000;
+            netKbps = Math.max(0, (totNet - lastNetBytes) / 1024 / dt);
+        }
+        lastNetBytes = totNet;
+        lastNetTs = now;
+        if (rs.uptime != null) liveUptimeMs = Number(rs.uptime) || 0;
+
+        telemetrySamples.push({
+            cpu: Number(rs.cpu_absolute || 0),
+            ramMb: Number(rs.memory_bytes || 0) / 1048576,
+            netKbps: netKbps
         });
-        var linePath = 'M ' + coords.map(function (c) { return c[0] + ' ' + c[1]; }).join(' L ');
+        if (telemetrySamples.length > 28) telemetrySamples.shift();
+    }
+
+    function buildAreaSvg(points, mode, color, idPrefix) {
+        var pts = points.slice();
+        while (pts.length < 2) pts.unshift(pts.length ? pts[0] : 0);
+        var w = 400, h = 92, padTop = 8, padBot = 6;
+        var minV = Math.min.apply(null, pts);
+        var maxV = Math.max.apply(null, pts);
+        var yMin = 0, yMax = 10;
+
+        if (mode === 'ram') {
+            var span = Math.max(8, (maxV - minV) * 1.8);
+            yMin = Math.max(0, minV - span * 0.35);
+            yMax = Math.max(yMin + 8, maxV + span * 0.35);
+        } else if (mode === 'cpu') {
+            yMin = 0;
+            yMax = Math.max(4, maxV * 1.35);
+        } else {
+            yMin = 0;
+            yMax = Math.max(2, maxV * 1.35);
+        }
+        var range = Math.max(0.001, yMax - yMin);
+
+        var coords = pts.map(function (v, idx) {
+            var x = (idx / (pts.length - 1)) * w;
+            var ratio = Math.max(0, Math.min(1, (v - yMin) / range));
+            var y = h - padBot - ratio * (h - padTop - padBot);
+            return [x, y];
+        });
+
+        var linePath = 'M ' + coords[0][0].toFixed(1) + ' ' + coords[0][1].toFixed(1);
+        for (var i = 1; i < coords.length; i++) {
+            var prev = coords[i - 1], cur = coords[i];
+            var midX = ((prev[0] + cur[0]) / 2).toFixed(1);
+            var midY = ((prev[1] + cur[1]) / 2).toFixed(1);
+            linePath += ' Q ' + prev[0].toFixed(1) + ' ' + prev[1].toFixed(1) + ', ' + midX + ' ' + midY;
+        }
+        var last = coords[coords.length - 1];
+        linePath += ' L ' + last[0].toFixed(1) + ' ' + last[1].toFixed(1);
         var areaPath = linePath + ' L ' + w + ' ' + h + ' L 0 ' + h + ' Z';
-        return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:88px;display:block;">' +
+
+        return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:92px;display:block;overflow:visible;">' +
             '<defs><linearGradient id="' + idPrefix + 'Grad" x1="0" y1="0" x2="0" y2="1">' +
-                '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.34"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0"/>' +
+                '<stop offset="0%" stop-color="' + color + '" stop-opacity="0.34"/><stop offset="100%" stop-color="' + color + '" stop-opacity="0.01"/>' +
             '</linearGradient></defs>' +
+            '<line x1="0" y1="23" x2="' + w + '" y2="23" stroke="rgba(255,255,255,0.045)" stroke-dasharray="4 4"/>' +
+            '<line x1="0" y1="46" x2="' + w + '" y2="46" stroke="rgba(255,255,255,0.045)" stroke-dasharray="4 4"/>' +
+            '<line x1="0" y1="69" x2="' + w + '" y2="69" stroke="rgba(255,255,255,0.045)" stroke-dasharray="4 4"/>' +
             '<path d="' + areaPath + '" fill="url(#' + idPrefix + 'Grad)"/>' +
-            '<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round"/>' +
+            '<path d="' + linePath + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+            '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="3.2" fill="' + color + '"/>' +
         '</svg>';
     }
 
@@ -1137,7 +1187,7 @@
                         '<div style="min-width:0;flex:1;">' +
                             '<div class="cn-hero-name-line">' +
                                 '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
-                                '<span class="cn-hero-uptime">Uptime: <strong>' + esc(rawSt === 'running' ? fmtUptime(rs.uptime || 0) : '0s') + '</strong></span>' +
+                                '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s') + '</strong></span>' +
                             '</div>' +
                             '<div class="cn-hero-pills">' +
                                 '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
@@ -1187,16 +1237,15 @@
 
             var cpuArr = telemetrySamples.map(function (x) { return x.cpu; });
             var ramArr = telemetrySamples.map(function (x) { return x.ramMb; });
-            var netArr = telemetrySamples.map(function (x) { return x.netKb; });
-            var ramCapMb = ramLimitBytes ? Math.round(ramLimitBytes / 1048576) : Math.max(512, Math.max.apply(null, ramArr.concat([512])));
+            var netArr = telemetrySamples.map(function (x) { return x.netKbps; });
             var rxNow = fmtBytes(rs.network_rx_bytes || 0);
             var txNow = fmtBytes(rs.network_tx_bytes || 0);
 
             chSlot.innerHTML =
                 '<div class="cn-charts-stage" style="margin:0 0 64px;padding:0;">' +
-                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">CPU Load</span><span class="cn-chart-readout">' + esc(cpuPct) + '%</span></div>' + buildAreaSvg(cpuArr, Math.max(cpuLimitNum, 100), '#38bdf8', 'cnCpu') + '</div>' +
-                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Memory</span><span class="cn-chart-readout">' + esc(fmtBytes(ramBytes)) + ' <span class="cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></span></div>' + buildAreaSvg(ramArr, ramCapMb, '#34d399', 'cnRam') + '</div>' +
-                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Network</span><span class="cn-chart-readout">&darr; ' + esc(rxNow) + ' &nbsp; &uarr; ' + esc(txNow) + '</span></div>' + buildAreaSvg(netArr, Math.max(50, Math.max.apply(null, netArr.concat([50]))), '#a78bfa', 'cnNet') + '</div>' +
+                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">CPU Load</span><span class="cn-chart-readout">' + esc(cpuPct) + '%</span></div>' + buildAreaSvg(cpuArr, 'cpu', '#38bdf8', 'cnCpu') + '</div>' +
+                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Memory</span><span class="cn-chart-readout">' + esc(fmtBytes(ramBytes)) + ' <span class="cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></span></div>' + buildAreaSvg(ramArr, 'ram', '#34d399', 'cnRam') + '</div>' +
+                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Network</span><span class="cn-chart-readout">&darr; ' + esc(rxNow) + ' &nbsp; &uarr; ' + esc(txNow) + '</span></div>' + buildAreaSvg(netArr, 'net', '#a78bfa', 'cnNet') + '</div>' +
                 '</div>';
         } else {
             metSlot.innerHTML = '';
@@ -1210,13 +1259,7 @@
         api('/api/client/servers/' + srvRoute.id + '/resources').then(function (r) {
             if (parseServerRoute() && parseServerRoute().id === srvRoute.id && r && r.attributes) {
                 currentServerRes = r.attributes;
-                var rs = r.attributes.resources || {};
-                telemetrySamples.push({
-                    cpu: Number(rs.cpu_absolute || 0),
-                    ramMb: Number(rs.memory_bytes || 0) / 1048576,
-                    netKb: (Number(rs.network_rx_bytes || 0) + Number(rs.network_tx_bytes || 0)) / 1024
-                });
-                if (telemetrySamples.length > 24) telemetrySamples.shift();
+                if (r.attributes.resources) pushTelemetryPoint(r.attributes.resources);
                 updateServerHeroAndTelemetry();
             }
         }).catch(function () {});
@@ -1763,19 +1806,15 @@
     var authViewMode = 'signin'; // signin | forgot | totp
     var pendingConfirmationToken = '';
 
+    var recaptchaWidgetId = null;
+
     function mountAuthShell() {
         if (!window.location.pathname.startsWith('/auth')) return;
-        // Respect any active third-party CAPTCHA without ever hiding/bypassing it
-        var siteCfg = window.SiteConfiguration || {};
-        var hasCaptcha = !!(siteCfg.recaptcha && siteCfg.recaptcha.enabled) ||
-            !!document.querySelector('#app iframe[src*="recaptcha"], #app iframe[src*="turnstile"], #app iframe[src*="hcaptcha"], #app .g-recaptcha');
-        if (hasCaptcha) {
-            document.body.classList.remove('cn-auth-custom');
-            enhanceAuthFallback();
-            return;
-        }
         document.body.classList.add('cn-auth-custom');
         if (document.getElementById('cn-auth-shell')) return;
+
+        var siteCfg = window.SiteConfiguration || {};
+        var recaptchaEnabled = !!(siteCfg.recaptcha && siteCfg.recaptcha.enabled && siteCfg.recaptcha.siteKey);
 
         var shell = document.createElement('main');
         shell.id = 'cn-auth-shell';
@@ -1785,6 +1824,7 @@
         if (window.location.pathname.indexOf('/password') !== -1) authViewMode = 'forgot';
 
         function renderAuthCard(alertObj) {
+            recaptchaWidgetId = null;
             var oauthCfg = cfg.oauth || {};
             var hasGoogle = !!oauthCfg.google;
             var hasDiscord = !!oauthCfg.discord;
@@ -1807,6 +1847,10 @@
                 ? 'Enter your email address to receive reset instructions.'
                 : (authViewMode === 'totp' ? 'Enter the 6-digit code from your authenticator app.' : 'Sign in to manage your nodes and servers.');
 
+            var captchaHtml = (recaptchaEnabled && authViewMode !== 'totp')
+                ? '<div id="cn-recaptcha-slot" style="display:flex;justify-content:center;margin:4px 0;"></div>'
+                : '';
+
             var innerForm = '';
             if (authViewMode === 'signin') {
                 innerForm = oauthHtml +
@@ -1820,6 +1864,7 @@
                             '<input class="cn-field-input" id="cn-si-pw" type="password" autocomplete="current-password" placeholder="••••••••" required />' +
                             '<button type="button" class="cn-pw-eye" data-target="cn-si-pw">' + EYE_OPEN_SVG + '</button>' +
                         '</div></div>' +
+                        captchaHtml +
                         '<button type="submit" class="cn-auth-btn-primary" id="cn-si-submit">Sign In</button>' +
                     '</form>';
             } else if (authViewMode === 'forgot') {
@@ -1827,6 +1872,7 @@
                     '<form id="cn-auth-forgot-form" style="display:flex;flex-direction:column;gap:14px;">' +
                         '<div><label class="cn-field-lbl" for="cn-fp-email">Email Address</label>' +
                         '<input class="cn-field-input" id="cn-fp-email" type="email" placeholder="you@domain.com" required /></div>' +
+                        captchaHtml +
                         '<button type="submit" class="cn-auth-btn-primary" id="cn-fp-submit">Send Reset Link</button>' +
                         '<button type="button" id="cn-btn-back-signin" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Back to Sign In</button>' +
                     '</form>';
@@ -1853,6 +1899,24 @@
 
             bindPasswordEyes(shell);
 
+            if (recaptchaEnabled && authViewMode !== 'totp') {
+                var mountRecaptcha = function (tries) {
+                    var slot = document.getElementById('cn-recaptcha-slot');
+                    if (!slot || slot.hasChildNodes()) return;
+                    if (window.grecaptcha && typeof window.grecaptcha.render === 'function') {
+                        try {
+                            recaptchaWidgetId = window.grecaptcha.render(slot, {
+                                sitekey: siteCfg.recaptcha.siteKey,
+                                theme: 'dark'
+                            });
+                        } catch (e) {}
+                    } else if (tries > 0) {
+                        setTimeout(function () { mountRecaptcha(tries - 1); }, 250);
+                    }
+                };
+                mountRecaptcha(12);
+            }
+
             var forgotBtn = shell.querySelector('#cn-btn-forgot');
             if (forgotBtn) forgotBtn.onclick = function () { authViewMode = 'forgot'; renderAuthCard(); };
             var backBtn = shell.querySelector('#cn-btn-back-signin');
@@ -1862,14 +1926,19 @@
             if (siForm) {
                 siForm.onsubmit = function (e) {
                     e.preventDefault();
+                    var payload = {
+                        user: shell.querySelector('#cn-si-user').value.trim(),
+                        password: shell.querySelector('#cn-si-pw').value
+                    };
+                    if (recaptchaEnabled && window.grecaptcha && recaptchaWidgetId !== null) {
+                        var tok = window.grecaptcha.getResponse(recaptchaWidgetId);
+                        if (tok) payload['g-recaptcha-response'] = tok;
+                    }
                     var btn = shell.querySelector('#cn-si-submit');
                     btn.disabled = true; btn.textContent = 'Signing in...';
                     api('/auth/login', {
                         method: 'POST',
-                        body: JSON.stringify({
-                            user: shell.querySelector('#cn-si-user').value.trim(),
-                            password: shell.querySelector('#cn-si-pw').value
-                        })
+                        body: JSON.stringify(payload)
                     }).then(function (r) {
                         var d = (r && r.data) || {};
                         if (d.complete) {
@@ -1891,11 +1960,16 @@
             if (fpForm) {
                 fpForm.onsubmit = function (e) {
                     e.preventDefault();
+                    var payload = { email: shell.querySelector('#cn-fp-email').value.trim() };
+                    if (recaptchaEnabled && window.grecaptcha && recaptchaWidgetId !== null) {
+                        var tok = window.grecaptcha.getResponse(recaptchaWidgetId);
+                        if (tok) payload['g-recaptcha-response'] = tok;
+                    }
                     var btn = shell.querySelector('#cn-fp-submit');
                     btn.disabled = true; btn.textContent = 'Sending...';
                     api('/auth/password/email', {
                         method: 'POST',
-                        body: JSON.stringify({ email: shell.querySelector('#cn-fp-email').value.trim() })
+                        body: JSON.stringify(payload)
                     }).then(function () {
                         renderAuthCard({ type: 'success', text: 'If that email exists, a reset link has been sent.' });
                     }).catch(function (err) {
@@ -1952,6 +2026,8 @@
         }
     }
 
+    var uptimeTicker = null;
+
     // 12. ROUTE COORDINATOR
     function cleanupRouteShells(nextPath) {
         var isDash = nextPath === '/';
@@ -1990,8 +2066,12 @@
             activeMcTab = null;
             consoleLogs = [];
             telemetrySamples = [];
+            liveUptimeMs = 0;
+            lastNetBytes = null;
+            lastNetTs = 0;
             document.body.classList.remove('cn-mc-active');
             if (serverResTimer) { clearInterval(serverResTimer); serverResTimer = null; }
+            if (uptimeTicker) { clearInterval(uptimeTicker); uptimeTicker = null; }
             ['cn-server-stage', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.remove();
@@ -2027,6 +2107,9 @@
             activeMcTab = null;
             consoleLogs = [];
             telemetrySamples = [];
+            liveUptimeMs = 0;
+            lastNetBytes = null;
+            lastNetTs = 0;
             document.body.classList.remove('cn-mc-active');
 
             Promise.all([
@@ -2053,7 +2136,15 @@
                 renderServerHeroAndTelemetry();
                 fetchServerLiveState();
                 if (serverResTimer) clearInterval(serverResTimer);
-                serverResTimer = setInterval(fetchServerLiveState, 3500);
+                serverResTimer = setInterval(fetchServerLiveState, 2000);
+                if (uptimeTicker) clearInterval(uptimeTicker);
+                uptimeTicker = setInterval(function () {
+                    if (currentServerRes && currentServerRes.current_state === 'running') {
+                        liveUptimeMs += 1000;
+                        var upEl = document.getElementById('cn-hero-uptime-val');
+                        if (upEl) upEl.textContent = fmtUptime(liveUptimeMs);
+                    }
+                }, 1000);
             });
         } else {
             ensureDrawer(srvRoute.id);
