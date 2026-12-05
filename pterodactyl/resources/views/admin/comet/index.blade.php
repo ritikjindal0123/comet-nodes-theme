@@ -105,8 +105,75 @@
                         <p class="text-muted small">Built-in vector banners automatically apply to <code>mc</code> (Minecraft/Paper), <code>js</code> (Node.js), and <code>py</code> (Python) eggs. Add entries here to override any keyword/egg with a custom image URL (e.g. <code>{"paper": "/images/mc.jpg", "py": "/images/py.png"}</code>).</p>
                     </div>
                 </div>
+            </div>
+
+            <div class="box box-info">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Google &amp; Discord OAuth Login</h3>
+                </div>
+                <div class="box-body">
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="oauth_auto_register" value="1" {{ $oauthAdmin['auto_register'] ? 'checked' : '' }} />
+                            Auto-register new panel users when signing in with Google or Discord
+                        </label>
+                        <p class="text-muted small">If unchecked, only users whose verified email matches an existing account (or who previously linked from <code>/account</code>) can sign in via OAuth.</p>
+                    </div>
+
+                    <hr />
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="oauth_google_enabled" value="1" {{ $oauthAdmin['google_enabled'] ? 'checked' : '' }} />
+                            Enable Continue with Google
+                        </label>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label for="oauth_google_client_id">Google Client ID</label>
+                                <input type="text" id="oauth_google_client_id" name="oauth_google_client_id" class="form-control"
+                                       value="{{ old('oauth_google_client_id', $oauthAdmin['google_client_id']) }}" placeholder="1234567890-xxx.apps.googleusercontent.com" />
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label for="oauth_google_client_secret">Google Client Secret</label>
+                                <input type="password" id="oauth_google_client_secret" name="oauth_google_client_secret" class="form-control"
+                                       placeholder="{{ $oauthAdmin['google_has_secret'] ? 'Saved (leave blank to keep existing)' : 'Paste Google Client Secret' }}" autocomplete="new-password" />
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-muted small">Google Cloud Authorized Redirect URI: <code>{{ url('/comet-oauth/google/callback') }}</code></p>
+
+                    <hr />
+
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="oauth_discord_enabled" value="1" {{ $oauthAdmin['discord_enabled'] ? 'checked' : '' }} />
+                            Enable Continue with Discord
+                        </label>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label for="oauth_discord_client_id">Discord Client ID</label>
+                                <input type="text" id="oauth_discord_client_id" name="oauth_discord_client_id" class="form-control"
+                                       value="{{ old('oauth_discord_client_id', $oauthAdmin['discord_client_id']) }}" placeholder="123456789012345678" />
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label for="oauth_discord_client_secret">Discord Client Secret</label>
+                                <input type="password" id="oauth_discord_client_secret" name="oauth_discord_client_secret" class="form-control"
+                                       placeholder="{{ $oauthAdmin['discord_has_secret'] ? 'Saved (leave blank to keep existing)' : 'Paste Discord Client Secret' }}" autocomplete="new-password" />
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-muted small">Discord Developer Portal Redirect URI: <code>{{ url('/comet-oauth/discord/callback') }}</code></p>
+                </div>
                 <div class="box-footer">
-                    <button type="submit" class="btn btn-primary pull-right">Save Branding Settings</button>
+                    <button type="submit" class="btn btn-primary pull-right">Save All Settings</button>
                 </div>
             </div>
         </form>

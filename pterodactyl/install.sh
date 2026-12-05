@@ -32,6 +32,7 @@ backup_once() {
 for target in \
     "routes/admin.php" \
     "routes/api-client.php" \
+    "routes/base.php" \
     "resources/views/templates/wrapper.blade.php" \
     "resources/views/templates/auth/core.blade.php" \
     "resources/views/layouts/admin.blade.php"
@@ -42,6 +43,7 @@ done
 echo "==> Copying backend services, controllers, routes, views, and public assets ..."
 mkdir -p "${PTERO_DIR}/app/Services" \
          "${PTERO_DIR}/app/Http/Controllers/Admin" \
+         "${PTERO_DIR}/app/Http/Controllers/Auth" \
          "${PTERO_DIR}/app/Http/Controllers/Api/Client/Servers" \
          "${PTERO_DIR}/resources/views/admin/comet" \
          "${PTERO_DIR}/resources/views/partials" \
@@ -52,9 +54,11 @@ mkdir -p "${PTERO_DIR}/app/Services" \
 
 cp "${SCRIPT_DIR}/app/Services/CometMinecraftHelper.php" "${PTERO_DIR}/app/Services/"
 cp "${SCRIPT_DIR}/app/Http/Controllers/Admin/CometThemeController.php" "${PTERO_DIR}/app/Http/Controllers/Admin/"
+cp "${SCRIPT_DIR}/app/Http/Controllers/Auth/CometOAuthController.php" "${PTERO_DIR}/app/Http/Controllers/Auth/"
 cp "${SCRIPT_DIR}/app/Http/Controllers/Api/Client/Servers/CometMinecraftController.php" "${PTERO_DIR}/app/Http/Controllers/Api/Client/Servers/"
 cp "${SCRIPT_DIR}/routes/comet-admin.php" "${PTERO_DIR}/routes/"
 cp "${SCRIPT_DIR}/routes/comet-client.php" "${PTERO_DIR}/routes/"
+cp "${SCRIPT_DIR}/routes/comet-oauth.php" "${PTERO_DIR}/routes/"
 cp "${SCRIPT_DIR}/resources/views/admin/comet/index.blade.php" "${PTERO_DIR}/resources/views/admin/comet/"
 cp "${SCRIPT_DIR}/resources/views/partials/comet-head.blade.php" "${PTERO_DIR}/resources/views/partials/"
 cp "${SCRIPT_DIR}/resources/views/partials/comet-body.blade.php" "${PTERO_DIR}/resources/views/partials/"
@@ -91,6 +95,21 @@ if "comet-client.php" not in src:
         src += "\nRoute::group(['prefix' => '/servers/{server}', 'middleware' => [\\Pterodactyl\\Http\\Middleware\\Api\\Client\\Server\\AuthenticateServerAccess::class]], function () {\n    require __DIR__ . '/comet-client.php';\n});\n"
     with open(client_rt, "w") as f:
         f.write(src)
+
+# 2b. Register routes/comet-oauth.php in routes/base.php BEFORE React SPA fallback
+base_rt = os.path.join(ptero, "routes/base.php")
+if os.path.exists(base_rt):
+    with open(base_rt, "r") as f:
+        src = f.read()
+    if "comet-oauth.php" not in src:
+        m = re.search(r"^\s*Route::", src, re.MULTILINE)
+        snippet = "// Comet Nodes Google & Discord OAuth Routes\nrequire __DIR__ . '/comet-oauth.php';\n\n"
+        if m:
+            src = src[:m.start()] + snippet + src[m.start():]
+        else:
+            src = src.rstrip() + "\n\n" + snippet
+        with open(base_rt, "w") as f:
+            f.write(src)
 
 # 3. Inject head + body partials into wrapper.blade.php and auth/core.blade.php
 for tpl in ["resources/views/templates/wrapper.blade.php", "resources/views/templates/auth/core.blade.php"]:
@@ -137,9 +156,11 @@ chown -R "${WEB_USER}:${WEB_USER}" \
     "${PTERO_DIR}/public/themes/comet" \
     "${PTERO_DIR}/app/Services/CometMinecraftHelper.php" \
     "${PTERO_DIR}/app/Http/Controllers/Admin/CometThemeController.php" \
+    "${PTERO_DIR}/app/Http/Controllers/Auth/CometOAuthController.php" \
     "${PTERO_DIR}/app/Http/Controllers/Api/Client/Servers/CometMinecraftController.php" \
     "${PTERO_DIR}/routes/comet-admin.php" \
     "${PTERO_DIR}/routes/comet-client.php" \
+    "${PTERO_DIR}/routes/comet-oauth.php" \
     "${PTERO_DIR}/resources/views/admin/comet" \
     "${PTERO_DIR}/resources/views/partials" \
     "${PTERO_DIR}/resources/views/layouts/comet-admin-nav.blade.php" || true

@@ -6,6 +6,7 @@ use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Crypt;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 
@@ -19,6 +20,11 @@ class CometThemeController extends Controller
         'comet:loader_enabled' => '1',
         'comet:accent_color' => '#38bdf8',
         'comet:egg_banners' => '{}',
+        'comet:oauth_auto_register' => '1',
+        'comet:oauth_google_enabled' => '0',
+        'comet:oauth_google_client_id' => '',
+        'comet:oauth_discord_enabled' => '0',
+        'comet:oauth_discord_client_id' => '',
     ];
 
     public function __construct(private SettingsRepositoryInterface $settings)
@@ -29,6 +35,7 @@ class CometThemeController extends Controller
     {
         return view('admin.comet.index', [
             'comet' => $this->getConfigArray(),
+            'oauthAdmin' => $this->getAdminOAuthArray(),
         ]);
     }
 
@@ -44,6 +51,13 @@ class CometThemeController extends Controller
             'egg_banners' => 'nullable|string|max:12000',
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,svg,webp|max:2048',
             'favicon_file' => 'nullable|file|mimes:ico,png,svg,webp|max:1024',
+            'oauth_auto_register' => 'nullable|boolean',
+            'oauth_google_enabled' => 'nullable|boolean',
+            'oauth_google_client_id' => 'nullable|string|max:255',
+            'oauth_google_client_secret' => 'nullable|string|max:255',
+            'oauth_discord_enabled' => 'nullable|boolean',
+            'oauth_discord_client_id' => 'nullable|string|max:255',
+            'oauth_discord_client_secret' => 'nullable|string|max:255',
         ]);
 
         $uploadDir = public_path('themes/comet/uploads');
@@ -82,7 +96,29 @@ class CometThemeController extends Controller
         $this->settings->set('settings::comet:accent_color', $validated['accent_color'] ?? '#38bdf8');
         $this->settings->set('settings::comet:egg_banners', $bannersJson);
 
-        return redirect()->route('admin.comet')->with('success', 'Comet Nodes branding & favicon updated across the entire panel.');
+        // Save OAuth2 settings (secrets encrypted at rest; blank keeps existing secret)
+        $this->settings->set('settings::comet:oauth_auto_register', $request->boolean('oauth_auto_register') ? '1' : '0');
+
+        foreach (['google', 'discord'] as $provider) {
+            $this->settings->set(
+                "settings::comet:oauth_{$provider}_enabled",
+                $request->boolean("oauth_{$provider}_enabled") ? '1' : '0'
+            );
+            $this->settings->set(
+                "settings::comet:oauth_{$provider}_client_id",
+                trim((string) ($validated["oauth_{$provider}_client_id"] ?? ''))
+            );
+
+            $rawSecret = trim((string) ($validated["oauth_{$provider}_client_secret"] ?? ''));
+            if ($rawSecret !== '') {
+                $this->settings->set(
+                    "settings::comet:oauth_{$provider}_client_secret",
+                    Crypt::encryptString($rawSecret)
+                );
+            }
+        }
+
+        return redirect()->route('admin.comet')->with('success', 'Comet Nodes branding, favicon & OAuth settings updated across the panel.');
     }
 
     public function reset(): RedirectResponse
@@ -90,12 +126,22 @@ class CometThemeController extends Controller
         foreach (self::DEFAULTS as $k => $v) {
             $this->settings->set('settings::' . $k, $v);
         }
+        $this->settings->set('settings::comet:oauth_google_client_secret', '');
+        $this->settings->set('settings::comet:oauth_discord_client_secret', '');
 
-        return redirect()->route('admin.comet')->with('success', 'Comet theme branding reset to defaults.');
+        return redirect()->route('admin.comet')->with('success', 'Comet theme settings reset to defaults.');
     }
 
     public function getConfigArray(): array
     {
+        $googleReady = $this->settings->get('settings::comet:oauth_google_enabled', '0') === '1'
+            && trim((string) $this->settings->get('settings::comet:oauth_google_client_id', '')) !== ''
+            && trim((string) $this->settings->get('settings::comet:oauth_google_client_secret', '')) !== '';
+
+        $discordReady = $this->settings->get('settings::comet:oauth_discord_enabled', '0') === '1'
+            && trim((string) $this->settings->get('settings::comet:oauth_discord_client_id', '')) !== ''
+            && trim((string) $this->settings->get('settings::comet:oauth_discord_client_secret', '')) !== '';
+
         return [
             'brand_text' => (string) $this->settings->get('settings::comet:brand_text', self::DEFAULTS['comet:brand_text']),
             'logo_mode' => (string) $this->settings->get('settings::comet:logo_mode', self::DEFAULTS['comet:logo_mode']),
@@ -104,6 +150,24 @@ class CometThemeController extends Controller
             'loader_enabled' => $this->settings->get('settings::comet:loader_enabled', '1') === '1',
             'accent_color' => (string) $this->settings->get('settings::comet:accent_color', '#38bdf8'),
             'egg_banners' => json_decode((string) $this->settings->get('settings::comet:egg_banners', '{}'), true) ?: [],
+            'oauth' => [
+                'google' => $googleReady,
+                'discord' => $discordReady,
+                'auto_register' => $this->settings->get('settings::comet:oauth_auto_register', '1') === '1',
+            ],
+        ];
+    }
+
+    public function getAdminOAuthArray(): array
+    {
+        return [
+            'auto_register' => $this->settings->get('settings::comet:oauth_auto_register', '1') === '1',
+            'google_enabled' => $this->settings->get('settings::comet:oauth_google_enabled', '0') === '1',
+            'google_client_id' => (string) $this->settings->get('settings::comet:oauth_google_client_id', ''),
+            'google_has_secret' => trim((string) $this->settings->get('settings::comet:oauth_google_client_secret', '')) !== '',
+            'discord_enabled' => $this->settings->get('settings::comet:oauth_discord_enabled', '0') === '1',
+            'discord_client_id' => (string) $this->settings->get('settings::comet:oauth_discord_client_id', ''),
+            'discord_has_secret' => trim((string) $this->settings->get('settings::comet:oauth_discord_client_secret', '')) !== '',
         ];
     }
 }

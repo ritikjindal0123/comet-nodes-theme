@@ -767,10 +767,151 @@
         }
     }
 
+    var GOOGLE_OAUTH_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">' +
+        '<path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>' +
+        '<path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>' +
+        '<path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.1-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.8z"/>' +
+        '<path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/>' +
+        '</svg>';
+
+    var DISCORD_OAUTH_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="#5865F2" aria-hidden="true">' +
+        '<path d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3a13.8 13.8 0 0 0-.6 1.3 18.4 18.4 0 0 0-5.6 0A13.8 13.8 0 0 0 8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9-.2 13.5.2 18a19.9 19.9 0 0 0 6 3 14.5 14.5 0 0 0 1.3-2.1 12.8 12.8 0 0 1-2-.9l.5-.4a14.2 14.2 0 0 0 12 0l.5.4a12.8 12.8 0 0 1-2 .9A14.5 14.5 0 0 0 17.8 21a19.9 19.9 0 0 0 6-3c.5-5.2-.8-9.7-3.5-13.6zM8.1 15.3c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4zm7.8 0c-1.2 0-2.1-1.1-2.1-2.4s.9-2.4 2.1-2.4c1.2 0 2.1 1.1 2.1 2.4s-.9 2.4-2.1 2.4z"/>' +
+        '</svg>';
+
+    function consumeOAuthBanner() {
+        try {
+            var q = new URLSearchParams(window.location.search);
+            var err = q.get('comet_oauth_error');
+            var linked = q.get('comet_oauth_linked');
+            if (!err && !linked) return null;
+            q.delete('comet_oauth_error');
+            q.delete('comet_oauth_linked');
+            var nextUrl = window.location.pathname + (q.toString() ? '?' + q.toString() : '') + window.location.hash;
+            history.replaceState(null, '', nextUrl);
+            return err ? { type: 'error', text: err } : { type: 'success', text: linked.charAt(0).toUpperCase() + linked.slice(1) + ' account linked successfully.' };
+        } catch (e) {
+            return null;
+        }
+    }
+
+    var pendingOAuthNotice = consumeOAuthBanner();
+
+    function enhanceAuthPage() {
+        if (!window.location.pathname.startsWith('/auth/login')) return;
+        var oauthCfg = cfg.oauth || {};
+        var hasGoogle = !!oauthCfg.google;
+        var hasDiscord = !!oauthCfg.discord;
+        if (!hasGoogle && !hasDiscord && !pendingOAuthNotice) return;
+
+        var form = document.querySelector('#app form');
+        if (!form || !form.parentNode || document.getElementById('cn-oauth-auth-box')) return;
+
+        var box = document.createElement('div');
+        box.id = 'cn-oauth-auth-box';
+
+        var html = '';
+        if (pendingOAuthNotice) {
+            html += '<div class="cn-oauth-alert ' + pendingOAuthNotice.type + '">' + esc(pendingOAuthNotice.text) + '</div>';
+        }
+        if (hasGoogle || hasDiscord) {
+            html += '<div class="cn-oauth-divider"><span>or continue with</span></div>';
+            html += '<div class="cn-oauth-grid' + (hasGoogle && hasDiscord ? '' : ' single') + '">';
+            if (hasGoogle) {
+                html += '<a class="cn-oauth-btn" href="/comet-oauth/google/redirect">' + GOOGLE_OAUTH_SVG + '<span>Google</span></a>';
+            }
+            if (hasDiscord) {
+                html += '<a class="cn-oauth-btn" href="/comet-oauth/discord/redirect">' + DISCORD_OAUTH_SVG + '<span>Discord</span></a>';
+            }
+            html += '</div>';
+        }
+        box.innerHTML = html;
+        form.parentNode.appendChild(box);
+    }
+
+    var loadingAccountOAuth = false;
+    function enhanceAccountPage() {
+        if (window.location.pathname !== '/account') return;
+        var oauthCfg = cfg.oauth || {};
+        if (!oauthCfg.google && !oauthCfg.discord) return;
+        if (document.getElementById('cn-account-oauth-card') || loadingAccountOAuth) return;
+
+        var host = document.querySelector('#app [class*="PageContentBlock"]') || document.querySelector('#app main') || document.getElementById('app');
+        if (!host) return;
+
+        loadingAccountOAuth = true;
+        api('/comet-oauth/account').then(function (res) {
+            loadingAccountOAuth = false;
+            if (window.location.pathname !== '/account' || document.getElementById('cn-account-oauth-card')) return;
+            var providers = (res && res.providers) || [];
+            var enabledProviders = providers.filter(function (p) { return p.enabled; });
+            if (!enabledProviders.length && !pendingOAuthNotice) return;
+
+            var card = document.createElement('section');
+            card.id = 'cn-account-oauth-card';
+            card.className = 'cn-acc-oauth-card';
+
+            function renderCard(list) {
+                var noticeHtml = pendingOAuthNotice
+                    ? '<div class="cn-oauth-alert ' + pendingOAuthNotice.type + '" style="margin-bottom:12px;">' + esc(pendingOAuthNotice.text) + '</div>'
+                    : '';
+                var rowsHtml = list.map(function (p) {
+                    var icon = p.key === 'google' ? GOOGLE_OAUTH_SVG : DISCORD_OAUTH_SVG;
+                    var actionBtn = p.linked
+                        ? '<button type="button" class="cn-mc-nav-pill cn-unlink-oauth" data-provider="' + esc(p.key) + '">Disconnect</button>'
+                        : '<a class="cn-mc-nav-pill active" href="/comet-oauth/' + esc(p.key) + '/redirect" style="text-decoration:none;">Connect</a>';
+                    return '<div class="cn-acc-oauth-row">' +
+                        '<div class="cn-acc-oauth-left">' +
+                            '<div class="cn-oauth-logo-tile ' + esc(p.key) + '">' + icon + '</div>' +
+                            '<div>' +
+                                '<div style="font-size:13.5px;font-weight:700;">' + esc(p.name) + '</div>' +
+                                '<div style="font-size:12px;color:var(--cn-muted);">' + (p.linked ? 'Linked as <strong style="color:#7dd3fc;">' + esc(p.handle || p.name) + '</strong>' : 'Not linked') + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        actionBtn +
+                    '</div>';
+                }).join('');
+
+                card.innerHTML =
+                    '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">' +
+                        '<div>' +
+                            '<div style="font-size:15px;font-weight:700;">Connected Accounts</div>' +
+                            '<div style="font-size:12px;color:var(--cn-muted);">Sign in faster using your linked Google or Discord identity.</div>' +
+                        '</div>' +
+                    '</div>' +
+                    noticeHtml +
+                    '<div style="display:flex;flex-direction:column;gap:10px;">' + rowsHtml + '</div>';
+
+                card.querySelectorAll('.cn-unlink-oauth').forEach(function (btn) {
+                    btn.onclick = function () {
+                        var prov = btn.getAttribute('data-provider');
+                        btn.disabled = true;
+                        btn.textContent = 'Disconnecting...';
+                        api('/comet-oauth/' + prov + '/unlink', { method: 'POST', body: '{}' }).then(function () {
+                            list = list.map(function (item) {
+                                return item.key === prov ? Object.assign({}, item, { linked: false, handle: null }) : item;
+                            });
+                            renderCard(list);
+                        }).catch(function (err) {
+                            pendingOAuthNotice = { type: 'error', text: err.message || 'Could not disconnect provider.' };
+                            renderCard(list);
+                        });
+                    };
+                });
+            }
+
+            renderCard(enabledProviders);
+            host.appendChild(card);
+        }).catch(function () {
+            loadingAccountOAuth = false;
+        });
+    }
+
     // Hook SPA navigation + DOM mutations cleanly
     var observer = new MutationObserver(function () {
         enhanceNavbar();
         enhanceServerCards();
+        enhanceAuthPage();
+        enhanceAccountPage();
         if (currentIsMinecraft && currentServerUuid && !document.getElementById('cn-mc-toolbar-strip')) {
             mountMcToolbar(currentServerUuid);
         }
@@ -785,9 +926,23 @@
         history[fn] = function () {
             orig.apply(history, arguments);
             setTimeout(checkRouteChange, 120);
+            setTimeout(enhanceAuthPage, 160);
+            setTimeout(enhanceAccountPage, 180);
         };
     });
-    window.addEventListener('popstate', function () { setTimeout(checkRouteChange, 120); });
-    window.addEventListener('DOMContentLoaded', checkRouteChange);
-    setTimeout(checkRouteChange, 250);
+    window.addEventListener('popstate', function () {
+        setTimeout(checkRouteChange, 120);
+        setTimeout(enhanceAuthPage, 160);
+        setTimeout(enhanceAccountPage, 180);
+    });
+    window.addEventListener('DOMContentLoaded', function () {
+        checkRouteChange();
+        enhanceAuthPage();
+        enhanceAccountPage();
+    });
+    setTimeout(function () {
+        checkRouteChange();
+        enhanceAuthPage();
+        enhanceAccountPage();
+    }, 250);
 })();

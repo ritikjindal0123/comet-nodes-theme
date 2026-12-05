@@ -18,6 +18,7 @@ echo "==> Restoring original Pterodactyl templates & routes ..."
 for rel in \
     "routes/admin.php" \
     "routes/api-client.php" \
+    "routes/base.php" \
     "resources/views/templates/wrapper.blade.php" \
     "resources/views/templates/auth/core.blade.php" \
     "resources/views/layouts/admin.blade.php"
@@ -32,9 +33,11 @@ rm -rf \
     "${PTERO_DIR}/public/themes/comet" \
     "${PTERO_DIR}/app/Services/CometMinecraftHelper.php" \
     "${PTERO_DIR}/app/Http/Controllers/Admin/CometThemeController.php" \
+    "${PTERO_DIR}/app/Http/Controllers/Auth/CometOAuthController.php" \
     "${PTERO_DIR}/app/Http/Controllers/Api/Client/Servers/CometMinecraftController.php" \
     "${PTERO_DIR}/routes/comet-admin.php" \
     "${PTERO_DIR}/routes/comet-client.php" \
+    "${PTERO_DIR}/routes/comet-oauth.php" \
     "${PTERO_DIR}/resources/views/admin/comet" \
     "${PTERO_DIR}/resources/views/partials/comet-head.blade.php" \
     "${PTERO_DIR}/resources/views/partials/comet-body.blade.php" \

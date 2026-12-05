@@ -1,0 +1,29 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use Pterodactyl\Http\Controllers\Auth\CometOAuthController;
+
+/*
+|--------------------------------------------------------------------------
+| Comet Nodes Google & Discord OAuth2 Routes (/comet-oauth/*)
+|--------------------------------------------------------------------------
+| Included cleanly at top of routes/base.php before SPA fallback.
+*/
+Route::group(['prefix' => 'comet-oauth', 'middleware' => ['web']], function () {
+    Route::get('/account', [CometOAuthController::class, 'accountStatus'])
+        ->middleware('auth')
+        ->name('comet.oauth.account');
+
+    Route::post('/{provider}/unlink', [CometOAuthController::class, 'unlink'])
+        ->where('provider', 'google|discord')
+        ->middleware('auth')
+        ->name('comet.oauth.unlink');
+
+    Route::get('/{provider}/redirect', [CometOAuthController::class, 'redirect'])
+        ->where('provider', 'google|discord')
+        ->name('comet.oauth.redirect');
+
+    Route::get('/{provider}/callback', [CometOAuthController::class, 'callback'])
+        ->where('provider', 'google|discord')
+        ->name('comet.oauth.callback');
+});

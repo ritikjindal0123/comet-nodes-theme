@@ -472,3 +472,126 @@ body.bg-gray-900 {
     color: var(--cn-text);
     box-shadow: 0 28px 72px rgba(0, 0, 0, 0.92);
 }
+
+/* =========================================================
+   GOOGLE & DISCORD OAUTH2 (AUTH LOGIN + /ACCOUNT LINKING)
+   ========================================================= */
+.cn-oauth-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cn-muted);
+}
+
+.cn-oauth-divider::before,
+.cn-oauth-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: rgba(148, 163, 184, 0.16);
+}
+
+.cn-oauth-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cn-oauth-grid.single {
+    grid-template-columns: 1fr;
+}
+
+.cn-oauth-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: #101724;
+    border: 1px solid #1f2a3f;
+    color: #f1f5f9 !important;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+}
+
+.cn-oauth-btn:hover {
+    background: #162033;
+    border-color: rgba(125, 211, 252, 0.36);
+    transform: translateY(-1px);
+}
+
+.cn-oauth-alert {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.cn-oauth-alert.error {
+    background: rgba(248, 113, 113, 0.1);
+    border: 1px solid rgba(248, 113, 113, 0.35);
+    color: #fca5a5;
+}
+
+.cn-oauth-alert.success {
+    background: rgba(52, 211, 153, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: #6ee7b7;
+}
+
+.cn-acc-oauth-card {
+    max-width: 1120px;
+    margin: 18px auto 32px;
+    background: var(--cn-card);
+    border: 1px solid var(--cn-border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    color: var(--cn-text);
+}
+
+.cn-acc-oauth-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #090d16;
+    border: 1px solid #1b2436;
+}
+
+.cn-acc-oauth-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.cn-oauth-logo-tile {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+}
+
+.cn-oauth-logo-tile.google {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.cn-oauth-logo-tile.discord {
+    background: rgba(88, 101, 242, 0.14);
+    border: 1px solid rgba(88, 101, 242, 0.36);
+}

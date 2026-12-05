@@ -7,7 +7,7 @@
 
 <link rel="icon" type="image/png" href="{{ $cometFavicon }}" />
 <link rel="shortcut icon" href="{{ $cometFavicon }}" />
-<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=1.0.0" />
+<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=1.1.0" />
 
 <script>
     window.CometThemeConfig = @json($cometSettings);
