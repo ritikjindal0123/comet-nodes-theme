@@ -41,6 +41,20 @@ body.cn-panel-active {
     padding-top: 62px !important;
 }
 
+body.cn-panel-active *::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+}
+
+body.cn-panel-active *::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body.cn-panel-active *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 99px;
+}
+
 #app {
     position: relative;
     z-index: 2;
@@ -97,13 +111,13 @@ body.cn-route-auth [class*="Copyright"] {
     display: none !important;
 }
 
-/* Desktop Sidebar Reserve on Server Dashboard (matches server-preview.html 961px / 256px) */
+/* Desktop Sidebar Reserve on Server Dashboard (matches 260px sidebar) */
 @media (min-width: 961px) {
     body.cn-route-server {
-        padding-left: 256px !important;
+        padding-left: 260px !important;
     }
     body.cn-route-server .cn-live-topbar {
-        left: 256px;
+        left: 260px;
     }
 }
 
@@ -405,35 +419,61 @@ body.cn-route-server .cn-navbar-inner {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 274px;
+    width: 280px;
     z-index: 9000;
     background: var(--cn-sidebar);
-    border-right: 1px solid #161d2b;
+    border-right: 1px solid #181c24;
     display: flex;
     flex-direction: column;
     overflow-y: auto;
-    padding: 14px 12px 28px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+    padding: 18px 16px 30px 20px;
     transform: translateX(-100%);
     transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cn-server-drawer::-webkit-scrollbar {
+    width: 2px;
+}
+
+.cn-server-drawer::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.cn-server-drawer::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 99px;
 }
 
 .cn-server-drawer.open { transform: translateX(0); }
 
 @media (min-width: 961px) {
     .cn-server-drawer {
-        width: 256px;
+        width: 260px;
         transform: translateX(0);
     }
     #cn-drawer-close-btn { display: none; }
 }
 
 .cn-drawer-header {
+    position: relative;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 6px 8px 16px;
-    margin-bottom: 4px;
-    border-bottom: 1px solid #161e2e;
+    justify-content: center;
+    padding: 6px 32px 18px 10px;
+    margin-bottom: 6px;
+    border-bottom: 1px solid #181c24;
+}
+
+.cn-drawer-header #cn-drawer-close-btn {
+    position: absolute;
+    right: 0;
+    top: 4px;
+    background: transparent !important;
+    border: none !important;
+    color: var(--cn-muted);
 }
 
 .cn-drawer-group-lbl {
@@ -442,17 +482,17 @@ body.cn-route-server .cn-navbar-inner {
     letter-spacing: 0.09em;
     text-transform: uppercase;
     color: var(--cn-muted);
-    padding: 14px 10px 6px;
+    padding: 16px 14px 6px;
 }
 
 .cn-side-btn {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 9px 11px;
+    gap: 12px;
+    padding: 9px 14px;
     margin-bottom: 2px;
-    border: none;
+    border: 1px solid transparent;
     border-radius: 10px;
     background: transparent;
     color: var(--cn-secondary);
@@ -461,17 +501,16 @@ body.cn-route-server .cn-navbar-inner {
     text-align: left;
     cursor: pointer;
     text-decoration: none !important;
-    transition: background-color 0.14s ease, color 0.14s ease;
+    transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
 }
 
 .cn-side-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--cn-text); }
 
 .cn-side-btn.active {
-    background: rgba(56, 189, 248, 0.13);
-    border: 1px solid rgba(56, 189, 248, 0.28);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.24);
     color: #f8fafc;
     font-weight: 600;
-    box-shadow: 0 2px 14px rgba(56, 189, 248, 0.07);
 }
 
 .cn-side-btn svg { width: 17px; height: 17px; flex-shrink: 0; color: #9ca3af; opacity: 0.9; }
@@ -481,12 +520,12 @@ body.cn-route-server .cn-navbar-inner {
 .cn-sidebar-back-btn {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 11px;
-    margin: 4px 0 8px;
-    border-radius: 9px;
-    background: #111318;
-    border: 1px solid var(--cn-border);
+    gap: 10px;
+    padding: 8px 14px;
+    margin: 6px 0 6px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid #1c2029;
     color: var(--cn-secondary) !important;
     font-size: 12.5px;
     font-weight: 500;
@@ -497,7 +536,7 @@ body.cn-route-server .cn-navbar-inner {
 .cn-sidebar-back-btn:hover {
     color: var(--cn-text) !important;
     border-color: var(--cn-border-hover);
-    background: #171a21;
+    background: rgba(255, 255, 255, 0.03);
 }
 
 .cn-side-chevron {
@@ -507,7 +546,7 @@ body.cn-route-server .cn-navbar-inner {
 }
 
 .cn-side-row.expanded .cn-side-chevron { transform: rotate(180deg); color: var(--cn-secondary); }
-.cn-side-sub-list { display: none; flex-direction: column; gap: 3px; padding: 3px 0 4px 26px; }
+.cn-side-sub-list { display: none; flex-direction: column; gap: 3px; padding: 3px 0 4px 28px; }
 .cn-side-row.expanded .cn-side-sub-list { display: flex; }
 
 .cn-side-sub-btn {
