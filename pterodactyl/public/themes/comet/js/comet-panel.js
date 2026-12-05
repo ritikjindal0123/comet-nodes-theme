@@ -1432,80 +1432,101 @@
         var diskLimitBytes = meta.limits && meta.limits.disk ? meta.limits.disk * 1048576 : 0;
 
         var heroSlot = stage.querySelector('#cn-hero-slot');
-        if (!isConsoleOverview) {
-            heroSlot.innerHTML =
-                '<div class="cn-compact-strip">' +
-                    '<div class="cn-compact-left">' +
-                        '<div class="cn-compact-ico">' + getEggBadgeSvg(meta.eggType) + '</div>' +
-                        '<span class="cn-compact-name">' + esc(meta.name) + '</span>' +
-                        '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
-                    '</div>' +
-                    '<div class="cn-compact-actions">' +
-                        (rawSt === 'offline'
-                            ? '<button type="button" class="cn-compact-btn start" data-hero-pwr="start">&#9654; Start</button>'
-                            : '<button type="button" class="cn-compact-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
-                              '<button type="button" class="cn-compact-btn stop" data-hero-pwr="stop">&#9632; Stop</button>') +
-                    '</div>' +
-                '</div>';
-        } else {
-            heroSlot.innerHTML =
-                '<section class="cn-hero-card">' +
-                    '<div class="cn-hero-art" style="background-image:url(\'' + heroUrl.replace(/'/g, "\\'") + '\');"></div>' +
-                    '<div class="cn-hero-scrim"></div>' +
-                    '<div class="cn-hero-inner">' +
-                        '<div class="cn-hero-id">' +
-                            '<div class="cn-hero-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
-                            '<div style="min-width:0;flex:1;">' +
-                                '<div class="cn-hero-name-line">' +
-                                    '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
-                                    '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s') + '</strong></span>' +
-                                '</div>' +
-                                '<div class="cn-hero-pills">' +
-                                    '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
-                                    (meta.ip ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-ip"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11.5px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
+        var heroSig = srvRoute.id + '|' + (isConsoleOverview ? 'full' : 'compact') + '|' + rawSt + '|' + meta.name + '|' + meta.ip;
+        if (heroSlot.getAttribute('data-hero-sig') !== heroSig) {
+            heroSlot.setAttribute('data-hero-sig', heroSig);
+            if (!isConsoleOverview) {
+                heroSlot.innerHTML =
+                    '<div class="cn-compact-strip">' +
+                        '<div class="cn-compact-left">' +
+                            '<div class="cn-compact-ico">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                            '<span class="cn-compact-name">' + esc(meta.name) + '</span>' +
+                            '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
+                        '</div>' +
+                        '<div class="cn-compact-actions">' +
+                            (rawSt === 'offline'
+                                ? '<button type="button" class="cn-compact-btn start" data-hero-pwr="start">&#9654; Start</button>'
+                                : '<button type="button" class="cn-compact-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                                  '<button type="button" class="cn-compact-btn stop" data-hero-pwr="stop">&#9632; Stop</button>') +
+                        '</div>' +
+                    '</div>';
+            } else {
+                heroSlot.innerHTML =
+                    '<section class="cn-hero-card">' +
+                        '<div class="cn-hero-art" style="background-image:url(\'' + heroUrl.replace(/'/g, "\\'") + '\');"></div>' +
+                        '<div class="cn-hero-scrim"></div>' +
+                        '<div class="cn-hero-inner">' +
+                            '<div class="cn-hero-id">' +
+                                '<div class="cn-hero-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                                '<div style="min-width:0;flex:1;">' +
+                                    '<div class="cn-hero-name-line">' +
+                                        '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
+                                        '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s') + '</strong></span>' +
+                                    '</div>' +
+                                    '<div class="cn-hero-pills">' +
+                                        '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
+                                        (meta.ip ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-ip"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11.5px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
+                                    '</div>' +
                                 '</div>' +
                             '</div>' +
+                            '<div class="cn-power-group">' +
+                                '<button type="button" class="cn-pwr-btn start-pill" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
+                                '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                                '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
+                            '</div>' +
                         '</div>' +
-                        '<div class="cn-power-group">' +
-                            '<button type="button" class="cn-pwr-btn start-pill" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
-                            '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
-                            '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
-                        '</div>' +
-                    '</div>' +
-                '</section>';
-        }
+                    '</section>';
+            }
 
-        var copyBtn = heroSlot.querySelector('#cn-hero-copy-ip');
-        if (copyBtn) {
-            copyBtn.onclick = function () {
-                if (navigator.clipboard) navigator.clipboard.writeText(meta.ip).catch(function () {});
-                var lbl = heroSlot.querySelector('#cn-hero-copy-lbl');
-                if (lbl) { lbl.textContent = 'Copied'; setTimeout(function () { lbl.textContent = 'Copy'; }, 1200); }
-            };
+            var copyBtn = heroSlot.querySelector('#cn-hero-copy-ip');
+            if (copyBtn) {
+                copyBtn.onclick = function () {
+                    if (navigator.clipboard) navigator.clipboard.writeText(meta.ip).catch(function () {});
+                    var lbl = heroSlot.querySelector('#cn-hero-copy-lbl');
+                    if (lbl) { lbl.textContent = 'Copied'; setTimeout(function () { lbl.textContent = 'Copy'; }, 1200); }
+                };
+            }
+            heroSlot.querySelectorAll('[data-hero-pwr]').forEach(function (b) {
+                b.onclick = function () {
+                    var sig = b.getAttribute('data-hero-pwr');
+                    b.disabled = true;
+                    if (activeWs && activeWs.readyState === 1) {
+                        activeWs.send(JSON.stringify({ event: 'set state', args: [sig] }));
+                    } else {
+                        api('/api/client/servers/' + srvRoute.id + '/power', { method: 'POST', body: JSON.stringify({ signal: sig }) })
+                            .then(function () { setTimeout(fetchServerLiveState, 700); })
+                            .catch(function () { b.disabled = false; });
+                    }
+                };
+            });
+        } else if (isConsoleOverview) {
+            var upNode = heroSlot.querySelector('#cn-hero-uptime-val');
+            if (upNode) upNode.textContent = rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s';
         }
-        heroSlot.querySelectorAll('[data-hero-pwr]').forEach(function (b) {
-            b.onclick = function () {
-                var sig = b.getAttribute('data-hero-pwr');
-                b.disabled = true;
-                if (activeWs && activeWs.readyState === 1) {
-                    activeWs.send(JSON.stringify({ event: 'set state', args: [sig] }));
-                } else {
-                    api('/api/client/servers/' + srvRoute.id + '/power', { method: 'POST', body: JSON.stringify({ signal: sig }) })
-                        .then(function () { setTimeout(fetchServerLiveState, 700); })
-                        .catch(function () { b.disabled = false; });
-                }
-            };
-        });
 
         var metSlot = stage.querySelector('#cn-metrics-slot');
         var chSlot = stage.querySelector('#cn-charts-slot');
         if (isConsoleOverview) {
-            metSlot.innerHTML =
-                '<div class="cn-metrics-grid">' +
-                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.cpu + '</div><div><div class="cn-metric-label">CPU Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(cpuPct) + '%</span><span class="cn-metric-cap">/ ' + esc(cpuLimitTxt) + '</span></div></div></div>' +
-                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.ram + '</div><div><div class="cn-metric-label">Memory Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(ramBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></div></div></div>' +
-                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.disk + '</div><div><div class="cn-metric-label">Disk Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(diskBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(diskLimitBytes ? fmtBytes(diskLimitBytes) : '∞') + '</span></div></div></div>' +
-                '</div>';
+            if (!metSlot.querySelector('.cn-metrics-grid')) {
+                metSlot.innerHTML =
+                    '<div class="cn-metrics-grid">' +
+                        '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.cpu + '</div><div><div class="cn-metric-label">CPU Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val" id="cn-met-cpu"></span><span class="cn-metric-cap" id="cn-met-cpu-cap"></span></div></div></div>' +
+                        '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.ram + '</div><div><div class="cn-metric-label">Memory Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val" id="cn-met-ram"></span><span class="cn-metric-cap" id="cn-met-ram-cap"></span></div></div></div>' +
+                        '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.disk + '</div><div><div class="cn-metric-label">Disk Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val" id="cn-met-disk"></span><span class="cn-metric-cap" id="cn-met-disk-cap"></span></div></div></div>' +
+                    '</div>';
+            }
+            var mCpu = metSlot.querySelector('#cn-met-cpu');
+            var mCpuCap = metSlot.querySelector('#cn-met-cpu-cap');
+            var mRam = metSlot.querySelector('#cn-met-ram');
+            var mRamCap = metSlot.querySelector('#cn-met-ram-cap');
+            var mDisk = metSlot.querySelector('#cn-met-disk');
+            var mDiskCap = metSlot.querySelector('#cn-met-disk-cap');
+            if (mCpu) mCpu.textContent = cpuPct + '%';
+            if (mCpuCap) mCpuCap.textContent = '/ ' + cpuLimitTxt;
+            if (mRam) mRam.textContent = fmtBytes(ramBytes);
+            if (mRamCap) mRamCap.textContent = '/ ' + (ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞');
+            if (mDisk) mDisk.textContent = fmtBytes(diskBytes);
+            if (mDiskCap) mDiskCap.textContent = '/ ' + (diskLimitBytes ? fmtBytes(diskLimitBytes) : '∞');
 
             var cpuArr = telemetrySamples.map(function (x) { return x.cpu; });
             var ramArr = telemetrySamples.map(function (x) { return x.ramMb; });

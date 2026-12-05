@@ -2251,10 +2251,10 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     box-shadow: 0 4px 18px rgba(56, 189, 248, 0.16);
 }
 
-/* Modal Backdrop — Zero vh bug + Spring Pop Animation */
+/* Modal Backdrop — Zero vh bug + Smooth Transition */
 .cn-modal-backdrop { position: fixed; inset: 0; z-index: 150000; background: rgba(5, 6, 9, 0.82); backdrop-filter: blur(6px); display: none; align-items: flex-start; justify-content: center; padding: 24px 16px; overflow-y: auto; }
-.cn-modal-backdrop.open { display: flex; animation: cnFadeOnly 0.18s ease forwards; }
-.cn-modal-card { width: 100%; max-width: 470px; margin: auto 0; background: #111318; border: 1px solid #222630; border-radius: 15px; padding: 20px; color: var(--cn-text); box-shadow: 0 28px 72px rgba(0, 0, 0, 0.92); animation: cnModalPop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.cn-modal-backdrop.open { display: flex; }
+.cn-modal-card { width: 100%; max-width: 470px; margin: auto 0; background: #111318; border: 1px solid #222630; border-radius: 15px; padding: 20px; color: var(--cn-text); box-shadow: 0 28px 72px rgba(0, 0, 0, 0.92); animation: cnModalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
 /* OAuth Login Buttons & Alerts */
 .cn-oauth-divider { display: flex; align-items: center; gap: 10px; margin: 18px 0 14px; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cn-muted); }
@@ -2268,37 +2268,21 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 .cn-oauth-alert.success { background: rgba(52, 211, 153, 0.1); border: 1px solid rgba(52, 211, 153, 0.35); color: #6ee7b7; }
 
 /* =========================================================
-   MICRO-INTERACTIONS, KEYFRAMES, CUSTOM TOGGLES, DROPDOWNS & TOASTS
+   SMOOTH TRANSITIONS, MICRO-INTERACTIONS, CUSTOM TOGGLES, DROPDOWNS & TOASTS
    ========================================================= */
-@keyframes cnFadeOnly {
-    from { opacity: 0; }
-    to { opacity: 1; }
-}
-
-@keyframes cnFadeSlideUp {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
-}
-
 @keyframes cnModalPop {
-    from { opacity: 0; transform: scale(0.94) translateY(12px); }
+    from { opacity: 0; transform: scale(0.96) translateY(8px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 @keyframes cnDropIn {
-    from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+    from { opacity: 0; transform: scale(0.97) translateY(-3px); }
     to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
 @keyframes cnToastIn {
-    from { opacity: 0; transform: translateY(14px) scale(0.96); }
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
     to { opacity: 1; transform: translateY(0) scale(1); }
-}
-
-@keyframes cnOnlinePulse {
-    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
-    70% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -2311,27 +2295,24 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     .cn-hero-card,
     .cn-compact-strip,
     .cn-fm-row,
-    .cn-auth-card {
-        animation: cnFadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    .cn-auth-card,
+    .cn-filter-chip,
+    .acc-tab-btn,
+    .cn-gm-pill,
+    .cn-move-chip {
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.22s ease, color 0.18s ease;
     }
 
-    .cn-srv-card:nth-child(2), .cn-mc-card:nth-child(2), .cn-sub-card:nth-child(2), .cn-metric-card:nth-child(2) { animation-delay: 0.04s; }
-    .cn-srv-card:nth-child(3), .cn-mc-card:nth-child(3), .cn-sub-card:nth-child(3), .cn-metric-card:nth-child(3) { animation-delay: 0.08s; }
-    .cn-srv-card:nth-child(4), .cn-mc-card:nth-child(4), .cn-sub-card:nth-child(4) { animation-delay: 0.12s; }
-    .cn-srv-card:nth-child(n+5), .cn-mc-card:nth-child(n+5), .cn-sub-card:nth-child(n+5) { animation-delay: 0.15s; }
-    .cn-fm-row:nth-child(n+2) { animation-delay: 0.02s; }
-
-    .status-online .cn-state-dot,
-    .cn-status-pill:not(.starting):not(.offline) .cn-state-dot {
-        animation: cnOnlinePulse 2.2s infinite;
-    }
-
-    .cn-btn, .cn-pwr-btn, .cn-compact-btn, .cn-side-btn, .cn-side-sub-btn, .cn-mc-nav-pill, .cn-auth-btn-primary {
-        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.18s ease, color 0.16s ease;
+    .cn-btn, .cn-pwr-btn, .cn-compact-btn, .cn-side-btn, .cn-side-sub-btn, .cn-mc-nav-pill, .cn-auth-btn-primary, .cn-copy-mini-btn {
+        transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease, color 0.16s ease, opacity 0.16s ease;
     }
 
     .cn-btn:active, .cn-pwr-btn:active, .cn-compact-btn:active, .cn-side-btn:active, .cn-mc-nav-pill:active, .cn-auth-btn-primary:active {
         transform: scale(0.97);
+    }
+
+    .cn-side-sub-list {
+        transition: opacity 0.18s ease;
     }
 }
 
