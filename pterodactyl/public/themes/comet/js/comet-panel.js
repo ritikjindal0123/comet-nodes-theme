@@ -11,6 +11,7 @@
         loader_enabled: true,
         accent_color: '#38bdf8',
         egg_banners: {},
+        sftp_aliases: {},
         oauth: { google: false, discord: false, auto_register: true }
     };
 
@@ -1017,6 +1018,10 @@
                 } else if (pkt.event === 'status' && pkt.args && pkt.args[0]) {
                     if (!currentServerRes) currentServerRes = { resources: {} };
                     currentServerRes.current_state = pkt.args[0];
+                    if (pkt.args[0] !== 'running') {
+                        uptimeBaseMs = 0;
+                        uptimeAnchorTs = 0;
+                    }
                     updateServerHeroAndTelemetry();
                 } else if (pkt.event === 'stats' && pkt.args && pkt.args[0]) {
                     try {
@@ -1031,7 +1036,7 @@
                             network_tx_bytes: (st.network && st.network.tx_bytes) || 0,
                             uptime: st.uptime || 0
                         };
-                        pushTelemetryPoint(currentServerRes.resources);
+                        pushTelemetryPoint(currentServerRes.resources, true);
                         updateServerHeroAndTelemetry();
                     } catch (e) {}
                 } else if (pkt.event === 'token expiring' || pkt.event === 'token expired') {
@@ -1243,9 +1248,40 @@
 
     var lastNetBytes = null;
     var lastNetTs = 0;
-    var liveUptimeMs = 0;
+    var uptimeBaseMs = 0;
+    var uptimeAnchorTs = 0;
 
-    function pushTelemetryPoint(rs) {
+    function getComputedUptimeMs() {
+        if (!currentServerRes || currentServerRes.current_state !== 'running') return 0;
+        if (uptimeAnchorTs > 0) return Math.max(0, uptimeBaseMs + (Date.now() - uptimeAnchorTs));
+        return Math.max(0, Number(currentServerRes.resources && currentServerRes.resources.uptime) || 0);
+    }
+
+    function syncUptimeClock(reportedMs, isWs) {
+        var st = currentServerRes && currentServerRes.current_state;
+        if (st !== 'running') {
+            uptimeBaseMs = 0;
+            uptimeAnchorTs = 0;
+            return;
+        }
+        var ms = Number(reportedMs);
+        if (!isFinite(ms) || ms < 0) return;
+        // Pterodactyl REST /resources caches uptime in Redis for ~20s; ignore stale REST ticks once anchored
+        if (!isWs && uptimeAnchorTs > 0) return;
+        if (uptimeAnchorTs === 0) {
+            uptimeBaseMs = ms;
+            uptimeAnchorTs = Date.now();
+            return;
+        }
+        var cur = getComputedUptimeMs();
+        // Only re-anchor if server restarted (big drop) or clock drifted significantly (>4s)
+        if (ms < cur - 8000 || Math.abs(ms - cur) > 4000) {
+            uptimeBaseMs = ms;
+            uptimeAnchorTs = Date.now();
+        }
+    }
+
+    function pushTelemetryPoint(rs, isWs) {
         var now = Date.now();
         var totNet = Number(rs.network_rx_bytes || 0) + Number(rs.network_tx_bytes || 0);
         var netKbps = 0;
@@ -1255,7 +1291,7 @@
         }
         lastNetBytes = totNet;
         lastNetTs = now;
-        if (rs.uptime != null) liveUptimeMs = Number(rs.uptime) || 0;
+        if (rs.uptime != null) syncUptimeClock(rs.uptime, !!isWs);
 
         telemetrySamples.push({
             cpu: Number(rs.cpu_absolute || 0),
@@ -1446,8 +1482,11 @@
                         '<div class="cn-compact-actions">' +
                             (rawSt === 'offline'
                                 ? '<button type="button" class="cn-compact-btn start" data-hero-pwr="start">&#9654; Start</button>'
-                                : '<button type="button" class="cn-compact-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
-                                  '<button type="button" class="cn-compact-btn stop" data-hero-pwr="stop">&#9632; Stop</button>') +
+                                : (rawSt === 'stopping'
+                                    ? '<button type="button" class="cn-compact-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                                      '<button type="button" class="cn-compact-btn kill" data-hero-pwr="kill">&#9724; Kill</button>'
+                                    : '<button type="button" class="cn-compact-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
+                                      '<button type="button" class="cn-compact-btn stop" data-hero-pwr="stop">&#9632; Stop</button>')) +
                         '</div>' +
                     '</div>';
             } else {
@@ -1461,7 +1500,7 @@
                                 '<div style="min-width:0;flex:1;">' +
                                     '<div class="cn-hero-name-line">' +
                                         '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
-                                        '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s') + '</strong></span>' +
+                                        '<span class="cn-hero-uptime">Uptime: <strong id="cn-hero-uptime-val">' + esc(rawSt === 'running' ? fmtUptime(getComputedUptimeMs()) : '0s') + '</strong></span>' +
                                     '</div>' +
                                     '<div class="cn-hero-pills">' +
                                         '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
@@ -1472,7 +1511,9 @@
                             '<div class="cn-power-group">' +
                                 '<button type="button" class="cn-pwr-btn start-pill" data-hero-pwr="start" ' + (rawSt === 'running' ? 'disabled' : '') + '>&#9654; Start</button>' +
                                 '<button type="button" class="cn-pwr-btn" data-hero-pwr="restart">&#8635; Restart</button>' +
-                                '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
+                                (rawSt === 'stopping'
+                                    ? '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="kill">&#9724; Kill</button>'
+                                    : '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>') +
                             '</div>' +
                         '</div>' +
                     '</section>';
@@ -1501,7 +1542,7 @@
             });
         } else if (isConsoleOverview) {
             var upNode = heroSlot.querySelector('#cn-hero-uptime-val');
-            if (upNode) upNode.textContent = rawSt === 'running' ? fmtUptime(liveUptimeMs || rs.uptime || 0) : '0s';
+            if (upNode) upNode.textContent = rawSt === 'running' ? fmtUptime(getComputedUptimeMs()) : '0s';
         }
 
         var metSlot = stage.querySelector('#cn-metrics-slot');
@@ -1549,10 +1590,12 @@
     function fetchServerLiveState() {
         var srvRoute = parseServerRoute();
         if (!srvRoute) return;
+        // Avoid overwriting real-time 1s WebSocket telemetry with Redis-cached (20s stale) REST stats
+        if (activeWs && activeWs.readyState === 1 && currentServerRes) return;
         api('/api/client/servers/' + srvRoute.id + '/resources').then(function (r) {
             if (parseServerRoute() && parseServerRoute().id === srvRoute.id && r && r.attributes) {
                 currentServerRes = r.attributes;
-                if (r.attributes.resources) pushTelemetryPoint(r.attributes.resources);
+                if (r.attributes.resources) pushTelemetryPoint(r.attributes.resources, false);
                 updateServerHeroAndTelemetry();
             }
         }).catch(function () {});
@@ -2373,7 +2416,16 @@
         shell.className = 'cn-auth-shell';
         document.body.insertBefore(shell, document.body.firstChild);
 
-        if (window.location.pathname.indexOf('/password') !== -1) authViewMode = 'forgot';
+        var resetToken = '';
+        var resetEmailPrefill = '';
+        var rstMatch = window.location.pathname.match(/^\/auth\/password\/reset\/([^\/]+)/);
+        if (rstMatch && rstMatch[1]) {
+            resetToken = decodeURIComponent(rstMatch[1]);
+            try { resetEmailPrefill = new URLSearchParams(window.location.search).get('email') || ''; } catch (e) {}
+            authViewMode = 'reset';
+        } else if (window.location.pathname.indexOf('/password') !== -1) {
+            authViewMode = 'forgot';
+        }
 
         function stopCooldown() {
             if (signupCooldownTimer) {
@@ -2428,6 +2480,9 @@
             } else if (authViewMode === 'forgot') {
                 heading = 'Reset your password';
                 sub = 'Enter your email address to receive reset instructions.';
+            } else if (authViewMode === 'reset') {
+                heading = 'Set new password';
+                sub = 'Choose a strong password for your panel account.';
             } else if (authViewMode === 'totp') {
                 heading = 'Two-Factor Checkpoint';
                 sub = 'Enter the 6-digit code from your authenticator app.';
@@ -2503,6 +2558,24 @@
                         '<input class="cn-field-input" id="cn-fp-email" type="email" placeholder="you@domain.com" required /></div>' +
                         captchaHtml +
                         '<button type="submit" class="cn-auth-btn-primary" id="cn-fp-submit">Send Reset Link</button>' +
+                        '<button type="button" id="cn-btn-back-signin" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Back to Sign In</button>' +
+                    '</form>';
+            } else if (authViewMode === 'reset') {
+                innerForm =
+                    '<form id="cn-auth-reset-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div><label class="cn-field-lbl" for="cn-rs-email">Email Address</label>' +
+                        '<input class="cn-field-input" id="cn-rs-email" type="email" value="' + esc(resetEmailPrefill) + '" placeholder="you@domain.com" required /></div>' +
+                        '<div><label class="cn-field-lbl" for="cn-rs-pw">New Password</label>' +
+                        '<div class="cn-pw-wrap">' +
+                            '<input class="cn-field-input" id="cn-rs-pw" type="password" minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters" required />' +
+                            '<button type="button" class="cn-pw-eye" data-target="cn-rs-pw">' + EYE_OPEN_SVG + '</button>' +
+                        '</div></div>' +
+                        '<div><label class="cn-field-lbl" for="cn-rs-pw2">Confirm New Password</label>' +
+                        '<div class="cn-pw-wrap">' +
+                            '<input class="cn-field-input" id="cn-rs-pw2" type="password" minlength="8" autocomplete="new-password" placeholder="Repeat password" required />' +
+                            '<button type="button" class="cn-pw-eye" data-target="cn-rs-pw2">' + EYE_OPEN_SVG + '</button>' +
+                        '</div></div>' +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-rs-submit">Update Password</button>' +
                         '<button type="button" id="cn-btn-back-signin" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Back to Sign In</button>' +
                     '</form>';
             } else {
@@ -2726,6 +2799,37 @@
                 };
             }
 
+            var rsForm = shell.querySelector('#cn-auth-reset-form');
+            if (rsForm) {
+                rsForm.onsubmit = function (e) {
+                    e.preventDefault();
+                    var pw1 = shell.querySelector('#cn-rs-pw').value;
+                    var pw2 = shell.querySelector('#cn-rs-pw2').value;
+                    if (pw1 !== pw2) {
+                        renderAuthCard({ type: 'error', text: 'Passwords do not match.' });
+                        return;
+                    }
+                    var btn = shell.querySelector('#cn-rs-submit');
+                    btn.disabled = true; btn.textContent = 'Updating...';
+                    api('/auth/password/reset', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            token: resetToken,
+                            email: shell.querySelector('#cn-rs-email').value.trim(),
+                            password: pw1,
+                            password_confirmation: pw2
+                        })
+                    }).then(function (res) {
+                        if (res && res.redirect_to) { window.location.href = res.redirect_to; return; }
+                        authViewMode = 'signin';
+                        try { window.history.replaceState(null, '', '/auth/login'); } catch (ex) {}
+                        renderAuthCard({ type: 'success', text: 'Password updated! You can now sign in.' });
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Could not reset password.' });
+                    });
+                };
+            }
+
             var totpForm = shell.querySelector('#cn-auth-totp-form');
             if (totpForm) {
                 totpForm.onsubmit = function (e) {
@@ -2931,32 +3035,59 @@
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 return r.text();
             }).then(function (content) {
+                function editorStatsText(val) {
+                    var ln = val ? val.split(/\r\n|\r|\n/).length : 1;
+                    return ln + ' lines &bull; ' + fmtBytes(val ? val.length : 0) + ' &bull; Ctrl+S to save';
+                }
                 slot.innerHTML =
                     '<div class="cn-sub-card">' +
                         '<div class="cn-sub-card-head">' +
-                            '<div><div class="cn-sub-card-title" style="font-family:monospace;">' + esc(filePath) + '</div><div class="cn-mc-sub">Direct Wings file editor</div></div>' +
+                            '<div><div class="cn-sub-card-title" style="font-family:monospace;">' + esc(filePath) + '</div><div class="cn-mc-sub" id="cn-fm-ed-stats">' + editorStatsText(content) + '</div></div>' +
                             '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
                                 '<button type="button" class="cn-btn" id="cn-fm-ed-back">&larr; Back</button>' +
                                 '<button type="button" class="cn-btn light" id="cn-fm-ed-save">Save Content</button>' +
                             '</div>' +
                         '</div>' +
-                        '<textarea id="cn-fm-ed-txt" class="cn-fm-editor-area">' + esc(content) + '</textarea>' +
+                        '<textarea id="cn-fm-ed-txt" class="cn-fm-editor-area" spellcheck="false">' + esc(content) + '</textarea>' +
                     '</div>';
-                slot.querySelector('#cn-fm-ed-back').onclick = function () { fmState.editFile = null; loadFiles(); };
-                slot.querySelector('#cn-fm-ed-save').onclick = function () {
-                    var btn = slot.querySelector('#cn-fm-ed-save');
-                    btn.disabled = true; btn.textContent = 'Saving...';
+                var edArea = slot.querySelector('#cn-fm-ed-txt');
+                var saveBtn = slot.querySelector('#cn-fm-ed-save');
+                var statsEl = slot.querySelector('#cn-fm-ed-stats');
+                var isDirty = false;
+                function doSave() {
+                    saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
                     fetch('/api/client/servers/' + srvId + '/files/write?file=' + encodeURIComponent(filePath), {
                         method: 'POST',
                         credentials: 'same-origin',
                         headers: { 'Content-Type': 'text/plain', 'X-CSRF-TOKEN': csrfToken },
-                        body: slot.querySelector('#cn-fm-ed-txt').value
+                        body: edArea.value
                     }).then(function (r) {
                         if (!r.ok) throw new Error('Save failed (HTTP ' + r.status + ')');
+                        isDirty = false;
+                        if (statsEl) statsEl.innerHTML = editorStatsText(edArea.value);
                         toast('Saved ' + filePath.split('/').pop(), 'success');
                     }).catch(function (e) { toast(e.message, 'error'); })
-                      .finally(function () { btn.disabled = false; btn.textContent = 'Save Content'; });
+                      .finally(function () { saveBtn.disabled = false; saveBtn.textContent = 'Save Content'; });
+                }
+                edArea.oninput = function () {
+                    isDirty = true;
+                    if (statsEl) statsEl.innerHTML = '<span style="color:#fbbf24;">Unsaved</span> &bull; ' + editorStatsText(edArea.value);
                 };
+                edArea.onkeydown = function (ev) {
+                    if ((ev.ctrlKey || ev.metaKey) && String(ev.key).toLowerCase() === 's') {
+                        ev.preventDefault();
+                        doSave();
+                    } else if (ev.key === 'Tab') {
+                        ev.preventDefault();
+                        var s = edArea.selectionStart;
+                        var e = edArea.selectionEnd;
+                        edArea.value = edArea.value.substring(0, s) + '    ' + edArea.value.substring(e);
+                        edArea.selectionStart = edArea.selectionEnd = s + 4;
+                        edArea.oninput();
+                    }
+                };
+                slot.querySelector('#cn-fm-ed-back').onclick = function () { fmState.editFile = null; loadFiles(); };
+                saveBtn.onclick = doSave;
             }).catch(function (err) {
                 fmState.editFile = null;
                 toast(err.message || 'Cannot open file', 'error');
@@ -3175,11 +3306,9 @@
             };
             var uBtn = slot.querySelector('#cn-fm-upload');
             var uInp = slot.querySelector('#cn-fm-uinput');
-            uBtn.onclick = function () { uInp.click(); };
-            uInp.onchange = function () {
-                var files = uInp.files;
+            function uploadFileList(files) {
                 if (!files || !files.length) return;
-                uBtn.disabled = true; uBtn.textContent = 'Uploading...';
+                uBtn.disabled = true; uBtn.textContent = 'Uploading (' + files.length + ')...';
                 api('/api/client/servers/' + srvId + '/files/upload').then(function (r) {
                     var upUrl = r && r.attributes && r.attributes.url;
                     if (!upUrl) throw new Error('Failed to get Wings upload URL.');
@@ -3189,11 +3318,31 @@
                     return fetch(targetUrl, { method: 'POST', body: fd });
                 }).then(function (res) {
                     if (!res.ok) throw new Error('Upload failed (HTTP ' + res.status + ')');
-                    toast('Upload complete!', 'success');
+                    toast('Uploaded ' + files.length + ' file(s)!', 'success');
                     loadFiles();
                 }).catch(function (e) { toast(e.message, 'error'); })
                   .finally(function () { uBtn.disabled = false; uBtn.textContent = 'Upload'; uInp.value = ''; });
-            };
+            }
+            uBtn.onclick = function () { uInp.click(); };
+            uInp.onchange = function () { uploadFileList(uInp.files); };
+
+            var rowsBox = slot.querySelector('.cn-fm-rows');
+            if (rowsBox) {
+                rowsBox.ondragover = function (ev) {
+                    ev.preventDefault();
+                    rowsBox.classList.add('cn-fm-drop-active');
+                };
+                rowsBox.ondragleave = function (ev) {
+                    if (!rowsBox.contains(ev.relatedTarget)) rowsBox.classList.remove('cn-fm-drop-active');
+                };
+                rowsBox.ondrop = function (ev) {
+                    ev.preventDefault();
+                    rowsBox.classList.remove('cn-fm-drop-active');
+                    if (ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files.length) {
+                        uploadFileList(ev.dataTransfer.files);
+                    }
+                };
+            }
         }
 
         function changeDir(nextDir) {
@@ -3283,14 +3432,19 @@
     function renderNativeSettings(srvId, slot) {
         var m = currentServerMeta || {};
         var sftp = m.sftp || {};
-        var sftpHost = sftp.ip ? ('sftp://' + sftp.ip + ':' + (sftp.port || 2022)) : 'Unavailable';
+        var aliasMap = (cfg && cfg.sftp_aliases) || {};
+        var nodeKey = String(m.node || '').trim();
+        var sftpAlias = aliasMap[nodeKey] || aliasMap[nodeKey.toLowerCase()] || aliasMap[sftp.ip] || null;
+        var effIp = (sftpAlias && sftpAlias.host) ? String(sftpAlias.host).trim() : sftp.ip;
+        var effPort = (sftpAlias && sftpAlias.port) ? String(sftpAlias.port).trim() : (sftp.port || 2022);
+        var sftpHost = effIp ? ('sftp://' + effIp + ':' + effPort) : 'Unavailable';
         var sftpUser = (user ? user.username : 'user') + '.' + srvId;
 
         slot.innerHTML =
             '<div class="cn-grid-2">' +
                 '<div class="cn-sub-card">' +
                     '<div class="cn-sub-card-head"><span class="cn-sub-card-title">SFTP Details</span>' +
-                    '<a class="cn-btn light" href="' + esc(sftpHost !== 'Unavailable' ? ('sftp://' + encodeURIComponent(sftpUser) + '@' + sftp.ip + ':' + (sftp.port || 2022)) : '#') + '">Launch SFTP</a></div>' +
+                    '<a class="cn-btn light" href="' + esc(sftpHost !== 'Unavailable' ? ('sftp://' + encodeURIComponent(sftpUser) + '@' + effIp + ':' + effPort) : '#') + '">Launch SFTP</a></div>' +
                     '<div><label class="cn-field-lbl">Server Address</label><div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(sftpHost) + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(sftpHost) + '">Copy</button></div></div>' +
                     '<div><label class="cn-field-lbl">Username</label><div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(sftpUser) + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(sftpUser) + '">Copy</button></div></div>' +
                     '<div class="cn-sub-card-sub">Your SFTP password is the same password you use to access this panel.</div>' +
@@ -3578,6 +3732,13 @@
             slot.querySelector('#cn-sc-new').onclick = function () {
                 openModal('Create Schedule',
                     '<input id="cn-sc-name" class="cn-field-input" placeholder="Schedule name (e.g. Daily Restart)" required />' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                        '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="*/5 * * * *">Every 5m</button>' +
+                        '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="0 * * * *">Hourly</button>' +
+                        '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="0 */6 * * *">Every 6h</button>' +
+                        '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="0 0 * * *">Daily Midnight</button>' +
+                        '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="0 0 * * 0">Weekly</button>' +
+                    '</div>' +
                     '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">' +
                         '<input id="cn-sc-m" class="cn-field-input" value="0" title="Minute" />' +
                         '<input id="cn-sc-h" class="cn-field-input" value="*/6" title="Hour" />' +
@@ -3589,6 +3750,16 @@
                     toggleSwitchHtml('cn-sc-act', 'Schedule enabled', true) +
                     '<button type="button" class="cn-btn light" id="cn-sc-go">Create Schedule</button>',
                     function (mb) {
+                        mb.querySelectorAll('.cn-sc-preset').forEach(function (pb) {
+                            pb.onclick = function () {
+                                var pts = pb.getAttribute('data-cron').split(' ');
+                                mb.querySelector('#cn-sc-m').value = pts[0] || '*';
+                                mb.querySelector('#cn-sc-h').value = pts[1] || '*';
+                                mb.querySelector('#cn-sc-dm').value = pts[2] || '*';
+                                mb.querySelector('#cn-sc-mo').value = pts[3] || '*';
+                                mb.querySelector('#cn-sc-dw').value = pts[4] || '*';
+                            };
+                        });
                         mb.querySelector('#cn-sc-go').onclick = function () {
                             api('/api/client/servers/' + srvId + '/schedules', {
                                 method: 'POST',
@@ -3816,7 +3987,8 @@
             activeMcTab = null;
             consoleLogs = [];
             telemetrySamples = [];
-            liveUptimeMs = 0;
+            uptimeBaseMs = 0;
+            uptimeAnchorTs = 0;
             lastNetBytes = null;
             lastNetTs = 0;
             document.body.classList.remove('cn-mc-active');
@@ -3859,7 +4031,8 @@
             activeMcTab = null;
             consoleLogs = [];
             telemetrySamples = [];
-            liveUptimeMs = 0;
+            uptimeBaseMs = 0;
+            uptimeAnchorTs = 0;
             lastNetBytes = null;
             lastNetTs = 0;
             document.body.classList.remove('cn-mc-active');
@@ -3898,11 +4071,11 @@
                 serverResTimer = setInterval(fetchServerLiveState, 2000);
                 if (uptimeTicker) clearInterval(uptimeTicker);
                 uptimeTicker = setInterval(function () {
-                    if (currentServerRes && currentServerRes.current_state === 'running') {
-                        liveUptimeMs += 1000;
-                        var upEl = document.getElementById('cn-hero-uptime-val');
-                        if (upEl) upEl.textContent = fmtUptime(liveUptimeMs);
-                    }
+                    var upEl = document.getElementById('cn-hero-uptime-val');
+                    if (!upEl) return;
+                    upEl.textContent = (currentServerRes && currentServerRes.current_state === 'running')
+                        ? fmtUptime(getComputedUptimeMs())
+                        : '0s';
                 }, 1000);
             });
         } else {

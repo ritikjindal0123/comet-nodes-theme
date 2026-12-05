@@ -179,6 +179,38 @@
                     </div>
                     <p class="text-muted small">Discord Developer Portal Redirect URI: <code>{{ url('/comet-oauth/discord/callback') }}</code></p>
                 </div>
+            </div>
+
+            <div class="box box-warning">
+                <div class="box-header with-border">
+                    <h3 class="box-title">Node SFTP Alias Overrides</h3>
+                </div>
+                <div class="box-body">
+                    <p class="text-muted small">Set a custom SFTP hostname/IP and port per node (for example when using Cloudflare proxy or dedicated SFTP domains). Leave blank to show the node's default SFTP address.</p>
+                    @forelse($nodes as $nd)
+                        @php
+                            $row = $sftpAliases[(string) $nd->id] ?? $sftpAliases[$nd->name] ?? $sftpAliases[$nd->fqdn] ?? ['host' => '', 'port' => ''];
+                        @endphp
+                        <div class="row" style="margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #f4f4f4;">
+                            <div class="col-sm-4">
+                                <strong>{{ $nd->name }}</strong>
+                                <div class="text-muted small"><code>{{ $nd->fqdn }}</code></div>
+                            </div>
+                            <div class="col-sm-5">
+                                <input type="text" name="sftp_aliases[{{ $nd->id }}][host]" class="form-control"
+                                       value="{{ old('sftp_aliases.' . $nd->id . '.host', $row['host'] ?? '') }}"
+                                       placeholder="Custom SFTP IP/Domain (e.g. sftp.cometnodes.in)" />
+                            </div>
+                            <div class="col-sm-3">
+                                <input type="text" name="sftp_aliases[{{ $nd->id }}][port]" class="form-control"
+                                       value="{{ old('sftp_aliases.' . $nd->id . '.port', $row['port'] ?? '') }}"
+                                       placeholder="Port (2022)" />
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-muted">No Pterodactyl nodes found yet.</p>
+                    @endforelse
+                </div>
                 <div class="box-footer">
                     <button type="submit" class="btn btn-primary pull-right">Save All Settings</button>
                 </div>

@@ -1062,7 +1062,7 @@ body.cn-route-server .cn-navbar-inner {
 }
 
 .cn-hero-uptime { font-size: 12px; color: var(--cn-secondary); white-space: nowrap; }
-.cn-hero-uptime strong { color: var(--cn-text); font-weight: 600; font-family: ui-monospace, monospace; }
+.cn-hero-uptime strong { color: var(--cn-text); font-weight: 600; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; display: inline-block; min-width: 68px; text-align: right; }
 
 .cn-hero-pills { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
@@ -1924,8 +1924,10 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 }
 
 .cn-compact-btn.start { background: rgba(16, 46, 38, 0.9); border-color: rgba(52, 211, 153, 0.4); color: #6ee7b7; }
-.cn-compact-btn.stop { background: #e11d48; border-color: #f43f5e; color: #ffffff; }
+.cn-compact-btn.stop, .cn-compact-btn.kill { background: #e11d48; border-color: #f43f5e; color: #ffffff; }
 .cn-compact-btn:disabled { opacity: 0.4; cursor: default; }
+
+.cn-fm-drop-active { outline: 2px dashed #38bdf8; outline-offset: 6px; border-radius: 14px; background: rgba(56, 189, 248, 0.04); }
 
 @media (max-width: 560px) {
     .cn-compact-strip { border-radius: 14px; padding: 10px 12px; }

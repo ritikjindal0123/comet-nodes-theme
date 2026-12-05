@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Crypt;
+use Pterodactyl\Models\Node;
 use Pterodactyl\Http\Controllers\Controller;
 use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 
@@ -20,6 +21,7 @@ class CometThemeController extends Controller
         'comet:loader_enabled' => '1',
         'comet:accent_color' => '#38bdf8',
         'comet:egg_banners' => '{}',
+        'comet:sftp_aliases' => '{}',
         'comet:oauth_auto_register' => '1',
         'comet:oauth_self_register' => '1',
         'comet:oauth_google_enabled' => '0',
@@ -34,9 +36,14 @@ class CometThemeController extends Controller
 
     public function index(): View
     {
+        $nodes = Node::query()->select(['id', 'name', 'fqdn'])->orderBy('id')->get();
+        $rawAliases = json_decode((string) $this->settings->get('settings::comet:sftp_aliases', '{}'), true) ?: [];
+
         return view('admin.comet.index', [
             'comet' => $this->getConfigArray(),
             'oauthAdmin' => $this->getAdminOAuthArray(),
+            'nodes' => $nodes,
+            'sftpAliases' => $rawAliases,
         ]);
     }
 
@@ -50,6 +57,9 @@ class CometThemeController extends Controller
             'loader_enabled' => 'nullable|boolean',
             'accent_color' => ['nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'egg_banners' => 'nullable|string|max:12000',
+            'sftp_aliases' => 'nullable|array',
+            'sftp_aliases.*.host' => 'nullable|string|max:191',
+            'sftp_aliases.*.port' => 'nullable|string|max:10',
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,svg,webp|max:2048',
             'favicon_file' => 'nullable|file|mimes:ico,png,svg,webp|max:1024',
             'oauth_auto_register' => 'nullable|boolean',
@@ -97,6 +107,31 @@ class CometThemeController extends Controller
         $this->settings->set('settings::comet:loader_enabled', $request->boolean('loader_enabled') ? '1' : '0');
         $this->settings->set('settings::comet:accent_color', $validated['accent_color'] ?? '#38bdf8');
         $this->settings->set('settings::comet:egg_banners', $bannersJson);
+
+        // Save Node SFTP Alias overrides (keyed cleanly by node ID + name/FQDN lookup)
+        $cleanAliases = [];
+        $submittedAliases = $request->input('sftp_aliases', []);
+        if (is_array($submittedAliases)) {
+            $nodesById = Node::query()->select(['id', 'name', 'fqdn'])->get()->keyBy('id');
+            foreach ($submittedAliases as $nid => $cfgRow) {
+                if (!is_array($cfgRow)) {
+                    continue;
+                }
+                $h = trim((string) ($cfgRow['host'] ?? ''));
+                $h = preg_replace('#^sftp://#i', '', $h);
+                $p = preg_replace('/[^0-9]/', '', (string) ($cfgRow['port'] ?? ''));
+                if ($h !== '' || $p !== '') {
+                    $entry = ['host' => $h, 'port' => $p];
+                    $cleanAliases[(string) $nid] = $entry;
+                    if (isset($nodesById[(int) $nid])) {
+                        $nd = $nodesById[(int) $nid];
+                        $cleanAliases[$nd->name] = $entry;
+                        $cleanAliases[$nd->fqdn] = $entry;
+                    }
+                }
+            }
+        }
+        $this->settings->set('settings::comet:sftp_aliases', json_encode($cleanAliases));
 
         // Save OAuth2 settings (secrets encrypted at rest; blank keeps existing secret)
         $this->settings->set('settings::comet:oauth_auto_register', $request->boolean('oauth_auto_register') ? '1' : '0');
@@ -153,6 +188,7 @@ class CometThemeController extends Controller
             'loader_enabled' => $this->settings->get('settings::comet:loader_enabled', '1') === '1',
             'accent_color' => (string) $this->settings->get('settings::comet:accent_color', '#38bdf8'),
             'egg_banners' => json_decode((string) $this->settings->get('settings::comet:egg_banners', '{}'), true) ?: [],
+            'sftp_aliases' => json_decode((string) $this->settings->get('settings::comet:sftp_aliases', '{}'), true) ?: [],
             'oauth' => [
                 'google' => $googleReady,
                 'discord' => $discordReady,
