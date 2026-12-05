@@ -50,7 +50,10 @@ body.cn-panel-active {
 
 .hidden { display: none !important; }
 
-/* Hide stock Pterodactyl navigation bars, scrollbars & footer globally when Comet shell runs */
+/* Hide stock Pterodactyl navigation bars, scrollbars, ProgressBar & footer globally */
+body [class*="ProgressBar__"],
+body [class*="ProgressBar-"],
+body [class*="BarFill"],
 body.cn-panel-active #app [class*="NavigationBar__"],
 body.cn-panel-active #app nav[class*="NavigationBar"],
 body.cn-panel-active footer,
@@ -1702,6 +1705,92 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     outline: none !important;
     border-color: #3a4d6e !important;
     box-shadow: none !important;
+}
+
+/* Dark Context Menus / Dropdowns / Portals (kills white dropdown menus in File Manager) */
+#app .bg-white,
+#modal-portal .bg-white,
+#app [class*="DropdownMenu__Menu"],
+#modal-portal [class*="DropdownMenu__Menu"],
+#app [role="menu"],
+#modal-portal [role="menu"] {
+    background-color: #14171e !important;
+    border: 1px solid #262b36 !important;
+    color: var(--cn-text) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.88) !important;
+}
+
+#app .bg-white *,
+#modal-portal .bg-white *,
+#app [class*="DropdownMenu__Menu"] button,
+#app [class*="DropdownMenu__Menu"] a,
+#modal-portal [class*="DropdownMenu__Menu"] button,
+#modal-portal [class*="DropdownMenu__Menu"] a,
+[class*="DropdownButtonRow"] {
+    color: #d1d5db !important;
+    background-color: transparent !important;
+}
+
+#app [class*="DropdownMenu__Menu"] button:hover,
+#app [class*="DropdownMenu__Menu"] a:hover,
+#modal-portal [class*="DropdownMenu__Menu"] button:hover,
+#modal-portal [class*="DropdownMenu__Menu"] a:hover,
+[class*="DropdownButtonRow"]:hover {
+    background-color: #1c202a !important;
+    color: #ffffff !important;
+}
+
+#app .text-neutral-700,
+#modal-portal .text-neutral-700,
+#app .text-gray-700,
+#modal-portal .text-gray-700 {
+    color: #d1d5db !important;
+}
+
+/* Move File Parent/Folder Helper inside #modal-portal */
+.cn-move-helper {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 11px;
+    background: #0a0c10;
+    border: 1px solid var(--cn-border);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.cn-move-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #38bdf8;
+}
+
+.cn-move-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.cn-move-chip {
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid #232834;
+    background: #14171e;
+    color: #e5e7eb;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.cn-move-chip:hover,
+.cn-move-chip.active {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(56, 189, 248, 0.14);
+    color: #38bdf8;
 }
 
 #app button[class*="Button__Style-"],

@@ -408,6 +408,22 @@
                 }
             }
         });
+        // 3. Kill Pterodactyl's cyan ProgressBar line globally on every page/route
+        document.querySelectorAll('#app [class*="ProgressBar"], #app [class*="BarFill"], #app div').forEach(function (el) {
+            if (el.getAttribute('data-cn-hidden-nav')) return;
+            var cls = String(el.className || '');
+            if (/ProgressBar|BarFill/i.test(cls)) {
+                el.setAttribute('data-cn-hidden-nav', '1');
+                return;
+            }
+            var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            if (r && r.height > 0 && r.height <= 6 && r.width >= 30 && !el.children.length) {
+                var bg = parseRgb(window.getComputedStyle(el).backgroundColor);
+                if (bg && bg.b > 170 && bg.r < 140) {
+                    el.setAttribute('data-cn-hidden-nav', '1');
+                }
+            }
+        });
     }
 
     function navigateSpa(targetPath) {
@@ -958,45 +974,177 @@
         return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] !== undefined ? Number(m[4]) : 1 };
     }
 
-    function skinSubpageElements() {
-        var roots = [document.getElementById('app'), document.getElementById('modal-portal')].filter(Boolean);
-        roots.forEach(function (appRoot) {
-        appRoot.querySelectorAll('button, a[role="button"]').forEach(function (btn) {
-            if (btn.dataset.cnSkinBtn) return;
-            var cs = window.getComputedStyle(btn);
-            var bg = parseRgb(cs.backgroundColor);
-            if (!bg || bg.a < 0.2) return;
-            btn.dataset.cnSkinBtn = '1';
-            btn.style.setProperty('border-radius', '9px', 'important');
-            btn.style.setProperty('font-weight', '600', 'important');
-            if (bg.b > bg.r + 35 && bg.b > 120) {
-                btn.style.setProperty('background', '#38bdf8', 'important');
-                btn.style.setProperty('color', '#06111c', 'important');
-                btn.style.setProperty('border', '1px solid #38bdf8', 'important');
-                btn.style.setProperty('font-weight', '700', 'important');
-            } else if (bg.r > bg.g + 45 && bg.r > 120) {
-                btn.style.setProperty('background', 'rgba(48, 16, 26, 0.72)', 'important');
-                btn.style.setProperty('border', '1px solid rgba(244, 63, 94, 0.36)', 'important');
-                btn.style.setProperty('color', '#fda4af', 'important');
-            } else if (bg.r >= 35 && bg.r <= 125 && bg.g >= 35 && bg.g <= 125 && bg.b >= 40 && bg.b <= 145) {
-                btn.style.setProperty('background', '#14171e', 'important');
-                btn.style.setProperty('border', '1px solid #222630', 'important');
-                btn.style.setProperty('color', '#f3f4f6', 'important');
+    function setReactInputValue(inp, val) {
+        try {
+            var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+            setter.call(inp, val);
+        } catch (e) {
+            inp.value = val;
+        }
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function computeRelativeMovePath(fromDir, toDir, fileName) {
+        var norm = function (p) {
+            return String(p || '/').replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+        };
+        var fParts = norm(fromDir);
+        var tParts = norm(toDir);
+        var i = 0;
+        while (i < fParts.length && i < tParts.length && fParts[i] === tParts[i]) i++;
+        var ups = fParts.length - i;
+        var rel = [];
+        for (var u = 0; u < ups; u++) rel.push('..');
+        for (var j = i; j < tParts.length; j++) rel.push(tParts[j]);
+        rel.push(fileName);
+        return rel.length === 1 ? ('./' + rel[0]) : rel.join('/');
+    }
+
+    function injectMoveFolderHelper(modalRoot) {
+        var srvRoute = parseServerRoute();
+        if (!srvRoute || srvRoute.sub !== 'files') return;
+        var inp = modalRoot.querySelector('input[name="name"]');
+        if (!inp || modalRoot.querySelector('#cn-move-helper')) return;
+
+        var modalTxt = (modalRoot.textContent || '').toLowerCase();
+        var isMove = modalTxt.indexOf('move') !== -1 || modalTxt.indexOf('new path') !== -1 || (inp.value && inp.value.indexOf('/') !== -1);
+        if (!isMove) return;
+
+        var rawHash = (window.location.hash || '').replace(/^#/, '');
+        var curDir = '/' + rawHash.replace(/^\/+|\/+$/g, '');
+        if (curDir === '') curDir = '/';
+        var baseName = (inp.value || '').split('/').pop() || 'file';
+
+        var helper = document.createElement('div');
+        helper.id = 'cn-move-helper';
+        helper.className = 'cn-move-helper';
+
+        function applyDest(destDir) {
+            var rel = computeRelativeMovePath(curDir, destDir, baseName);
+            setReactInputValue(inp, rel);
+            helper.querySelectorAll('.cn-move-chip[data-dest]').forEach(function (c) {
+                c.classList.toggle('active', c.getAttribute('data-dest') === destDir);
+            });
+        }
+
+        function renderDirChips(browseDir, folders) {
+            var parentParts = curDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+            var parentDir = parentParts.length > 0 ? ('/' + parentParts.slice(0, -1).join('/')) : '/';
+
+            var quickHtml = '';
+            if (curDir !== '/') {
+                quickHtml += '<button type="button" class="cn-move-chip" data-dest="' + esc(parentDir) + '">&uarr; .. (Parent Folder)</button>';
+                quickHtml += '<button type="button" class="cn-move-chip" data-dest="/">/ (Root Folder)</button>';
             }
+
+            var browseUpParts = browseDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+            var browseUp = browseUpParts.length > 0 ? ('/' + browseUpParts.slice(0, -1).join('/')) : '/';
+
+            var subHtml = '';
+            if (browseDir !== '/') {
+                subHtml += '<button type="button" class="cn-move-chip" data-open="' + esc(browseUp) + '">.. Open Parent</button>';
+            }
+            (folders || []).forEach(function (f) {
+                var full = (browseDir === '/' ? '' : browseDir) + '/' + f;
+                subHtml += '<button type="button" class="cn-move-chip" data-dest="' + esc(full) + '">/' + esc(f) + '</button>';
+            });
+
+            helper.innerHTML =
+                '<div class="cn-move-title">Quick Move Destination (Current: ' + esc(curDir) + ')</div>' +
+                (quickHtml ? '<div class="cn-move-chips">' + quickHtml + '</div>' : '') +
+                '<div class="cn-move-title" style="color:var(--cn-secondary);margin-top:2px;">Browse Folder: ' + esc(browseDir) + '</div>' +
+                '<div class="cn-move-chips">' + (subHtml || '<span style="font-size:11.5px;color:var(--cn-muted);">No subfolders here</span>') + '</div>';
+
+            helper.querySelectorAll('[data-dest]').forEach(function (btn) {
+                btn.onclick = function () { applyDest(btn.getAttribute('data-dest')); };
+            });
+            helper.querySelectorAll('[data-open]').forEach(function (btn) {
+                btn.onclick = function () { loadFolders(btn.getAttribute('data-open')); };
+            });
+        }
+
+        function loadFolders(dir) {
+            renderDirChips(dir, []);
+            api('/api/client/servers/' + srvRoute.id + '/files/list?directory=' + encodeURIComponent(dir)).then(function (r) {
+                var list = (r && r.data) || [];
+                var dirs = list.filter(function (x) { return x.attributes && !x.attributes.is_file; })
+                    .map(function (x) { return x.attributes.name; })
+                    .slice(0, 14);
+                renderDirChips(dir, dirs);
+            }).catch(function () {});
+        }
+
+        var parentNode = inp.parentNode;
+        if (parentNode && parentNode.parentNode) {
+            parentNode.parentNode.insertBefore(helper, parentNode.nextSibling);
+            loadFolders(curDir !== '/' ? ('/' + curDir.replace(/^\/+|\/+$/g, '').split('/').slice(0, -1).join('/')) : '/');
+        }
+    }
+
+    function skinSubpageElements() {
+        var srvRoute = parseServerRoute();
+        var isFiles = srvRoute && srvRoute.sub === 'files';
+        var roots = [document.getElementById('app'), document.getElementById('modal-portal')].filter(Boolean);
+
+        roots.forEach(function (appRoot) {
+            appRoot.querySelectorAll('button, a[role="button"]').forEach(function (btn) {
+                if (btn.dataset.cnSkinBtn) return;
+                var cs = window.getComputedStyle(btn);
+                var bg = parseRgb(cs.backgroundColor);
+                if (!bg || bg.a < 0.2) return;
+                if (btn.closest('[role="menu"], [class*="DropdownMenu"]')) {
+                    btn.dataset.cnSkinBtn = '1';
+                    btn.style.setProperty('background', 'transparent', 'important');
+                    btn.style.setProperty('color', '#e5e7eb', 'important');
+                    return;
+                }
+                btn.dataset.cnSkinBtn = '1';
+                btn.style.setProperty('border-radius', '9px', 'important');
+                btn.style.setProperty('font-weight', '600', 'important');
+                var label = (btn.textContent || '').trim();
+                var isSecondaryFileBtn = isFiles && /^(Create Directory|New File|Trash|Move|Archive)$/i.test(label);
+                if (isSecondaryFileBtn) {
+                    btn.style.setProperty('background', '#14171e', 'important');
+                    btn.style.setProperty('border', '1px solid #222630', 'important');
+                    btn.style.setProperty('color', '#f3f4f6', 'important');
+                } else if (bg.b > bg.r + 35 && bg.b > 120) {
+                    btn.style.setProperty('background', '#38bdf8', 'important');
+                    btn.style.setProperty('color', '#06111c', 'important');
+                    btn.style.setProperty('border', '1px solid #38bdf8', 'important');
+                    btn.style.setProperty('font-weight', '700', 'important');
+                } else if (bg.r > bg.g + 45 && bg.r > 120) {
+                    btn.style.setProperty('background', 'rgba(48, 16, 26, 0.72)', 'important');
+                    btn.style.setProperty('border', '1px solid rgba(244, 63, 94, 0.36)', 'important');
+                    btn.style.setProperty('color', '#fda4af', 'important');
+                } else if (bg.r >= 35 && bg.r <= 125 && bg.g >= 35 && bg.g <= 125 && bg.b >= 40 && bg.b <= 145) {
+                    btn.style.setProperty('background', '#14171e', 'important');
+                    btn.style.setProperty('border', '1px solid #222630', 'important');
+                    btn.style.setProperty('color', '#f3f4f6', 'important');
+                }
+            });
+
+            appRoot.querySelectorAll('div, section, form').forEach(function (box) {
+                if (box.dataset.cnSkinBox || box.closest('[data-cn-hidden-nav], [data-cn-hidden-subnav]')) return;
+                var cs = window.getComputedStyle(box);
+                var bg = parseRgb(cs.backgroundColor);
+                if (!bg || bg.a < 0.4) return;
+                if (bg.r > 215 && bg.g > 215 && bg.b > 215) {
+                    box.dataset.cnSkinBox = '1';
+                    box.style.setProperty('background-color', '#14171e', 'important');
+                    box.style.setProperty('border', '1px solid #262b36', 'important');
+                    box.style.setProperty('color', '#f3f4f6', 'important');
+                    box.style.setProperty('border-radius', '12px', 'important');
+                } else if (bg.r >= 28 && bg.r <= 95 && bg.g >= 30 && bg.g <= 105 && bg.b >= 36 && bg.b <= 125) {
+                    box.dataset.cnSkinBox = '1';
+                    box.style.setProperty('background-color', '#111318', 'important');
+                    box.style.setProperty('border-color', '#1e222b', 'important');
+                }
+            });
         });
 
-        appRoot.querySelectorAll('div, section, form').forEach(function (box) {
-            if (box.dataset.cnSkinBox || box.closest('[data-cn-hidden-nav], [data-cn-hidden-subnav]')) return;
-            var cs = window.getComputedStyle(box);
-            var bg = parseRgb(cs.backgroundColor);
-            if (!bg || bg.a < 0.4) return;
-            if (bg.r >= 28 && bg.r <= 95 && bg.g >= 30 && bg.g <= 105 && bg.b >= 36 && bg.b <= 125) {
-                box.dataset.cnSkinBox = '1';
-                box.style.setProperty('background-color', '#111318', 'important');
-                box.style.setProperty('border-color', '#1e222b', 'important');
-            }
-        });
-        });
+        var portal = document.getElementById('modal-portal');
+        if (portal) injectMoveFolderHelper(portal);
     }
 
     var lastNetBytes = null;
@@ -1468,7 +1616,7 @@
     }
 
     function renderModrinthSuiteModule(uuid, container, itemType, opts) {
-        var mode = 'installed';
+        var mode = 'browse';
         var query = '';
         var loader = opts.hasLoaders ? 'fabric' : '';
         var subkind = opts.hasSubkind ? 'datapack' : '';
@@ -1484,8 +1632,8 @@
                     '<div><div style="font-size:15px;font-weight:700;">Installed ' + esc(opts.title) + ' (' + list.length + ')</div>' +
                     '<div class="cn-mc-sub">' + esc(opts.sublabel) + '</div></div>' +
                     '<div style="display:flex;gap:6px;">' +
-                        '<button type="button" class="cn-mc-nav-pill active" data-plm="installed">Installed</button>' +
                         '<button type="button" class="cn-mc-nav-pill" data-plm="browse">Browse Modrinth</button>' +
+                        '<button type="button" class="cn-mc-nav-pill active" data-plm="installed">Installed (' + list.length + ')</button>' +
                     '</div></div>';
 
                 var rows = list.length ? list.map(function (pl) {
@@ -1552,8 +1700,8 @@
                         '<button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button>' +
                     '</div>' +
                     '<div style="display:flex;gap:6px;">' +
-                        '<button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button>' +
                         '<button type="button" class="cn-mc-nav-pill active" data-plm="browse">Browse Modrinth</button>' +
+                        '<button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button>' +
                     '</div></div>' +
                 '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching ' + esc(opts.title.toLowerCase()) + ' from Modrinth...</div></div></div>';
 
