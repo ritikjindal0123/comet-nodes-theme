@@ -1036,6 +1036,7 @@ body.cn-route-server .cn-navbar-inner {
 .cn-console-bar-title { font-size: 13px; font-weight: 600; color: var(--cn-secondary); }
 
 /* Live WebSocket Console Container overrides (NO stock ugly boxes) */
+body.cn-route-server.cn-tab-console [data-cn-console-hidden="1"],
 body.cn-route-server.cn-tab-console #app [class*="PowerButtons"],
 body.cn-route-server.cn-tab-console #app [class*="StatBlock"] {
     display: none !important;

@@ -375,19 +375,29 @@
 
     function forceHidePterodactylNativeNav() {
         if (!user) return;
-        var logoEl = document.querySelector('#app #logo');
-        if (logoEl) {
-            var navRoot = logoEl.closest('div[class]');
-            if (navRoot && navRoot.parentElement && navRoot.parentElement.id !== 'app') {
-                navRoot = navRoot.parentElement;
-            }
-            if (navRoot && navRoot.id !== 'app') {
-                navRoot.setAttribute('data-cn-hidden-nav', '1');
+        // 1. Hide top NavigationBar structurally (works even when Webpack hashes class names)
+        var anchor = document.querySelector('#app #logo') || document.querySelector('#app a[href="/account"]');
+        if (anchor) {
+            var cur = anchor;
+            while (cur && cur.parentElement && cur.parentElement.id !== 'app') {
+                var p = cur.parentElement;
+                var rect = cur.getBoundingClientRect ? cur.getBoundingClientRect() : null;
+                if (rect && rect.height >= 36 && rect.height <= 110 && rect.width >= window.innerWidth * 0.7 && !cur.querySelector('.xterm, form')) {
+                    cur.setAttribute('data-cn-hidden-nav', '1');
+                    break;
+                }
+                cur = p;
             }
         }
-        document.querySelectorAll('#app [class*="SubNavigation"], #app nav').forEach(function (el) {
-            if (el.querySelector('a[href^="/server/"]')) {
-                el.setAttribute('data-cn-hidden-subnav', '1');
+        // 2. Keep SubNavigation clickable offscreen so SPA links work cleanly without ugly scrollbars
+        document.querySelectorAll('#app [class*="SubNavigation"], #app nav, #app div').forEach(function (el) {
+            if (el.getAttribute('data-cn-hidden-subnav')) return;
+            var srvLinks = el.querySelectorAll('a[href^="/server/"]');
+            if (srvLinks.length >= 3 && !el.querySelector('.xterm, form, input')) {
+                var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+                if (r && r.height > 0 && r.height <= 90) {
+                    el.setAttribute('data-cn-hidden-subnav', '1');
+                }
             }
         });
     }
@@ -683,7 +693,7 @@
 
     function renderDashboardCards() {
         var grid = document.getElementById('cn-server-grid');
-        if (!grid) return;
+        if (!grid || grid.querySelector('.cn-more-menu.open')) return;
         var q = dashSearch.trim().toLowerCase();
 
         var filtered = dashServers.filter(function (s) {
@@ -784,42 +794,97 @@
         });
     }
 
-    // 8. 1:1 SERVER HERO CARD, METRIC CARDS, CONSOLE HEADER & STACKED TELEMETRY CHARTS
+    // 8. 1:1 SERVER HERO CARD, METRIC CARDS, CONSOLE ISOLATION & STACKED TELEMETRY CHARTS
     function hideStockServerClutter() {
         var srvRoute = parseServerRoute();
-        if (!srvRoute || srvRoute.sub !== 'console' || activeMcTab) return;
+        if (!srvRoute || activeMcTab) return;
 
-        // 1. Hide bright stock Start/Restart/Stop power buttons wrapper
-        document.querySelectorAll('#app button').forEach(function (b) {
-            var txt = (b.textContent || '').trim().toLowerCase();
-            if ((txt === 'start' || txt === 'restart' || txt === 'stop') && b.parentElement && b.parentElement.querySelectorAll('button').length >= 2) {
-                var par = b.parentElement;
-                if (!par.querySelector('.xterm, [class*="Terminal"], [class*="Console"]')) {
-                    par.style.display = 'none';
-                    if (par.parentElement && par.parentElement.children.length <= 2 && !par.parentElement.querySelector('.xterm, [class*="Terminal"], [class*="Console"]')) {
-                        par.parentElement.style.display = 'none';
+        if (srvRoute.sub === 'console') {
+            // Ancestor-Tree Terminal Isolation: keep ONLY live WebSocket Terminal + Command Input in #app!
+            var termAnchor = document.querySelector('#app .xterm') || document.querySelector('#app input[placeholder*="command" i]');
+            if (termAnchor) {
+                var termBox = termAnchor;
+                while (termBox && termBox.parentElement && termBox.parentElement.id !== 'app') {
+                    if (termBox.querySelector('.xterm') && termBox.querySelector('input')) break;
+                    termBox = termBox.parentElement;
+                }
+                if (termBox && termBox.id !== 'app') {
+                    termBox.style.setProperty('width', '100%', 'important');
+                    termBox.style.setProperty('max-width', 'none', 'important');
+                    termBox.style.setProperty('grid-column', '1 / -1', 'important');
+                    termBox.style.setProperty('margin', '0', 'important');
+                    termBox.style.setProperty('background', '#06090e', 'important');
+                    termBox.style.setProperty('border', '1px solid #1a2233', 'important');
+                    termBox.style.setProperty('border-radius', '0 0 14px 14px', 'important');
+                    termBox.style.setProperty('overflow', 'hidden', 'important');
+
+                    var cur = termBox;
+                    while (cur && cur.parentElement && cur.id !== 'app') {
+                        var par = cur.parentElement;
+                        if (par.querySelector('[data-cn-hidden-nav], [data-cn-hidden-subnav]')) break;
+                        par.style.setProperty('display', 'block', 'important');
+                        par.style.setProperty('width', '100%', 'important');
+                        par.style.setProperty('max-width', 'none', 'important');
+                        par.style.setProperty('margin', '0', 'important');
+                        par.style.setProperty('padding', '0', 'important');
+                        Array.prototype.forEach.call(par.children, function (sib) {
+                            if (sib !== cur && !sib.getAttribute('data-cn-hidden-subnav') && !sib.querySelector('[data-cn-hidden-subnav]')) {
+                                sib.setAttribute('data-cn-console-hidden', '1');
+                            }
+                        });
+                        cur = par;
                     }
                 }
             }
-        });
+            return;
+        }
 
-        // 2. Hide stock non-terminal canvases (Chart.js graphs) — NEVER touch .xterm terminal canvas!
-        document.querySelectorAll('#app canvas').forEach(function (cv) {
-            if (!cv.closest('.xterm, [class*="Terminal"], [class*="Console"]')) {
-                var box = cv.closest('div[class]');
-                if (box) box.style.display = 'none';
+        // Re-skin classic Pterodactyl subpages (/files, /databases, /backups, /startup, /settings, etc.)
+        skinSubpageElements();
+    }
+
+    function parseRgb(str) {
+        var m = String(str || '').match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+        if (!m) return null;
+        return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]), a: m[4] !== undefined ? Number(m[4]) : 1 };
+    }
+
+    function skinSubpageElements() {
+        var appRoot = document.getElementById('app');
+        if (!appRoot) return;
+        appRoot.querySelectorAll('button, a[role="button"]').forEach(function (btn) {
+            if (btn.dataset.cnSkinBtn) return;
+            var cs = window.getComputedStyle(btn);
+            var bg = parseRgb(cs.backgroundColor);
+            if (!bg || bg.a < 0.2) return;
+            btn.dataset.cnSkinBtn = '1';
+            btn.style.setProperty('border-radius', '9px', 'important');
+            btn.style.setProperty('font-weight', '600', 'important');
+            if (bg.b > bg.r + 35 && bg.b > 120) {
+                btn.style.setProperty('background', '#7dd3fc', 'important');
+                btn.style.setProperty('color', '#06111c', 'important');
+                btn.style.setProperty('border', '1px solid #7dd3fc', 'important');
+                btn.style.setProperty('font-weight', '700', 'important');
+            } else if (bg.r > bg.g + 45 && bg.r > 120) {
+                btn.style.setProperty('background', 'rgba(48, 16, 26, 0.72)', 'important');
+                btn.style.setProperty('border', '1px solid rgba(244, 63, 94, 0.36)', 'important');
+                btn.style.setProperty('color', '#fda4af', 'important');
+            } else if (bg.r >= 35 && bg.r <= 125 && bg.g >= 35 && bg.g <= 125 && bg.b >= 40 && bg.b <= 145) {
+                btn.style.setProperty('background', '#121826', 'important');
+                btn.style.setProperty('border', '1px solid #1e2a40', 'important');
+                btn.style.setProperty('color', '#f8fafc', 'important');
             }
         });
 
-        // 3. Hide stock StatBlock cards (Address, Uptime, CPU Load, Memory, Disk, Network)
-        document.querySelectorAll('#app p, #app span').forEach(function (lbl) {
-            var t = (lbl.textContent || '').trim();
-            if (/^(Address|Uptime|CPU Load|Memory|Disk|Network \(Inbound\)|Network \(Outbound\))$/i.test(t)) {
-                var tile = lbl.closest('div[class*="StatBlock"], div[class*="GreyRowBox"], div[class*="rounded"]');
-                if (!tile) tile = lbl.parentElement && lbl.parentElement.parentElement;
-                if (tile && !tile.querySelector('.xterm, [class*="Terminal"], [class*="Console"]')) {
-                    tile.style.display = 'none';
-                }
+        appRoot.querySelectorAll('div, section, form').forEach(function (box) {
+            if (box.dataset.cnSkinBox || box.closest('.xterm, [data-cn-hidden-nav], [data-cn-hidden-subnav]')) return;
+            var cs = window.getComputedStyle(box);
+            var bg = parseRgb(cs.backgroundColor);
+            if (!bg || bg.a < 0.4) return;
+            if (bg.r >= 28 && bg.r <= 95 && bg.g >= 30 && bg.g <= 105 && bg.b >= 36 && bg.b <= 125) {
+                box.dataset.cnSkinBox = '1';
+                box.style.setProperty('background-color', '#0c1018', 'important');
+                box.style.setProperty('border-color', '#1a2233', 'important');
             }
         });
     }
@@ -1289,23 +1354,31 @@
                     '<div class="acc-user-block">' +
                         '<div class="acc-avatar-frame"><img src="https://mc-heads.net/avatar/' + skin + '/128" alt="' + esc(user.username) + '" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/128\'" /></div>' +
                         '<div style="min-width:0;flex:1;">' +
-                            '<div class="acc-display-name">' + esc(user.name || user.username) + ' <span class="cn-badge cyan">' + (user.root_admin ? 'Administrator' : 'Member') + '</span></div>' +
-                            '<div class="acc-email-sub">' + esc(user.email || '') + ' &bull; @' + esc(user.username || '') + '</div>' +
+                            '<div class="acc-display-name">' + esc(user.name || user.username) +
+                                ' <span class="cn-badge cyan">' + (user.root_admin ? 'Admin' : 'Member') + '</span>' +
+                                ' <span class="cn-badge ' + (accCache.twoFactor ? 'green' : 'red') + '">' + (accCache.twoFactor ? '2FA Active' : '2FA Off') + '</span>' +
+                            '</div>' +
+                            '<div class="acc-email-sub">@' + esc(user.username || '') + ' &bull; ' + esc(user.email || '') + '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="acc-quick-stats">' +
-                        '<div class="acc-stat-pill"><span class="acc-stat-k">2FA Status</span><span class="acc-stat-v" style="color:' + (accCache.twoFactor ? '#34d399' : '#fda4af') + ';">' + (accCache.twoFactor ? 'Protected' : 'Disabled') + '</span></div>' +
-                        '<div class="acc-stat-pill"><span class="acc-stat-k">OAuth Links</span><span class="acc-stat-v">' + linkedCount + ' / ' + Math.max(2, accCache.oauth.filter(function (x) { return x.enabled; }).length) + '</span></div>' +
-                        '<div class="acc-stat-pill"><span class="acc-stat-k">API Keys</span><span class="acc-stat-v">' + accCache.apiKeys.length + ' Active</span></div>' +
+                        '<div class="acc-stat-pill"><span class="acc-stat-k">API Keys</span><span class="acc-stat-v">' + accCache.apiKeys.length + '</span></div>' +
+                        '<div class="acc-stat-pill"><span class="acc-stat-k">SSH Keys</span><span class="acc-stat-v">' + accCache.sshKeys.length + '</span></div>' +
+                        '<div class="acc-stat-pill"><span class="acc-stat-k">OAuth Links</span><span class="acc-stat-v">' + linkedCount + '</span></div>' +
                     '</div>' +
                 '</div>' +
             '</section>' +
             '<div class="acc-tabs">' +
-                '<button type="button" class="acc-tab-btn' + (accTab === 'profile' ? ' active' : '') + '" data-at="profile">Profile &amp; OAuth</button>' +
-                '<button type="button" class="acc-tab-btn' + (accTab === 'api' ? ' active' : '') + '" data-at="api">API Credentials</button>' +
-                '<button type="button" class="acc-tab-btn' + (accTab === 'ssh' ? ' active' : '') + '" data-at="ssh">SSH Keys</button>' +
-                '<button type="button" class="acc-tab-btn' + (accTab === 'security' ? ' active' : '') + '" data-at="security">Security &amp; 2FA</button>' +
-                '<button type="button" class="acc-tab-btn' + (accTab === 'activity' ? ' active' : '') + '" data-at="activity">Activity</button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'profile' ? ' active' : '') + '" data-at="profile">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Profile &amp; Auth</span></button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'api' ? ' active' : '') + '" data-at="api">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg><span>API Credentials</span></button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'ssh' ? ' active' : '') + '" data-at="ssh">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg><span>SSH Keys</span></button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'security' ? ' active' : '') + '" data-at="security">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span>Security &amp; 2FA</span></button>' +
+                '<button type="button" class="acc-tab-btn' + (accTab === 'activity' ? ' active' : '') + '" data-at="activity">' +
+                    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><span>Activity</span></button>' +
             '</div>';
 
         var noticeHtml = pendingOAuthNotice ? '<div class="cn-oauth-alert ' + pendingOAuthNotice.type + '" style="margin-bottom:14px;">' + esc(pendingOAuthNotice.text) + '</div>' : '';
@@ -1339,7 +1412,7 @@
                     '<button type="button" class="cn-btn light" id="cn-acc-pw-save">Change Password</button>' +
                 '</div>' +
             '</div>' +
-            '<div class="cn-box-card" style="margin-top:16px;"><div class="cn-box-head"><div><div class="cn-box-title">Connected OAuth Identities</div><div class="cn-box-sub">Link Google or Discord for 1-click sign in.</div></div></div>' + oauthCards + '</div>';
+            '<div class="cn-box-card" style="margin-top:16px;"><div class="cn-box-head"><div><div class="cn-box-title">Connected Accounts</div><div class="cn-box-sub">Link Google or Discord for one-click passwordless login.</div></div></div><div class="cn-grid-2">' + oauthCards + '</div></div>';
         } else if (accTab === 'api') {
             var secretHtml = accCache.createdSecret ? '<div class="cn-oauth-alert success" style="margin-bottom:14px;">New API Token (copy now, shown once): <strong style="font-family:monospace;">' + esc(accCache.createdSecret) + '</strong></div>' : '';
             var keyCards = accCache.apiKeys.length ? accCache.apiKeys.map(function (k) {
@@ -1513,6 +1586,26 @@
             brandTop.innerHTML = buildLockupHtml();
             form.parentNode.insertBefore(brandTop, form);
         }
+
+        // Inject crisp show/hide password eye toggle onto React password inputs
+        form.querySelectorAll('input[type="password"]').forEach(function (pw) {
+            if (pw.dataset.cnEyed || !pw.parentElement) return;
+            pw.dataset.cnEyed = '1';
+            pw.parentElement.style.position = 'relative';
+            pw.style.paddingRight = '40px';
+            var eye = document.createElement('button');
+            eye.type = 'button';
+            eye.className = 'cn-pw-eye';
+            eye.setAttribute('aria-label', 'Show password');
+            eye.innerHTML = EYE_OPEN_SVG;
+            eye.style.top = '50%';
+            eye.style.transform = 'translateY(-50%)';
+            eye.onclick = function () {
+                pw.type = pw.type === 'password' ? 'text' : 'password';
+                eye.innerHTML = pw.type === 'password' ? EYE_OPEN_SVG : EYE_OFF_SVG;
+            };
+            pw.parentElement.appendChild(eye);
+        });
 
         if (!window.location.pathname.startsWith('/auth/login')) return;
         var oauthCfg = cfg.oauth || {};
