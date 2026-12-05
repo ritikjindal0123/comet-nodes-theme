@@ -326,6 +326,100 @@
         if (modalBackdrop) modalBackdrop.classList.remove('open');
     }
 
+    // 4B. Sleek Animated Toast Stack, Confirm Modal, Custom Toggle Switches & Custom Dropdowns
+    var toastStack = null;
+    function toast(msg, type) {
+        if (!toastStack) {
+            toastStack = document.createElement('div');
+            toastStack.id = 'cn-toast-stack';
+            toastStack.className = 'cn-toast-stack';
+            document.body.appendChild(toastStack);
+        }
+        var el = document.createElement('div');
+        el.className = 'cn-toast ' + (type || 'info');
+        el.innerHTML = '<span class="cn-toast-dot"></span><span style="flex:1;line-height:1.4;">' + esc(msg) + '</span>';
+        toastStack.appendChild(el);
+        setTimeout(function () {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(8px)';
+            el.style.transition = 'opacity 0.18s ease, transform 0.18s ease';
+            setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+        }, 3600);
+    }
+
+    function openConfirm(title, message, okLabel, onOk, isDanger) {
+        openModal(title,
+            '<div style="font-size:13.5px;color:var(--cn-secondary);line-height:1.5;">' + esc(message) + '</div>' +
+            '<div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">' +
+                '<button type="button" class="cn-btn" id="cn-conf-cancel">Cancel</button>' +
+                '<button type="button" class="cn-btn ' + (isDanger ? 'danger' : 'light') + '" id="cn-conf-ok">' + esc(okLabel || 'Confirm') + '</button>' +
+            '</div>',
+            function (mb) {
+                mb.querySelector('#cn-conf-cancel').onclick = closeModal;
+                mb.querySelector('#cn-conf-ok').onclick = function () { closeModal(); if (onOk) onOk(); };
+            }
+        );
+    }
+
+    function toggleSwitchHtml(id, label, checked, extraAttrs) {
+        return '<label class="cn-toggle-row">' +
+            '<span class="cn-toggle-label">' + esc(label) + '</span>' +
+            '<input type="checkbox" class="cn-toggle-inp"' + (id ? ' id="' + esc(id) + '"' : '') + (checked ? ' checked' : '') + (extraAttrs ? ' ' + extraAttrs : '') + ' />' +
+            '<span class="cn-toggle-track"><span class="cn-toggle-thumb"></span></span>' +
+        '</label>';
+    }
+
+    function checkBoxHtml(extraClass, checked, extraAttrs) {
+        return '<label style="position:relative;display:inline-flex;align-items:center;cursor:pointer;margin:0;">' +
+            '<input type="checkbox" class="cn-toggle-inp ' + esc(extraClass || '') + '"' + (checked ? ' checked' : '') + (extraAttrs ? ' ' + extraAttrs : '') + ' />' +
+            '<span class="cn-check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+        '</label>';
+    }
+
+    function buildCustomSelectHtml(id, options, selectedVal, styleStr) {
+        var cur = options.find(function (o) { return String(o.value) === String(selectedVal); }) || options[0] || { value: '', label: 'Select' };
+        var optsHtml = options.map(function (o) {
+            var act = String(o.value) === String(cur.value);
+            return '<button type="button" class="cn-cselect-opt' + (act ? ' active' : '') + '" data-cs-val="' + esc(o.value) + '">' +
+                '<span>' + esc(o.label) + '</span>' +
+                (act ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
+            '</button>';
+        }).join('');
+
+        return '<div class="cn-cselect" id="' + esc(id) + '" data-val="' + esc(cur.value) + '"' + (styleStr ? ' style="' + esc(styleStr) + '"' : '') + '>' +
+            '<button type="button" class="cn-cselect-btn"><span class="cn-cselect-lbl">' + esc(cur.label) + '</span>' +
+                '<svg class="cn-cselect-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>' +
+            '</button>' +
+            '<div class="cn-cselect-menu">' + optsHtml + '</div>' +
+        '</div>';
+    }
+
+    function bindCustomSelects(root, onSelectChange) {
+        root.querySelectorAll('.cn-cselect').forEach(function (wrap) {
+            var btn = wrap.querySelector('.cn-cselect-btn');
+            if (!btn) return;
+            btn.onclick = function (e) {
+                e.stopPropagation();
+                var wasOpen = wrap.classList.contains('open');
+                document.querySelectorAll('.cn-cselect.open').forEach(function (w) { w.classList.remove('open'); });
+                if (!wasOpen) wrap.classList.add('open');
+            };
+            wrap.querySelectorAll('.cn-cselect-opt').forEach(function (opt) {
+                opt.onclick = function (e) {
+                    e.stopPropagation();
+                    var val = opt.getAttribute('data-cs-val');
+                    var lbl = opt.textContent;
+                    wrap.setAttribute('data-val', val);
+                    var lblEl = wrap.querySelector('.cn-cselect-lbl');
+                    if (lblEl) lblEl.textContent = lbl;
+                    wrap.querySelectorAll('.cn-cselect-opt').forEach(function (o) { o.classList.toggle('active', o === opt); });
+                    wrap.classList.remove('open');
+                    if (onSelectChange) onSelectChange(wrap.id, val);
+                };
+            });
+        });
+    }
+
     // 5. Redesigned Precision 1.65px Stroke Icons (Clean Carbon Aesthetic)
     var ICONS = {
         overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="9" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="14" width="8" height="7" rx="2"/></svg>',
@@ -517,7 +611,7 @@
     document.addEventListener('click', function () {
         var pm = document.getElementById('cn-profile-menu');
         if (pm) pm.classList.remove('open');
-        document.querySelectorAll('.cn-more-menu.open').forEach(function (m) { m.classList.remove('open'); });
+        document.querySelectorAll('.cn-more-menu.open, .cn-cselect.open, .cn-fm-menu.open').forEach(function (m) { m.classList.remove('open'); });
     });
 
     function toggleDrawer(open) {
@@ -1477,8 +1571,8 @@
 
         function postAction(payload, onDone) {
             api('/api/client/servers/' + uuid + '/comet/players/action', { method: 'POST', body: JSON.stringify(payload) })
-                .then(function () { loadData(onDone); })
-                .catch(function (err) { alert(err.message); });
+                .then(function () { toast('Action executed.', 'success'); loadData(onDone); })
+                .catch(function (err) { toast(err.message, 'error'); });
         }
 
         function loadData(cb) {
@@ -1553,12 +1647,19 @@
             container.querySelector('#cn-mc-padd').onclick = function () {
                 openModal('Add Player / IP Entry',
                     '<input id="cn-m-pname" placeholder="Username or IP..." class="cn-field-input" />' +
-                    '<select id="cn-m-ptype" class="cn-field-input"><option value="whitelist-add">Whitelist Player</option><option value="op">Make Operator (OP)</option><option value="ban">Ban Player</option><option value="ban-ip">Ban IP Address</option></select>' +
+                    buildCustomSelectHtml('cn-m-ptype', [
+                        { value: 'whitelist-add', label: 'Whitelist Player' },
+                        { value: 'op', label: 'Make Operator (OP)' },
+                        { value: 'ban', label: 'Ban Player' },
+                        { value: 'ban-ip', label: 'Ban IP Address' }
+                    ], 'whitelist-add') +
                     '<button type="button" class="cn-btn light" id="cn-m-psubmit">Execute Command</button>',
                     function (b) {
+                        bindCustomSelects(b);
                         b.querySelector('#cn-m-psubmit').onclick = function () {
                             var nm = b.querySelector('#cn-m-pname').value.trim();
-                            if (nm) postAction({ action: b.querySelector('#cn-m-ptype').value, player: nm }, closeModal);
+                            var act = b.querySelector('#cn-m-ptype').getAttribute('data-val');
+                            if (nm) postAction({ action: act, player: nm }, closeModal);
                         };
                     }
                 );
@@ -1596,24 +1697,31 @@
                     var wName = b.getAttribute('data-wcfg');
                     openModal('Configure World — ' + wName,
                         '<label class="cn-field-lbl">Difficulty</label>' +
-                        '<select id="cn-w-diff" class="cn-field-input"><option value="peaceful">Peaceful</option><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select>' +
-                        '<label><input type="checkbox" id="cn-w-pvp" checked /> Allow PvP</label>' +
-                        '<label><input type="checkbox" id="cn-w-cb" /> Enable Command Blocks</label>' +
-                        '<label><input type="checkbox" id="cn-w-ki" /> Keep Inventory (gamerule)</label>' +
-                        '<label><input type="checkbox" id="cn-w-def" /> Set as default level-name</label>' +
+                        buildCustomSelectHtml('cn-w-diff', [
+                            { value: 'peaceful', label: 'Peaceful' },
+                            { value: 'easy', label: 'Easy' },
+                            { value: 'normal', label: 'Normal' },
+                            { value: 'hard', label: 'Hard' }
+                        ], 'normal') +
+                        toggleSwitchHtml('cn-w-pvp', 'Allow PvP', true) +
+                        toggleSwitchHtml('cn-w-cb', 'Enable Command Blocks', false) +
+                        toggleSwitchHtml('cn-w-ki', 'Keep Inventory (gamerule)', false) +
+                        toggleSwitchHtml('cn-w-def', 'Set as default level-name', false) +
                         '<button type="button" class="cn-btn light" id="cn-w-save">Apply to server.properties</button>',
                         function (mb) {
+                            bindCustomSelects(mb);
                             mb.querySelector('#cn-w-save').onclick = function () {
                                 api('/api/client/servers/' + uuid + '/comet/worlds/configure', {
                                     method: 'POST',
                                     body: JSON.stringify({
-                                        difficulty: mb.querySelector('#cn-w-diff').value,
+                                        difficulty: mb.querySelector('#cn-w-diff').getAttribute('data-val'),
                                         pvp: mb.querySelector('#cn-w-pvp').checked,
                                         enable_command_block: mb.querySelector('#cn-w-cb').checked,
                                         keep_inventory: mb.querySelector('#cn-w-ki').checked,
                                         default_world: mb.querySelector('#cn-w-def').checked ? wName : ''
                                     })
-                                }).then(function () { closeModal(); renderWorldsModule(uuid, container); });
+                                }).then(function () { toast('World configuration saved.', 'success'); closeModal(); renderWorldsModule(uuid, container); })
+                                  .catch(function (e) { toast(e.message, 'error'); });
                             };
                         }
                     );
@@ -1623,16 +1731,18 @@
                 b.onclick = function () {
                     b.disabled = true; b.textContent = 'Compressing...';
                     api('/api/client/servers/' + uuid + '/comet/worlds/backup', { method: 'POST', body: JSON.stringify({ world: b.getAttribute('data-wbkp') }) })
-                        .then(function () { b.textContent = 'Saved .tar.gz!'; }).catch(function () { b.textContent = 'Error'; b.disabled = false; });
+                        .then(function () { b.textContent = 'Saved .tar.gz!'; toast('World archive created.', 'success'); })
+                        .catch(function (e) { b.textContent = 'Error'; b.disabled = false; toast(e.message, 'error'); });
                 };
             });
             container.querySelectorAll('[data-wdel]').forEach(function (b) {
                 b.onclick = function () {
                     var nm = b.getAttribute('data-wdel');
-                    if (confirm('Delete world "' + nm + '" permanently?')) {
+                    openConfirm('Delete World', 'Delete world "' + nm + '" permanently? This cannot be undone.', 'Delete World', function () {
                         api('/api/client/servers/' + uuid + '/comet/worlds/delete', { method: 'POST', body: JSON.stringify({ world: nm }) })
-                            .then(function () { renderWorldsModule(uuid, container); });
-                    }
+                            .then(function () { toast('World deleted.', 'success'); renderWorldsModule(uuid, container); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
                 };
             });
         }).catch(function (err) { container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
@@ -1682,18 +1792,22 @@
                             ? '/api/client/servers/' + uuid + '/comet/plugins/toggle'
                             : '/api/client/servers/' + uuid + '/comet/items/toggle';
                         api(url, { method: 'POST', body: JSON.stringify({ file: b.getAttribute('data-itog'), dir: b.getAttribute('data-idir') }) })
-                            .then(renderInstalled).catch(function (e) { alert(e.message); });
+                            .then(function () { toast('Updated status.', 'success'); renderInstalled(); })
+                            .catch(function (e) { toast(e.message, 'error'); });
                     };
                 });
                 container.querySelectorAll('[data-idel]').forEach(function (b) {
                     b.onclick = function () {
                         var fl = b.getAttribute('data-idel');
-                        if (!confirm('Remove ' + fl + '?')) return;
-                        var url = itemType === 'plugins'
-                            ? '/api/client/servers/' + uuid + '/comet/plugins/delete'
-                            : '/api/client/servers/' + uuid + '/comet/items/delete';
-                        api(url, { method: 'POST', body: JSON.stringify({ file: fl, dir: b.getAttribute('data-idir') }) })
-                            .then(renderInstalled).catch(function (e) { alert(e.message); });
+                        var dir = b.getAttribute('data-idir');
+                        openConfirm('Remove Item', 'Remove "' + fl + '" permanently?', 'Remove', function () {
+                            var url = itemType === 'plugins'
+                                ? '/api/client/servers/' + uuid + '/comet/plugins/delete'
+                                : '/api/client/servers/' + uuid + '/comet/items/delete';
+                            api(url, { method: 'POST', body: JSON.stringify({ file: fl, dir: dir }) })
+                                .then(function () { toast('Removed ' + fl, 'success'); renderInstalled(); })
+                                .catch(function (e) { toast(e.message, 'error'); });
+                        }, true);
                     };
                 });
             }).catch(function (err) {
@@ -1704,15 +1818,17 @@
         function renderBrowser() {
             var filterSelect = '';
             if (opts.hasLoaders) {
-                filterSelect = '<select id="cn-modrinth-loader" class="cn-field-input" style="width:auto;min-width:120px;">' +
-                    ['fabric', 'forge', 'neoforge', 'quilt'].map(function (ld) {
-                        return '<option value="' + ld + '"' + (loader === ld ? ' selected' : '') + '>' + ld.charAt(0).toUpperCase() + ld.slice(1) + '</option>';
-                    }).join('') + '</select>';
+                filterSelect = buildCustomSelectHtml('cn-modrinth-loader', [
+                    { value: 'fabric', label: 'Fabric' },
+                    { value: 'forge', label: 'Forge' },
+                    { value: 'neoforge', label: 'NeoForge' },
+                    { value: 'quilt', label: 'Quilt' }
+                ], loader, 'width:auto;min-width:130px;');
             } else if (opts.hasSubkind) {
-                filterSelect = '<select id="cn-modrinth-subkind" class="cn-field-input" style="width:auto;min-width:140px;">' +
-                    '<option value="datapack"' + (subkind === 'datapack' ? ' selected' : '') + '>Datapacks</option>' +
-                    '<option value="resourcepack"' + (subkind === 'resourcepack' ? ' selected' : '') + '>Resource Packs</option>' +
-                '</select>';
+                filterSelect = buildCustomSelectHtml('cn-modrinth-subkind', [
+                    { value: 'datapack', label: 'Datapacks' },
+                    { value: 'resourcepack', label: 'Resource Packs' }
+                ], subkind, 'width:auto;min-width:155px;');
             }
 
             container.innerHTML =
@@ -1736,10 +1852,10 @@
             container.querySelector('#cn-modrinth-q').onkeydown = function (e) {
                 if (e.key === 'Enter') { query = e.target.value; renderBrowser(); }
             };
-            var lSel = container.querySelector('#cn-modrinth-loader');
-            if (lSel) lSel.onchange = function (e) { loader = e.target.value; renderBrowser(); };
-            var sSel = container.querySelector('#cn-modrinth-subkind');
-            if (sSel) sSel.onchange = function (e) { subkind = e.target.value; renderBrowser(); };
+            bindCustomSelects(container, function (sid, val) {
+                if (sid === 'cn-modrinth-loader') { loader = val; renderBrowser(); }
+                if (sid === 'cn-modrinth-subkind') { subkind = val; renderBrowser(); }
+            });
 
             var browseUrl = itemType === 'plugins'
                 ? '/api/client/servers/' + uuid + '/comet/plugins/browse?q=' + encodeURIComponent(query)
@@ -1769,8 +1885,9 @@
                             body: JSON.stringify({ project_id: b.getAttribute('data-pid'), type: itemType, loader: loader, subkind: subkind })
                         }).then(function (r) {
                             b.textContent = (r && r.queued_mods) ? ('Queued ' + r.queued_mods + ' mods') : 'Installed';
+                            toast(b.textContent + '!', 'success');
                         }).catch(function (e) {
-                            b.textContent = 'Retry'; b.disabled = false; alert(e.message || 'Install failed');
+                            b.textContent = 'Retry'; b.disabled = false; toast(e.message || 'Install failed', 'error');
                         });
                     };
                 });
@@ -1816,16 +1933,22 @@
                 container.querySelectorAll('.act-ver').forEach(function (b) {
                     b.onclick = function () {
                         var ver = b.getAttribute('data-ver');
-                        if (!confirm('Download and overwrite ' + (data.current_jar || 'server.jar') + ' with ' + software.toUpperCase() + ' ' + ver + '?')) return;
-                        b.disabled = true; b.textContent = 'Downloading...';
-                        api('/api/client/servers/' + uuid + '/comet/versions/install', {
-                            method: 'POST',
-                            body: JSON.stringify({ software: software, version: ver, meta_url: b.getAttribute('data-meta') || '' })
-                        }).then(function (r) {
-                            b.textContent = 'Installed (' + (r.file || 'server.jar') + ')';
-                        }).catch(function (e) {
-                            b.textContent = 'Error'; b.disabled = false; alert(e.message);
-                        });
+                        var metaUrl = b.getAttribute('data-meta') || '';
+                        openConfirm('Install ' + software.toUpperCase() + ' ' + ver,
+                            'Download and overwrite /' + (data.current_jar || 'server.jar') + ' with ' + software.toUpperCase() + ' ' + ver + '?',
+                            'Install JAR',
+                            function () {
+                                b.disabled = true; b.textContent = 'Downloading...';
+                                api('/api/client/servers/' + uuid + '/comet/versions/install', {
+                                    method: 'POST',
+                                    body: JSON.stringify({ software: software, version: ver, meta_url: metaUrl })
+                                }).then(function (r) {
+                                    b.textContent = 'Installed (' + (r.file || 'server.jar') + ')';
+                                    toast('Installed ' + software.toUpperCase() + ' ' + ver + '!', 'success');
+                                }).catch(function (e) {
+                                    b.textContent = 'Error'; b.disabled = false; toast(e.message, 'error');
+                                });
+                            }, false);
                     };
                 });
             }).catch(function (err) {
@@ -1840,9 +1963,10 @@
             var p = data.properties || {};
             function boolChk(key, label) {
                 var val = (p[key] || 'false') === 'true';
-                return '<label style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#0a0c10;border:1px solid var(--cn-border);cursor:pointer;">' +
-                    '<span style="font-size:13px;font-weight:500;">' + esc(label) + '</span>' +
-                    '<input type="checkbox" class="cn-prop-chk" data-pk="' + esc(key) + '"' + (val ? ' checked' : '') + ' /></label>';
+                return '<label class="cn-toggle-row">' +
+                    '<span class="cn-toggle-label">' + esc(label) + '</span>' +
+                    '<input type="checkbox" class="cn-toggle-inp cn-prop-chk" data-pk="' + esc(key) + '"' + (val ? ' checked' : '') + ' />' +
+                    '<span class="cn-toggle-track"><span class="cn-toggle-thumb"></span></span></label>';
             }
             container.innerHTML =
                 '<div class="cn-mc-card" style="max-width:860px;">' +
@@ -1851,14 +1975,20 @@
                     '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' +
                         '<div><label class="cn-field-lbl">Server MOTD</label><input class="cn-field-input cn-prop-val" data-pk="motd" value="' + esc(p['motd'] || 'A Minecraft Server') + '" /></div>' +
                         '<div><label class="cn-field-lbl">Max Players</label><input class="cn-field-input cn-prop-val" type="number" data-pk="max-players" value="' + esc(p['max-players'] || '20') + '" /></div>' +
-                        '<div><label class="cn-field-lbl">Gamemode</label><select class="cn-field-input cn-prop-val" data-pk="gamemode">' +
-                            ['survival', 'creative', 'adventure', 'spectator'].map(function (gm) {
-                                return '<option value="' + gm + '"' + ((p['gamemode'] || 'survival') === gm ? ' selected' : '') + '>' + gm.charAt(0).toUpperCase() + gm.slice(1) + '</option>';
-                            }).join('') + '</select></div>' +
-                        '<div><label class="cn-field-lbl">Difficulty</label><select class="cn-field-input cn-prop-val" data-pk="difficulty">' +
-                            ['peaceful', 'easy', 'normal', 'hard'].map(function (df) {
-                                return '<option value="' + df + '"' + ((p['difficulty'] || 'normal') === df ? ' selected' : '') + '>' + df.charAt(0).toUpperCase() + df.slice(1) + '</option>';
-                            }).join('') + '</select></div>' +
+                        '<div><label class="cn-field-lbl">Gamemode</label>' +
+                            buildCustomSelectHtml('cn-prop-gm', [
+                                { value: 'survival', label: 'Survival' },
+                                { value: 'creative', label: 'Creative' },
+                                { value: 'adventure', label: 'Adventure' },
+                                { value: 'spectator', label: 'Spectator' }
+                            ], p['gamemode'] || 'survival') + '</div>' +
+                        '<div><label class="cn-field-lbl">Difficulty</label>' +
+                            buildCustomSelectHtml('cn-prop-df', [
+                                { value: 'peaceful', label: 'Peaceful' },
+                                { value: 'easy', label: 'Easy' },
+                                { value: 'normal', label: 'Normal' },
+                                { value: 'hard', label: 'Hard' }
+                            ], p['difficulty'] || 'normal') + '</div>' +
                         '<div><label class="cn-field-lbl">View Distance</label><input class="cn-field-input cn-prop-val" type="number" data-pk="view-distance" value="' + esc(p['view-distance'] || '10') + '" /></div>' +
                         '<div><label class="cn-field-lbl">Spawn Protection</label><input class="cn-field-input cn-prop-val" type="number" data-pk="spawn-protection" value="' + esc(p['spawn-protection'] || '16') + '" /></div>' +
                     '</div>' +
@@ -1872,15 +2002,18 @@
                     '</div>' +
                 '</div>';
 
+            bindCustomSelects(container);
             var saveBtn = container.querySelector('#cn-prop-save');
             saveBtn.onclick = function () {
                 var updates = {};
                 container.querySelectorAll('.cn-prop-val').forEach(function (el) { updates[el.getAttribute('data-pk')] = el.value; });
+                updates['gamemode'] = container.querySelector('#cn-prop-gm').getAttribute('data-val');
+                updates['difficulty'] = container.querySelector('#cn-prop-df').getAttribute('data-val');
                 container.querySelectorAll('.cn-prop-chk').forEach(function (el) { updates[el.getAttribute('data-pk')] = el.checked ? 'true' : 'false'; });
                 saveBtn.disabled = true; saveBtn.textContent = 'Saving...';
                 api('/api/client/servers/' + uuid + '/comet/properties', { method: 'POST', body: JSON.stringify({ updates: updates }) })
-                    .then(function () { saveBtn.textContent = 'Saved!'; setTimeout(function () { saveBtn.disabled = false; saveBtn.textContent = 'Save Properties'; }, 1600); })
-                    .catch(function (e) { saveBtn.disabled = false; saveBtn.textContent = 'Save Properties'; alert(e.message); });
+                    .then(function () { saveBtn.textContent = 'Saved!'; toast('server.properties saved.', 'success'); setTimeout(function () { saveBtn.disabled = false; saveBtn.textContent = 'Save Properties'; }, 1400); })
+                    .catch(function (e) { saveBtn.disabled = false; saveBtn.textContent = 'Save Properties'; toast(e.message, 'error'); });
             };
         }).catch(function (err) {
             container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
@@ -2147,8 +2280,8 @@
                         function (mb) {
                             mb.querySelector('#cn-2fa-go').onclick = function () {
                                 api('/api/client/account/two-factor', { method: 'POST', body: JSON.stringify({ code: mb.querySelector('#cn-2fa-code').value, password: mb.querySelector('#cn-2fa-pw').value }) })
-                                    .then(function () { accCache.twoFactor = true; closeModal(); renderAccountShell(); })
-                                    .catch(function (e) { alert(e.message); });
+                                    .then(function () { accCache.twoFactor = true; closeModal(); toast('Two-Factor Auth enabled!', 'success'); renderAccountShell(); })
+                                    .catch(function (e) { toast(e.message, 'error'); });
                             };
                         }
                     );
@@ -2165,8 +2298,8 @@
                     function (mb) {
                         mb.querySelector('#cn-2fa-dgo').onclick = function () {
                             api('/api/client/account/two-factor/disable', { method: 'POST', body: JSON.stringify({ password: mb.querySelector('#cn-2fa-dpw').value }) })
-                                .then(function () { accCache.twoFactor = false; closeModal(); renderAccountShell(); })
-                                .catch(function (e) { alert(e.message); });
+                                .then(function () { accCache.twoFactor = false; closeModal(); toast('Two-Factor Auth disabled.', 'info'); renderAccountShell(); })
+                                .catch(function (e) { toast(e.message, 'error'); });
                         };
                     }
                 );
@@ -2620,9 +2753,10 @@
         }
     }
 
-    // 11B. NATIVE CARBON MATTE SERVER SUBPAGES (Visihost 1:1 — replaces default Pterodactyl subpage chrome)
-    var NATIVE_SUBPAGES = ['startup', 'settings', 'backups', 'network', 'databases', 'schedules', 'users', 'activity'];
+    // 11B. NATIVE CARBON MATTE SERVER SUBPAGES (100% Zero Default Pterodactyl / OS Chrome)
+    var NATIVE_SUBPAGES = ['files', 'startup', 'settings', 'backups', 'network', 'databases', 'schedules', 'users', 'activity'];
     var activeSubpageKey = '';
+    var fmState = { srvId: null, dir: '/', search: '', selected: {}, editFile: null, items: [] };
 
     function bindCopyMini(root) {
         root.querySelectorAll('[data-copy-txt]').forEach(function (btn) {
@@ -2631,6 +2765,7 @@
                 if (navigator.clipboard) navigator.clipboard.writeText(txt).catch(function () {});
                 var old = btn.textContent;
                 btn.textContent = 'Copied';
+                toast('Copied to clipboard.', 'success');
                 setTimeout(function () { btn.textContent = old; }, 1200);
             };
         });
@@ -2661,7 +2796,8 @@
         activeSubpageKey = key;
         slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">Loading ' + esc(sub) + '...</div></div>';
 
-        if (sub === 'startup') renderNativeStartup(srvId, slot);
+        if (sub === 'files') renderNativeFiles(srvId, slot);
+        else if (sub === 'startup') renderNativeStartup(srvId, slot);
         else if (sub === 'settings') renderNativeSettings(srvId, slot);
         else if (sub === 'backups') renderNativeBackups(srvId, slot);
         else if (sub === 'network') renderNativeNetwork(srvId, slot);
@@ -2671,6 +2807,399 @@
         else if (sub === 'activity') renderNativeActivity(srvId, slot);
     }
 
+    // Native File Manager + Built-In Code Editor (Screenshot-3 Parity + Visual Move Browser)
+    function renderNativeFiles(srvId, slot) {
+        if (fmState.srvId !== srvId) {
+            var h = (window.location.hash || '').replace(/^#/, '').trim();
+            fmState = { srvId: srvId, dir: h && h.startsWith('/') ? h : '/', search: '', selected: {}, editFile: null, items: [] };
+        }
+
+        function joinPath(dir, name) {
+            return (dir === '/' ? '' : dir.replace(/\/+$/, '')) + '/' + name;
+        }
+
+        function isTextEditable(a) {
+            if (!a || !a.is_file) return false;
+            if (a.is_editable) return true;
+            if (/\.(ya?ml|json|properties|txt|log|conf|cfg|ini|toml|sh|bat|js|ts|py|md|xml|csv|env|mcmeta)$/i.test(a.name || '')) return true;
+            return String(a.mimetype || '').indexOf('text/') === 0;
+        }
+
+        function openVisualMoveModal(filesList) {
+            var singleName = filesList.length === 1 ? filesList[0] : (filesList.length + ' selected item(s)');
+            var curDir = fmState.dir || '/';
+            var browseDir = curDir !== '/' ? ('/' + curDir.replace(/^\/+|\/+$/g, '').split('/').slice(0, -1).join('/')) : '/';
+            var targetDestDir = curDir;
+
+            openModal('Move ' + singleName,
+                '<div><label class="cn-field-lbl">Destination Folder Path</label>' +
+                '<input id="cn-fm-mv-path" class="cn-field-input" value="' + esc(curDir) + '" /></div>' +
+                '<div class="cn-move-helper" id="cn-fm-mv-helper"></div>' +
+                '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
+                    '<button type="button" class="cn-btn" id="cn-fm-mv-cancel">Cancel</button>' +
+                    '<button type="button" class="cn-btn light" id="cn-fm-mv-go">Move Here</button>' +
+                '</div>',
+                function (mb) {
+                    var pathInp = mb.querySelector('#cn-fm-mv-path');
+                    var helperEl = mb.querySelector('#cn-fm-mv-helper');
+
+                    function pickDest(d) {
+                        targetDestDir = d || '/';
+                        pathInp.value = targetDestDir;
+                        helperEl.querySelectorAll('.cn-move-chip[data-dest]').forEach(function (c) {
+                            c.classList.toggle('active', c.getAttribute('data-dest') === targetDestDir);
+                        });
+                    }
+
+                    function loadMoveDir(dir) {
+                        browseDir = dir || '/';
+                        var curParts = curDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+                        var parentOfCur = curParts.length ? ('/' + curParts.slice(0, -1).join('/')) : '/';
+                        var bParts = browseDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+                        var upBrowse = bParts.length ? ('/' + bParts.slice(0, -1).join('/')) : '/';
+
+                        helperEl.innerHTML = '<div class="cn-move-title">Loading folders in ' + esc(browseDir) + '...</div>';
+                        api('/api/client/servers/' + srvId + '/files/list?directory=' + encodeURIComponent(browseDir)).then(function (r) {
+                            var dirs = ((r && r.data) || []).filter(function (x) { return x.attributes && !x.attributes.is_file; }).map(function (x) { return x.attributes.name; });
+                            var quickHtml = (curDir !== '/' ? '<button type="button" class="cn-move-chip" data-dest="' + esc(parentOfCur) + '">&uarr; .. (Parent: ' + esc(parentOfCur) + ')</button>' : '') +
+                                '<button type="button" class="cn-move-chip" data-dest="/">/ (Root)</button>';
+                            var subHtml = (browseDir !== '/' ? '<button type="button" class="cn-move-chip" data-open="' + esc(upBrowse) + '">&larr; Back</button>' : '') +
+                                dirs.map(function (f) {
+                                    var full = (browseDir === '/' ? '' : browseDir) + '/' + f;
+                                    return '<button type="button" class="cn-move-chip" data-dest="' + esc(full) + '" data-dbl="' + esc(full) + '">/' + esc(f) + '</button>';
+                                }).join('');
+
+                            helperEl.innerHTML =
+                                '<div class="cn-move-title">Quick Shift (From: ' + esc(curDir) + ')</div>' +
+                                '<div class="cn-move-chips">' + quickHtml + '</div>' +
+                                '<div class="cn-move-title" style="color:var(--cn-secondary);margin-top:2px;">Browse: ' + esc(browseDir) + ' (Tap to select, Double-tap to open)</div>' +
+                                '<div class="cn-move-chips">' + (subHtml || '<span style="font-size:11.5px;color:var(--cn-muted);">No subfolders</span>') + '</div>';
+
+                            helperEl.querySelectorAll('[data-dest]').forEach(function (c) {
+                                c.onclick = function () { pickDest(c.getAttribute('data-dest')); };
+                                c.ondblclick = function () { if (c.getAttribute('data-dbl')) loadMoveDir(c.getAttribute('data-dbl')); };
+                            });
+                            helperEl.querySelectorAll('[data-open]').forEach(function (c) {
+                                c.onclick = function () { loadMoveDir(c.getAttribute('data-open')); };
+                            });
+                        }).catch(function () {});
+                    }
+
+                    loadMoveDir(browseDir);
+                    mb.querySelector('#cn-fm-mv-cancel').onclick = closeModal;
+                    mb.querySelector('#cn-fm-mv-go').onclick = function () {
+                        var dest = pathInp.value.trim() || '/';
+                        var pairs = filesList.map(function (fn) {
+                            return { from: fn, to: computeRelativeMovePath(curDir, dest, fn) };
+                        });
+                        api('/api/client/servers/' + srvId + '/files/rename', { method: 'PUT', body: JSON.stringify({ root: curDir, files: pairs }) })
+                            .then(function () { fmState.selected = {}; closeModal(); toast('Moved to ' + dest, 'success'); loadFiles(); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    };
+                }
+            );
+        }
+
+        function openEditor(filePath) {
+            fmState.editFile = filePath;
+            slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">Opening ' + esc(filePath) + '...</div></div>';
+            fetch('/api/client/servers/' + srvId + '/files/contents?file=' + encodeURIComponent(filePath), {
+                credentials: 'same-origin',
+                headers: { Accept: 'text/plain', 'X-CSRF-TOKEN': csrfToken }
+            }).then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.text();
+            }).then(function (content) {
+                slot.innerHTML =
+                    '<div class="cn-sub-card">' +
+                        '<div class="cn-sub-card-head">' +
+                            '<div><div class="cn-sub-card-title" style="font-family:monospace;">' + esc(filePath) + '</div><div class="cn-mc-sub">Direct Wings file editor</div></div>' +
+                            '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                                '<button type="button" class="cn-btn" id="cn-fm-ed-back">&larr; Back</button>' +
+                                '<button type="button" class="cn-btn light" id="cn-fm-ed-save">Save Content</button>' +
+                            '</div>' +
+                        '</div>' +
+                        '<textarea id="cn-fm-ed-txt" class="cn-fm-editor-area">' + esc(content) + '</textarea>' +
+                    '</div>';
+                slot.querySelector('#cn-fm-ed-back').onclick = function () { fmState.editFile = null; loadFiles(); };
+                slot.querySelector('#cn-fm-ed-save').onclick = function () {
+                    var btn = slot.querySelector('#cn-fm-ed-save');
+                    btn.disabled = true; btn.textContent = 'Saving...';
+                    fetch('/api/client/servers/' + srvId + '/files/write?file=' + encodeURIComponent(filePath), {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'text/plain', 'X-CSRF-TOKEN': csrfToken },
+                        body: slot.querySelector('#cn-fm-ed-txt').value
+                    }).then(function (r) {
+                        if (!r.ok) throw new Error('Save failed (HTTP ' + r.status + ')');
+                        toast('Saved ' + filePath.split('/').pop(), 'success');
+                    }).catch(function (e) { toast(e.message, 'error'); })
+                      .finally(function () { btn.disabled = false; btn.textContent = 'Save Content'; });
+                };
+            }).catch(function (err) {
+                fmState.editFile = null;
+                toast(err.message || 'Cannot open file', 'error');
+                loadFiles();
+            });
+        }
+
+        function renderFileList() {
+            var q = fmState.search.trim().toLowerCase();
+            var filtered = fmState.items.filter(function (a) { return !q || (a.name || '').toLowerCase().indexOf(q) !== -1; });
+            var selNames = Object.keys(fmState.selected).filter(function (k) { return fmState.selected[k]; });
+            var parts = fmState.dir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+            var parentDir = parts.length ? ('/' + parts.slice(0, -1).join('/')) : '/';
+
+            var crumbsHtml = '<button type="button" class="cn-fm-crumb' + (parts.length === 0 ? ' current' : '') + '" data-cd="/">root</button>';
+            var walk = '';
+            parts.forEach(function (seg, idx) {
+                walk += '/' + seg;
+                crumbsHtml += '<span>/</span><button type="button" class="cn-fm-crumb' + (idx === parts.length - 1 ? ' current' : '') + '" data-cd="' + esc(walk) + '">' + esc(seg) + '</button>';
+            });
+
+            var fileSvg = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+            var kebabSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
+
+            var rowsHtml = filtered.length ? filtered.map(function (a) {
+                var isArch = /\.(tar\.gz|tgz|zip|gz)$/i.test(a.name || '');
+                return '<div class="cn-fm-row" data-fname="' + esc(a.name) + '" data-isf="' + (a.is_file ? '1' : '0') + '">' +
+                    checkBoxHtml('cn-fm-chk', !!fmState.selected[a.name], 'data-fname="' + esc(a.name) + '"') +
+                    '<div class="cn-fm-row-left" data-open-row="' + esc(a.name) + '">' +
+                        '<span class="cn-fm-row-ico">' + (a.is_file ? fileSvg : ICONS.files) + '</span>' +
+                        '<span class="cn-fm-row-name">' + esc(a.name) + '</span>' +
+                    '</div>' +
+                    '<span class="cn-fm-row-meta">' + (a.is_file ? fmtBytes(a.size || 0) : 'Folder') + '</span>' +
+                    '<div class="cn-fm-kebab-wrap">' +
+                        '<button type="button" class="cn-fm-kebab-btn" data-kebab="' + esc(a.name) + '">' + kebabSvg + '</button>' +
+                        '<div class="cn-fm-menu">' +
+                            (isTextEditable(a) ? '<button type="button" class="cn-fm-menu-item" data-act="edit">Edit Content</button>' : '') +
+                            '<button type="button" class="cn-fm-menu-item" data-act="rename">Rename</button>' +
+                            '<button type="button" class="cn-fm-menu-item" data-act="move">Move</button>' +
+                            '<button type="button" class="cn-fm-menu-item" data-act="chmod">Permissions</button>' +
+                            (a.is_file ? '<button type="button" class="cn-fm-menu-item" data-act="download">Download</button>' : '') +
+                            '<button type="button" class="cn-fm-menu-item" data-act="' + (isArch ? 'unarchive' : 'archive') + '">' + (isArch ? 'Unarchive' : 'Archive') + '</button>' +
+                            '<button type="button" class="cn-fm-menu-item danger" data-act="delete">Delete</button>' +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            }).join('') : '<div class="cn-sub-card"><div class="cn-mc-sub">This directory is empty.</div></div>';
+
+            slot.innerHTML =
+                '<div class="cn-fm-head">' +
+                    '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+                        (fmState.dir !== '/' ? '<button type="button" class="cn-btn" id="cn-fm-up" style="padding:5px 9px;">&larr;</button>' : '') +
+                        '<div class="cn-fm-crumbs">' + crumbsHtml + '</div>' +
+                    '</div>' +
+                    '<div class="cn-fm-actions">' +
+                        (selNames.length ? '<button type="button" class="cn-btn" id="cn-fm-bulk-mv">Move (' + selNames.length + ')</button>' +
+                            '<button type="button" class="cn-btn" id="cn-fm-bulk-arch">Archive</button>' : '') +
+                        '<button type="button" class="cn-btn' + (selNames.length ? ' danger' : '') + '" id="cn-fm-trash"' + (selNames.length ? '' : ' disabled style="opacity:0.45;"') + '>Trash' + (selNames.length ? ' (' + selNames.length + ')' : '') + '</button>' +
+                        '<button type="button" class="cn-btn" id="cn-fm-mkdir">New Folder</button>' +
+                        '<button type="button" class="cn-btn" id="cn-fm-mkfile">New File</button>' +
+                        '<button type="button" class="cn-btn light" id="cn-fm-upload">Upload</button>' +
+                        '<input type="file" id="cn-fm-uinput" multiple style="display:none;" />' +
+                    '</div>' +
+                '</div>' +
+                '<div class="cn-fm-search-bar">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+                    '<input type="text" class="cn-fm-search-inp" id="cn-fm-search" value="' + esc(fmState.search) + '" placeholder="Search files..." />' +
+                '</div>' +
+                '<div class="cn-fm-list-head">' +
+                    checkBoxHtml('cn-fm-chkall', filtered.length > 0 && filtered.every(function (x) { return !!fmState.selected[x.name]; })) +
+                    '<span>NAME &darr;</span>' +
+                '</div>' +
+                '<div class="cn-fm-rows">' + rowsHtml + '</div>';
+
+            if (slot.querySelector('#cn-fm-up')) slot.querySelector('#cn-fm-up').onclick = function () { changeDir(parentDir); };
+            slot.querySelectorAll('[data-cd]').forEach(function (b) { b.onclick = function () { changeDir(b.getAttribute('data-cd')); }; });
+            slot.querySelector('#cn-fm-search').oninput = function (e) { fmState.search = e.target.value; renderFileList(); };
+
+            slot.querySelector('.cn-fm-chkall').onchange = function (e) {
+                filtered.forEach(function (x) { fmState.selected[x.name] = e.target.checked; });
+                renderFileList();
+            };
+            slot.querySelectorAll('.cn-fm-chk').forEach(function (c) {
+                c.onclick = function (e) { e.stopPropagation(); };
+                c.onchange = function (e) { fmState.selected[c.getAttribute('data-fname')] = e.target.checked; renderFileList(); };
+            });
+
+            slot.querySelectorAll('[data-open-row]').forEach(function (rowLeft) {
+                rowLeft.onclick = function () {
+                    var nm = rowLeft.getAttribute('data-open-row');
+                    var item = fmState.items.find(function (x) { return x.name === nm; });
+                    if (!item) return;
+                    if (!item.is_file) changeDir(joinPath(fmState.dir, nm));
+                    else if (isTextEditable(item)) openEditor(joinPath(fmState.dir, nm));
+                    else toast('Binary file — use the menu to download.', 'info');
+                };
+            });
+
+            slot.querySelectorAll('[data-kebab]').forEach(function (kb) {
+                kb.onclick = function (e) {
+                    e.stopPropagation();
+                    var menu = kb.nextElementSibling;
+                    var wasOpen = menu.classList.contains('open');
+                    document.querySelectorAll('.cn-fm-menu.open').forEach(function (m) { m.classList.remove('open'); });
+                    if (!wasOpen) menu.classList.add('open');
+                };
+            });
+
+            slot.querySelectorAll('.cn-fm-menu-item').forEach(function (mi) {
+                mi.onclick = function (e) {
+                    e.stopPropagation();
+                    document.querySelectorAll('.cn-fm-menu.open').forEach(function (m) { m.classList.remove('open'); });
+                    var row = mi.closest('.cn-fm-row');
+                    var fname = row.getAttribute('data-fname');
+                    var act = mi.getAttribute('data-act');
+                    var fItem = fmState.items.find(function (x) { return x.name === fname; });
+
+                    if (act === 'edit') openEditor(joinPath(fmState.dir, fname));
+                    else if (act === 'move') openVisualMoveModal([fname]);
+                    else if (act === 'rename') {
+                        openModal('Rename ' + fname,
+                            '<input id="cn-fm-ren" class="cn-field-input" value="' + esc(fname) + '" />' +
+                            '<button type="button" class="cn-btn light" id="cn-fm-rengo">Save Name</button>',
+                            function (mb) {
+                                mb.querySelector('#cn-fm-rengo').onclick = function () {
+                                    var next = mb.querySelector('#cn-fm-ren').value.trim();
+                                    if (!next || next === fname) return closeModal();
+                                    api('/api/client/servers/' + srvId + '/files/rename', { method: 'PUT', body: JSON.stringify({ root: fmState.dir, files: [{ from: fname, to: next }] }) })
+                                        .then(function () { closeModal(); toast('Renamed to ' + next, 'success'); loadFiles(); })
+                                        .catch(function (err) { toast(err.message, 'error'); });
+                                };
+                            }
+                        );
+                    } else if (act === 'chmod') {
+                        openModal('Permissions — ' + fname,
+                            '<input id="cn-fm-mod" class="cn-field-input" value="' + esc((fItem && fItem.mode_bits) || '755') + '" placeholder="e.g. 755 or 644" />' +
+                            '<button type="button" class="cn-btn light" id="cn-fm-modgo">Apply Mode</button>',
+                            function (mb) {
+                                mb.querySelector('#cn-fm-modgo').onclick = function () {
+                                    api('/api/client/servers/' + srvId + '/files/chmod', { method: 'POST', body: JSON.stringify({ root: fmState.dir, files: [{ file: fname, mode: mb.querySelector('#cn-fm-mod').value.trim() }] }) })
+                                        .then(function () { closeModal(); toast('Permissions updated.', 'success'); loadFiles(); })
+                                        .catch(function (err) { toast(err.message, 'error'); });
+                                };
+                            }
+                        );
+                    } else if (act === 'download') {
+                        api('/api/client/servers/' + srvId + '/files/download?file=' + encodeURIComponent(joinPath(fmState.dir, fname)))
+                            .then(function (d) { if (d && d.attributes && d.attributes.url) window.location.href = d.attributes.url; })
+                            .catch(function (err) { toast(err.message, 'error'); });
+                    } else if (act === 'archive') {
+                        api('/api/client/servers/' + srvId + '/files/compress', { method: 'POST', body: JSON.stringify({ root: fmState.dir, files: [fname] }) })
+                            .then(function () { toast('Archive created.', 'success'); loadFiles(); })
+                            .catch(function (err) { toast(err.message, 'error'); });
+                    } else if (act === 'unarchive') {
+                        api('/api/client/servers/' + srvId + '/files/decompress', { method: 'POST', body: JSON.stringify({ root: fmState.dir, file: fname }) })
+                            .then(function () { toast('Archive extracted.', 'success'); loadFiles(); })
+                            .catch(function (err) { toast(err.message, 'error'); });
+                    } else if (act === 'delete') {
+                        openConfirm('Delete File', 'Delete "' + fname + '" permanently?', 'Delete', function () {
+                            api('/api/client/servers/' + srvId + '/files/delete', { method: 'POST', body: JSON.stringify({ root: fmState.dir, files: [fname] }) })
+                                .then(function () { toast('Deleted ' + fname, 'success'); loadFiles(); })
+                                .catch(function (err) { toast(err.message, 'error'); });
+                        }, true);
+                    }
+                };
+            });
+
+            if (slot.querySelector('#cn-fm-bulk-mv')) slot.querySelector('#cn-fm-bulk-mv').onclick = function () { openVisualMoveModal(selNames); };
+            if (slot.querySelector('#cn-fm-bulk-arch')) {
+                slot.querySelector('#cn-fm-bulk-arch').onclick = function () {
+                    api('/api/client/servers/' + srvId + '/files/compress', { method: 'POST', body: JSON.stringify({ root: fmState.dir, files: selNames }) })
+                        .then(function () { fmState.selected = {}; toast('Compressed selected items.', 'success'); loadFiles(); })
+                        .catch(function (e) { toast(e.message, 'error'); });
+                };
+            }
+            if (slot.querySelector('#cn-fm-trash') && selNames.length) {
+                slot.querySelector('#cn-fm-trash').onclick = function () {
+                    openConfirm('Delete Selected', 'Permanently delete ' + selNames.length + ' selected item(s)?', 'Delete All', function () {
+                        api('/api/client/servers/' + srvId + '/files/delete', { method: 'POST', body: JSON.stringify({ root: fmState.dir, files: selNames }) })
+                            .then(function () { fmState.selected = {}; toast('Deleted selected files.', 'success'); loadFiles(); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
+                };
+            }
+            slot.querySelector('#cn-fm-mkdir').onclick = function () {
+                openModal('New Directory',
+                    '<input id="cn-fm-dirn" class="cn-field-input" placeholder="Folder name (e.g. configs)" />' +
+                    '<button type="button" class="cn-btn light" id="cn-fm-dirgo">Create Folder</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-fm-dirgo').onclick = function () {
+                            var nm = mb.querySelector('#cn-fm-dirn').value.trim();
+                            if (!nm) return;
+                            api('/api/client/servers/' + srvId + '/files/create-folder', { method: 'POST', body: JSON.stringify({ root: fmState.dir, name: nm }) })
+                                .then(function () { closeModal(); toast('Folder created.', 'success'); loadFiles(); })
+                                .catch(function (e) { toast(e.message, 'error'); });
+                        };
+                    }
+                );
+            };
+            slot.querySelector('#cn-fm-mkfile').onclick = function () {
+                openModal('New File',
+                    '<input id="cn-fm-fn" class="cn-field-input" placeholder="Filename (e.g. config.yml)" />' +
+                    '<button type="button" class="cn-btn light" id="cn-fm-fngo">Create &amp; Open Editor</button>',
+                    function (mb) {
+                        mb.querySelector('#cn-fm-fngo').onclick = function () {
+                            var nm = mb.querySelector('#cn-fm-fn').value.trim();
+                            if (!nm) return;
+                            var fp = joinPath(fmState.dir, nm);
+                            fetch('/api/client/servers/' + srvId + '/files/write?file=' + encodeURIComponent(fp), {
+                                method: 'POST', credentials: 'same-origin',
+                                headers: { 'Content-Type': 'text/plain', 'X-CSRF-TOKEN': csrfToken }, body: ''
+                            }).then(function () { closeModal(); openEditor(fp); }).catch(function (e) { toast(e.message, 'error'); });
+                        };
+                    }
+                );
+            };
+            var uBtn = slot.querySelector('#cn-fm-upload');
+            var uInp = slot.querySelector('#cn-fm-uinput');
+            uBtn.onclick = function () { uInp.click(); };
+            uInp.onchange = function () {
+                var files = uInp.files;
+                if (!files || !files.length) return;
+                uBtn.disabled = true; uBtn.textContent = 'Uploading...';
+                api('/api/client/servers/' + srvId + '/files/upload').then(function (r) {
+                    var upUrl = r && r.attributes && r.attributes.url;
+                    if (!upUrl) throw new Error('Failed to get Wings upload URL.');
+                    var targetUrl = upUrl + (upUrl.indexOf('?') !== -1 ? '&' : '?') + 'directory=' + encodeURIComponent(fmState.dir);
+                    var fd = new FormData();
+                    for (var i = 0; i < files.length; i++) fd.append('files', files[i]);
+                    return fetch(targetUrl, { method: 'POST', body: fd });
+                }).then(function (res) {
+                    if (!res.ok) throw new Error('Upload failed (HTTP ' + res.status + ')');
+                    toast('Upload complete!', 'success');
+                    loadFiles();
+                }).catch(function (e) { toast(e.message, 'error'); })
+                  .finally(function () { uBtn.disabled = false; uBtn.textContent = 'Upload'; uInp.value = ''; });
+            };
+        }
+
+        function changeDir(nextDir) {
+            fmState.dir = nextDir || '/';
+            fmState.selected = {};
+            fmState.search = '';
+            try { history.replaceState(null, '', window.location.pathname + '#' + fmState.dir); } catch (e) {}
+            loadFiles();
+        }
+
+        function loadFiles() {
+            if (fmState.editFile) return openEditor(fmState.editFile);
+            api('/api/client/servers/' + srvId + '/files/list?directory=' + encodeURIComponent(fmState.dir)).then(function (r) {
+                var list = ((r && r.data) || []).map(function (x) { return x.attributes || {}; });
+                list.sort(function (a, b) {
+                    if (a.is_file !== b.is_file) return a.is_file ? 1 : -1;
+                    return String(a.name || '').localeCompare(String(b.name || ''));
+                });
+                fmState.items = list;
+                renderFileList();
+            }).catch(function (err) {
+                slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
+            });
+        }
+        loadFiles();
+    }
+
     function renderNativeStartup(srvId, slot) {
         api('/api/client/servers/' + srvId + '/startup').then(function (r) {
             var vars = (r && r.data) || [];
@@ -2678,11 +3207,7 @@
             var cmd = meta.startup_command || (currentServerMeta && currentServerMeta.invocation) || '';
             var images = meta.docker_images || {};
             var currentImg = (currentServerMeta && currentServerMeta.dockerImage) || '';
-
-            var imgOptions = Object.keys(images).map(function (label) {
-                var val = images[label];
-                return '<option value="' + esc(val) + '"' + (val === currentImg ? ' selected' : '') + '>' + esc(label) + '</option>';
-            }).join('');
+            var imgOpts = Object.keys(images).map(function (label) { return { value: images[label], label: label }; });
 
             var varCards = vars.map(function (item) {
                 var v = item.attributes || {};
@@ -2700,38 +3225,35 @@
 
             slot.innerHTML =
                 '<div class="cn-sub-card">' +
-                    '<div class="cn-sub-card-head">' +
-                        '<span class="cn-sub-card-title">Startup Command</span>' +
-                        '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(cmd) + '">Copy</button>' +
-                    '</div>' +
+                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">Startup Command</span>' +
+                    '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(cmd) + '">Copy</button></div>' +
                     '<div class="cn-code-block">' + esc(cmd || 'No startup command returned.') + '</div>' +
                     '<div class="cn-sub-card-sub">This command is dynamically constructed from your server configuration and variables below.</div>' +
                 '</div>' +
-                (imgOptions ? '<div class="cn-sub-card">' +
+                (imgOpts.length ? '<div class="cn-sub-card">' +
                     '<div class="cn-sub-card-head"><span class="cn-sub-card-title">Docker Image</span></div>' +
-                    '<select class="cn-field-input" id="cn-st-docker">' + imgOptions + '</select>' +
+                    buildCustomSelectHtml('cn-st-docker', imgOpts, currentImg) +
                     '<div class="cn-sub-card-sub">Select the Docker image environment to execute this server container in.</div>' +
                 '</div>' : '') +
                 '<div class="cn-section-head-row"><span class="cn-sub-card-title">Server Variables</span><span class="cn-mc-sub">' + vars.length + ' variables</span></div>' +
                 '<div class="cn-var-grid">' + (varCards || '<div class="cn-sub-card"><div class="cn-mc-sub">No editable variables defined for this egg.</div></div>') + '</div>';
 
             bindCopyMini(slot);
-            var dSel = slot.querySelector('#cn-st-docker');
-            if (dSel) {
-                dSel.onchange = function () {
-                    api('/api/client/servers/' + srvId + '/settings/docker-image', { method: 'PUT', body: JSON.stringify({ docker_image: dSel.value }) })
-                        .then(function () { if (currentServerMeta) currentServerMeta.dockerImage = dSel.value; renderNativeStartup(srvId, slot); })
-                        .catch(function (e) { alert(e.message); });
-                };
-            }
+            bindCustomSelects(slot, function (sid, val) {
+                if (sid === 'cn-st-docker') {
+                    api('/api/client/servers/' + srvId + '/settings/docker-image', { method: 'PUT', body: JSON.stringify({ docker_image: val }) })
+                        .then(function () { if (currentServerMeta) currentServerMeta.dockerImage = val; toast('Docker image updated.', 'success'); renderNativeStartup(srvId, slot); })
+                        .catch(function (e) { toast(e.message, 'error'); });
+                }
+            });
             slot.querySelectorAll('.cn-var-save').forEach(function (btn) {
                 btn.onclick = function () {
                     var k = btn.getAttribute('data-vkey');
                     var inp = slot.querySelector('.cn-var-inp[data-vkey="' + k + '"]');
                     btn.disabled = true; btn.textContent = 'Saving...';
                     api('/api/client/servers/' + srvId + '/startup/variable', { method: 'PUT', body: JSON.stringify({ key: k, value: inp.value }) })
-                        .then(function () { renderNativeStartup(srvId, slot); })
-                        .catch(function (e) { btn.disabled = false; btn.textContent = 'Save'; alert(e.message); });
+                        .then(function () { toast(k + ' saved.', 'success'); renderNativeStartup(srvId, slot); })
+                        .catch(function (e) { btn.disabled = false; btn.textContent = 'Save'; toast(e.message, 'error'); });
                 };
             });
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
@@ -2782,15 +3304,17 @@
                 .then(function () {
                     if (currentServerMeta) { currentServerMeta.name = nm; currentServerMeta.description = ds; }
                     updateServerHeroAndTelemetry();
+                    toast('Server details saved.', 'success');
                     btn.textContent = 'Saved!'; setTimeout(function () { btn.disabled = false; btn.textContent = 'Save Server Details'; }, 1400);
                 })
-                .catch(function (e) { btn.disabled = false; btn.textContent = 'Save Server Details'; alert(e.message); });
+                .catch(function (e) { btn.disabled = false; btn.textContent = 'Save Server Details'; toast(e.message, 'error'); });
         };
         slot.querySelector('#cn-set-reinstall').onclick = function () {
-            if (!confirm('Reinstall this server now? Some files may be overwritten.')) return;
-            api('/api/client/servers/' + srvId + '/settings/reinstall', { method: 'POST', body: '{}' })
-                .then(function () { alert('Server reinstallation has started.'); })
-                .catch(function (e) { alert(e.message); });
+            openConfirm('Reinstall Server', 'Reinstall this server now? Existing files may be overwritten.', 'Reinstall Server', function () {
+                api('/api/client/servers/' + srvId + '/settings/reinstall', { method: 'POST', body: '{}' })
+                    .then(function () { toast('Server reinstallation started.', 'info'); })
+                    .catch(function (e) { toast(e.message, 'error'); });
+            }, true);
         };
     }
 
@@ -2828,7 +3352,7 @@
                 openModal('Create Backup',
                     '<input id="cn-bk-name" class="cn-field-input" placeholder="Backup name (optional)" />' +
                     '<textarea id="cn-bk-ign" class="cn-field-textarea" rows="3" placeholder="Ignored files/folders (one per line, optional)"></textarea>' +
-                    '<label style="font-size:13px;"><input type="checkbox" id="cn-bk-lock" /> Lock backup to prevent accidental deletion</label>' +
+                    toggleSwitchHtml('cn-bk-lock', 'Lock backup against deletion', false) +
                     '<button type="button" class="cn-btn light" id="cn-bk-go">Start Backup</button>',
                     function (mb) {
                         mb.querySelector('#cn-bk-go').onclick = function () {
@@ -2839,7 +3363,8 @@
                                     ignored: mb.querySelector('#cn-bk-ign').value.trim() || undefined,
                                     is_locked: mb.querySelector('#cn-bk-lock').checked
                                 })
-                            }).then(function () { closeModal(); renderNativeBackups(srvId, slot); }).catch(function (e) { alert(e.message); });
+                            }).then(function () { closeModal(); toast('Backup creation started.', 'success'); renderNativeBackups(srvId, slot); })
+                              .catch(function (e) { toast(e.message, 'error'); });
                         };
                     }
                 );
@@ -2848,27 +3373,34 @@
                 b.onclick = function () {
                     api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bkdl') + '/download')
                         .then(function (d) { if (d && d.attributes && d.attributes.url) window.location.href = d.attributes.url; })
-                        .catch(function (e) { alert(e.message); });
+                        .catch(function (e) { toast(e.message, 'error'); });
                 };
             });
             slot.querySelectorAll('[data-bkrest]').forEach(function (b) {
                 b.onclick = function () {
-                    if (!confirm('Restore this backup? Current conflicting files may be overwritten.')) return;
-                    api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bkrest') + '/restore', { method: 'POST', body: JSON.stringify({ truncate: false }) })
-                        .then(function () { alert('Backup restore queued.'); }).catch(function (e) { alert(e.message); });
+                    var uid = b.getAttribute('data-bkrest');
+                    openConfirm('Restore Backup', 'Restore this backup now? Conflicting files may be overwritten.', 'Restore Backup', function () {
+                        api('/api/client/servers/' + srvId + '/backups/' + uid + '/restore', { method: 'POST', body: JSON.stringify({ truncate: false }) })
+                            .then(function () { toast('Backup restore queued.', 'success'); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, false);
                 };
             });
             slot.querySelectorAll('[data-bklk]').forEach(function (b) {
                 b.onclick = function () {
                     api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bklk') + '/lock', { method: 'POST', body: '{}' })
-                        .then(function () { renderNativeBackups(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        .then(function () { toast('Backup lock updated.', 'success'); renderNativeBackups(srvId, slot); })
+                        .catch(function (e) { toast(e.message, 'error'); });
                 };
             });
             slot.querySelectorAll('[data-bkdel]').forEach(function (b) {
                 b.onclick = function () {
-                    if (!confirm('Delete this backup permanently?')) return;
-                    api('/api/client/servers/' + srvId + '/backups/' + b.getAttribute('data-bkdel'), { method: 'DELETE' })
-                        .then(function () { renderNativeBackups(srvId, slot); }).catch(function (e) { alert(e.message); });
+                    var uid = b.getAttribute('data-bkdel');
+                    openConfirm('Delete Backup', 'Delete this backup permanently?', 'Delete Backup', function () {
+                        api('/api/client/servers/' + srvId + '/backups/' + uid, { method: 'DELETE' })
+                            .then(function () { toast('Backup deleted.', 'success'); renderNativeBackups(srvId, slot); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
                 };
             });
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
@@ -2903,28 +3435,33 @@
 
             slot.querySelector('#cn-al-new').onclick = function () {
                 api('/api/client/servers/' + srvId + '/network/allocations', { method: 'POST', body: '{}' })
-                    .then(function () { renderNativeNetwork(srvId, slot); }).catch(function (e) { alert(e.message); });
+                    .then(function () { toast('New port allocated.', 'success'); renderNativeNetwork(srvId, slot); })
+                    .catch(function (e) { toast(e.message, 'error'); });
             };
             slot.querySelectorAll('.cn-al-savenote').forEach(function (b) {
                 b.onclick = function () {
                     var id = b.getAttribute('data-aid');
                     var note = slot.querySelector('.cn-al-note[data-aid="' + id + '"]').value;
                     api('/api/client/servers/' + srvId + '/network/allocations/' + id, { method: 'POST', body: JSON.stringify({ notes: note }) })
-                        .then(function () { b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save Note'; }, 1000); })
-                        .catch(function (e) { alert(e.message); });
+                        .then(function () { toast('Note saved.', 'success'); b.textContent = 'Saved'; setTimeout(function () { b.textContent = 'Save Note'; }, 1000); })
+                        .catch(function (e) { toast(e.message, 'error'); });
                 };
             });
             slot.querySelectorAll('[data-alprim]').forEach(function (b) {
                 b.onclick = function () {
                     api('/api/client/servers/' + srvId + '/network/allocations/' + b.getAttribute('data-alprim') + '/primary', { method: 'POST', body: '{}' })
-                        .then(function () { renderNativeNetwork(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        .then(function () { toast('Primary allocation updated.', 'success'); renderNativeNetwork(srvId, slot); })
+                        .catch(function (e) { toast(e.message, 'error'); });
                 };
             });
             slot.querySelectorAll('[data-aldel]').forEach(function (b) {
                 b.onclick = function () {
-                    if (!confirm('Remove this allocation?')) return;
-                    api('/api/client/servers/' + srvId + '/network/allocations/' + b.getAttribute('data-aldel'), { method: 'DELETE' })
-                        .then(function () { renderNativeNetwork(srvId, slot); }).catch(function (e) { alert(e.message); });
+                    var id = b.getAttribute('data-aldel');
+                    openConfirm('Delete Allocation', 'Remove this port allocation from the server?', 'Delete Port', function () {
+                        api('/api/client/servers/' + srvId + '/network/allocations/' + id, { method: 'DELETE' })
+                            .then(function () { toast('Allocation removed.', 'success'); renderNativeNetwork(srvId, slot); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
                 };
             });
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
@@ -2965,7 +3502,8 @@
                             api('/api/client/servers/' + srvId + '/databases', {
                                 method: 'POST',
                                 body: JSON.stringify({ database: mb.querySelector('#cn-db-n').value.trim(), remote: mb.querySelector('#cn-db-r').value.trim() || '%' })
-                            }).then(function () { closeModal(); renderNativeDatabases(srvId, slot); }).catch(function (e) { alert(e.message); });
+                            }).then(function () { closeModal(); toast('Database created.', 'success'); renderNativeDatabases(srvId, slot); })
+                              .catch(function (e) { toast(e.message, 'error'); });
                         };
                     }
                 );
@@ -2973,14 +3511,18 @@
             slot.querySelectorAll('[data-dbrot]').forEach(function (b) {
                 b.onclick = function () {
                     api('/api/client/servers/' + srvId + '/databases/' + b.getAttribute('data-dbrot') + '/rotate-password', { method: 'POST', body: '{}' })
-                        .then(function () { renderNativeDatabases(srvId, slot); }).catch(function (e) { alert(e.message); });
+                        .then(function () { toast('Password rotated.', 'success'); renderNativeDatabases(srvId, slot); })
+                        .catch(function (e) { toast(e.message, 'error'); });
                 };
             });
             slot.querySelectorAll('[data-dbdel]').forEach(function (b) {
                 b.onclick = function () {
-                    if (!confirm('Delete this database permanently?')) return;
-                    api('/api/client/servers/' + srvId + '/databases/' + b.getAttribute('data-dbdel'), { method: 'DELETE' })
-                        .then(function () { renderNativeDatabases(srvId, slot); }).catch(function (e) { alert(e.message); });
+                    var did = b.getAttribute('data-dbdel');
+                    openConfirm('Delete Database', 'Delete this database and all its tables permanently?', 'Delete Database', function () {
+                        api('/api/client/servers/' + srvId + '/databases/' + did, { method: 'DELETE' })
+                            .then(function () { toast('Database deleted.', 'success'); renderNativeDatabases(srvId, slot); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
                 };
             });
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
@@ -3022,8 +3564,8 @@
                         '<input id="cn-sc-mo" class="cn-field-input" value="*" title="Month" />' +
                         '<input id="cn-sc-dw" class="cn-field-input" value="*" title="Day of Week" />' +
                     '</div>' +
-                    '<label style="font-size:13px;"><input type="checkbox" id="cn-sc-onl" checked /> Only when server is online</label>' +
-                    '<label style="font-size:13px;"><input type="checkbox" id="cn-sc-act" checked /> Schedule enabled</label>' +
+                    toggleSwitchHtml('cn-sc-onl', 'Only when server is online', true) +
+                    toggleSwitchHtml('cn-sc-act', 'Schedule enabled', true) +
                     '<button type="button" class="cn-btn light" id="cn-sc-go">Create Schedule</button>',
                     function (mb) {
                         mb.querySelector('#cn-sc-go').onclick = function () {
@@ -3039,7 +3581,8 @@
                                     only_when_online: mb.querySelector('#cn-sc-onl').checked,
                                     is_active: mb.querySelector('#cn-sc-act').checked
                                 })
-                            }).then(function () { closeModal(); renderNativeSchedules(srvId, slot); }).catch(function (e) { alert(e.message); });
+                            }).then(function () { closeModal(); toast('Schedule created.', 'success'); renderNativeSchedules(srvId, slot); })
+                              .catch(function (e) { toast(e.message, 'error'); });
                         };
                     }
                 );
@@ -3047,14 +3590,18 @@
             slot.querySelectorAll('[data-scrun]').forEach(function (b) {
                 b.onclick = function () {
                     api('/api/client/servers/' + srvId + '/schedules/' + b.getAttribute('data-scrun') + '/execute', { method: 'POST', body: '{}' })
-                        .then(function () { alert('Schedule execution triggered.'); }).catch(function (e) { alert(e.message); });
+                        .then(function () { toast('Schedule triggered!', 'success'); })
+                        .catch(function (e) { toast(e.message, 'error'); });
                 };
             });
             slot.querySelectorAll('[data-scdel]').forEach(function (b) {
                 b.onclick = function () {
-                    if (!confirm('Delete this schedule?')) return;
-                    api('/api/client/servers/' + srvId + '/schedules/' + b.getAttribute('data-scdel'), { method: 'DELETE' })
-                        .then(function () { renderNativeSchedules(srvId, slot); }).catch(function (e) { alert(e.message); });
+                    var sid = b.getAttribute('data-scdel');
+                    openConfirm('Delete Schedule', 'Delete this schedule and its tasks permanently?', 'Delete Schedule', function () {
+                        api('/api/client/servers/' + srvId + '/schedules/' + sid, { method: 'DELETE' })
+                            .then(function () { toast('Schedule deleted.', 'success'); renderNativeSchedules(srvId, slot); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
                 };
             });
             slot.querySelectorAll('[data-sctasks]').forEach(function (b) {
@@ -3072,27 +3619,33 @@
                     openModal('Schedule Tasks',
                         tHtml +
                         '<hr style="border-color:#1e222b;" />' +
-                        '<select id="cn-tk-act" class="cn-field-input"><option value="command">Send Command</option><option value="power">Send Power Action</option><option value="backup">Create Backup</option></select>' +
+                        buildCustomSelectHtml('cn-tk-act', [
+                            { value: 'command', label: 'Send Command' },
+                            { value: 'power', label: 'Send Power Action' },
+                            { value: 'backup', label: 'Create Backup' }
+                        ], 'command') +
                         '<input id="cn-tk-pay" class="cn-field-input" placeholder="Command or power signal (start/restart/stop)" />' +
                         '<input id="cn-tk-off" class="cn-field-input" type="number" value="0" placeholder="Time offset (seconds)" />' +
                         '<button type="button" class="cn-btn light" id="cn-tk-add">Add Task</button>',
                         function (mb) {
+                            bindCustomSelects(mb);
                             mb.querySelectorAll('[data-tdel]').forEach(function (db) {
                                 db.onclick = function () {
                                     api('/api/client/servers/' + srvId + '/schedules/' + sid + '/tasks/' + db.getAttribute('data-tdel'), { method: 'DELETE' })
-                                        .then(function () { closeModal(); renderNativeSchedules(srvId, slot); });
+                                        .then(function () { closeModal(); toast('Task removed.', 'success'); renderNativeSchedules(srvId, slot); });
                                 };
                             });
                             mb.querySelector('#cn-tk-add').onclick = function () {
                                 api('/api/client/servers/' + srvId + '/schedules/' + sid + '/tasks', {
                                     method: 'POST',
                                     body: JSON.stringify({
-                                        action: mb.querySelector('#cn-tk-act').value,
+                                        action: mb.querySelector('#cn-tk-act').getAttribute('data-val'),
                                         payload: mb.querySelector('#cn-tk-pay').value.trim(),
                                         time_offset: Number(mb.querySelector('#cn-tk-off').value) || 0,
                                         continue_on_failure: false
                                     })
-                                }).then(function () { closeModal(); renderNativeSchedules(srvId, slot); }).catch(function (e) { alert(e.message); });
+                                }).then(function () { closeModal(); toast('Task added.', 'success'); renderNativeSchedules(srvId, slot); })
+                                  .catch(function (e) { toast(e.message, 'error'); });
                             };
                         }
                     );
@@ -3131,11 +3684,14 @@
 
             slot.querySelector('#cn-usr-new').onclick = function () {
                 var checksHtml = allPermKeys.slice(0, 32).map(function (pk) {
-                    return '<label style="font-size:12px;display:flex;align-items:center;gap:6px;"><input type="checkbox" class="cn-up-chk" value="' + esc(pk) + '" /> <code>' + esc(pk) + '</code></label>';
+                    return '<label class="cn-check-pill">' +
+                        '<input type="checkbox" class="cn-toggle-inp cn-up-chk" value="' + esc(pk) + '" />' +
+                        '<span class="cn-check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+                        '<code>' + esc(pk) + '</code></label>';
                 }).join('');
                 openModal('Invite Subuser',
                     '<input id="cn-up-email" type="email" class="cn-field-input" placeholder="user@domain.com" required />' +
-                    '<div style="max-height:220px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #1e222b;border-radius:9px;">' + (checksHtml || '<span class="cn-mc-sub">No permissions list</span>') + '</div>' +
+                    '<div style="max-height:220px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #1e222b;border-radius:10px;">' + (checksHtml || '<span class="cn-mc-sub">No permissions list</span>') + '</div>' +
                     '<button type="button" class="cn-btn light" id="cn-up-go">Send Invite</button>',
                     function (mb) {
                         mb.querySelector('#cn-up-go').onclick = function () {
@@ -3144,16 +3700,20 @@
                             api('/api/client/servers/' + srvId + '/users', {
                                 method: 'POST',
                                 body: JSON.stringify({ email: mb.querySelector('#cn-up-email').value.trim(), permissions: perms })
-                            }).then(function () { closeModal(); renderNativeUsers(srvId, slot); }).catch(function (e) { alert(e.message); });
+                            }).then(function () { closeModal(); toast('Subuser invited.', 'success'); renderNativeUsers(srvId, slot); })
+                              .catch(function (e) { toast(e.message, 'error'); });
                         };
                     }
                 );
             };
             slot.querySelectorAll('[data-udel]').forEach(function (b) {
                 b.onclick = function () {
-                    if (!confirm('Remove this subuser?')) return;
-                    api('/api/client/servers/' + srvId + '/users/' + b.getAttribute('data-udel'), { method: 'DELETE' })
-                        .then(function () { renderNativeUsers(srvId, slot); }).catch(function (e) { alert(e.message); });
+                    var uid = b.getAttribute('data-udel');
+                    openConfirm('Remove Subuser', 'Revoke this user\'s access to the server?', 'Remove User', function () {
+                        api('/api/client/servers/' + srvId + '/users/' + uid, { method: 'DELETE' })
+                            .then(function () { toast('Subuser removed.', 'success'); renderNativeUsers(srvId, slot); })
+                            .catch(function (e) { toast(e.message, 'error'); });
+                    }, true);
                 };
             });
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
