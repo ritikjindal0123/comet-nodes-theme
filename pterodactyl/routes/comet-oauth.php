@@ -19,6 +19,15 @@ Route::group(['prefix' => 'comet-oauth', 'middleware' => ['web']], function () {
         ->middleware('auth')
         ->name('comet.oauth.unlink');
 
+    Route::post('/register/send-code', [CometOAuthController::class, 'sendRegistrationCode'])
+        ->name('comet.register.send');
+
+    Route::post('/register/verify-code', [CometOAuthController::class, 'verifyRegistrationCode'])
+        ->name('comet.register.verify');
+
+    Route::post('/register/complete', [CometOAuthController::class, 'completeRegistration'])
+        ->name('comet.register.complete');
+
     Route::get('/{provider}/redirect', [CometOAuthController::class, 'redirect'])
         ->where('provider', 'google|discord')
         ->name('comet.oauth.redirect');

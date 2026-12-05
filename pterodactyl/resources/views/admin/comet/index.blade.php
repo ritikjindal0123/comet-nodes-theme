@@ -120,6 +120,13 @@
                         <p class="text-muted small">If unchecked, only users whose verified email matches an existing account (or who previously linked from <code>/account</code>) can sign in via OAuth.</p>
                     </div>
 
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" name="oauth_self_register" value="1" {{ ($oauthAdmin['self_register'] ?? true) ? 'checked' : '' }} />
+                            Enable Email Create Account tab (with 6-digit OTP verification) on Login page
+                        </label>
+                    </div>
+
                     <hr />
 
                     <div class="form-group">

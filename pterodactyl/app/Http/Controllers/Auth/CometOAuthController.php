@@ -7,7 +7,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Crypt;
 use Pterodactyl\Models\User;
 use Pterodactyl\Http\Controllers\Controller;
@@ -220,6 +222,184 @@ class CometOAuthController extends Controller
         $this->settings->set($userKey, '');
 
         return new JsonResponse(['ok' => true]);
+    }
+
+    /**
+     * Step 1 of 3-step self-registration: validate email/password (+ optional reCAPTCHA) and email a 6-digit OTP.
+     */
+    public function sendRegistrationCode(Request $request): JsonResponse
+    {
+        if (Auth::check()) {
+            return new JsonResponse(['error' => 'You are already signed in.'], 400);
+        }
+
+        if ($this->settings->get('settings::comet:oauth_self_register', '1') !== '1') {
+            return new JsonResponse(['error' => 'Account registration is currently disabled by the administrator.'], 403);
+        }
+
+        $validated = $request->validate([
+            'email' => 'required|email:rfc|max:191',
+            'password' => 'required|string|min:8|max:191',
+        ]);
+
+        if (config('recaptcha.enabled') && !empty(config('recaptcha.secret_key'))) {
+            $token = (string) $request->input('g-recaptcha-response', '');
+            if ($token === '') {
+                return new JsonResponse(['error' => 'Please complete the security verification check.'], 422);
+            }
+            $verify = Http::timeout(8)->asForm()->post('https://www.google.com/recaptcha/api/siteverify', [
+                'secret' => (string) config('recaptcha.secret_key'),
+                'response' => $token,
+                'remoteip' => $request->ip(),
+            ]);
+            if (!$verify->ok() || !$verify->json('success')) {
+                return new JsonResponse(['error' => 'Security verification failed. Please try again.'], 422);
+            }
+        }
+
+        $email = strtolower(trim($validated['email']));
+        if (User::query()->where('email', $email)->exists()) {
+            return new JsonResponse(['error' => 'An account with this email address already exists.'], 422);
+        }
+
+        $existing = $request->session()->get('comet_reg_pending');
+        $resend = $request->boolean('resend');
+        if ($resend && is_array($existing) && !empty($existing['email']) && ($existing['email'] === $email)) {
+            if (!empty($existing['sent_at']) && (time() - (int) $existing['sent_at']) < 45) {
+                $wait = 45 - (time() - (int) $existing['sent_at']);
+                return new JsonResponse(['error' => "Please wait {$wait}s before requesting a new code."], 429);
+            }
+        } elseif (!$resend && is_array($existing) && !empty($existing['sent_at']) && (time() - (int) $existing['sent_at']) < 20 && $existing['email'] === $email) {
+            $wait = 20 - (time() - (int) $existing['sent_at']);
+            return new JsonResponse(['error' => "Verification email already sent. Wait {$wait}s or enter your code."], 429);
+        }
+
+        $code = (string) random_int(100000, 999999);
+        $brand = (string) $this->settings->get('settings::comet:brand_text', 'COMET NODES');
+
+        try {
+            Mail::raw(
+                "Your {$brand} email verification code is: {$code}\n\nThis code expires in 10 minutes. If you did not request this, you can safely ignore this email.",
+                function ($msg) use ($email, $brand) {
+                    $msg->to($email)->subject("{$brand} — Verification Code");
+                }
+            );
+        } catch (\Throwable $e) {
+            return new JsonResponse([
+                'error' => 'Unable to send verification email. Please check panel SMTP mail configuration or sign in with Google/Discord.',
+            ], 422);
+        }
+
+        $request->session()->put('comet_reg_pending', [
+            'email' => $email,
+            'password' => $validated['password'],
+            'code_hash' => Hash::make($code),
+            'sent_at' => time(),
+            'expires_at' => time() + 600,
+        ]);
+
+        return new JsonResponse([
+            'ok' => true,
+            'email' => $email,
+            'message' => "We sent a 6-digit verification code to {$email}.",
+        ]);
+    }
+
+    /**
+     * Step 2 of self-registration: verify 6-digit email OTP before proceeding to profile step.
+     */
+    public function verifyRegistrationCode(Request $request): JsonResponse
+    {
+        if (Auth::check()) {
+            return new JsonResponse(['error' => 'You are already signed in.'], 400);
+        }
+
+        $validated = $request->validate([
+            'code' => 'required|string|size:6',
+        ]);
+
+        $pending = $request->session()->get('comet_reg_pending');
+        if (!is_array($pending) || empty($pending['email']) || empty($pending['code_hash'])) {
+            return new JsonResponse(['error' => 'Registration session expired. Please start again.'], 422);
+        }
+
+        if (time() > (int) ($pending['expires_at'] ?? 0)) {
+            $request->session()->forget('comet_reg_pending');
+            return new JsonResponse(['error' => 'Verification code has expired. Please request a new code.'], 422);
+        }
+
+        if (!Hash::check(trim($validated['code']), (string) $pending['code_hash'])) {
+            return new JsonResponse(['error' => 'Invalid 6-digit verification code.'], 422);
+        }
+
+        $pending['verified'] = true;
+        $request->session()->put('comet_reg_pending', $pending);
+
+        return new JsonResponse(['ok' => true, 'email' => $pending['email']]);
+    }
+
+    /**
+     * Step 3 of self-registration: complete profile details and create real Pterodactyl account.
+     */
+    public function completeRegistration(Request $request): JsonResponse
+    {
+        if (Auth::check()) {
+            return new JsonResponse(['error' => 'You are already signed in.'], 400);
+        }
+
+        if ($this->settings->get('settings::comet:oauth_self_register', '1') !== '1') {
+            return new JsonResponse(['error' => 'Account registration is currently disabled by the administrator.'], 403);
+        }
+
+        $validated = $request->validate([
+            'code' => 'required|string|size:6',
+            'first_name' => 'required|string|min:1|max:60',
+            'last_name' => 'required|string|min:1|max:60',
+            'username' => ['required', 'string', 'min:3', 'max:40', 'regex:/^[a-zA-Z0-9._-]+$/'],
+        ]);
+
+        $pending = $request->session()->get('comet_reg_pending');
+        if (!is_array($pending) || empty($pending['email']) || empty($pending['code_hash'])) {
+            return new JsonResponse(['error' => 'Registration session expired. Please start again.'], 422);
+        }
+
+        if (time() > (int) ($pending['expires_at'] ?? 0)) {
+            $request->session()->forget('comet_reg_pending');
+            return new JsonResponse(['error' => 'Verification code has expired. Please request a new code.'], 422);
+        }
+
+        if (!Hash::check(trim($validated['code']), (string) $pending['code_hash'])) {
+            return new JsonResponse(['error' => 'Invalid 6-digit verification code.'], 422);
+        }
+
+        $email = (string) $pending['email'];
+        $username = trim($validated['username']);
+
+        if (User::query()->where('email', $email)->exists()) {
+            return new JsonResponse(['error' => 'An account with this email already exists.'], 422);
+        }
+        if (User::query()->where('username', $username)->exists()) {
+            return new JsonResponse(['error' => 'That username is already taken. Please choose another.'], 422);
+        }
+
+        $user = $this->userCreationService->handle([
+            'email' => $email,
+            'username' => $username,
+            'name_first' => trim($validated['first_name']),
+            'name_last' => trim($validated['last_name']),
+            'password' => (string) $pending['password'],
+            'root_admin' => false,
+            'language' => 'en',
+        ]);
+
+        $request->session()->forget('comet_reg_pending');
+        Auth::login($user, true);
+        $request->session()->regenerate();
+
+        return new JsonResponse([
+            'ok' => true,
+            'redirect' => '/',
+        ]);
     }
 
     private function fetchOAuthProfile(string $provider, string $clientId, string $clientSecret, string $code): array

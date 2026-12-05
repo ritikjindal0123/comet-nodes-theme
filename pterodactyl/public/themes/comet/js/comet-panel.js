@@ -1805,11 +1805,37 @@
         }
     }
 
-    // 11. 1:1 AUTH SHELL (AUTH-PREVIEW.HTML + REAL LOGIN / 2FA / FORGOT / OAUTH)
-    var authViewMode = 'signin'; // signin | forgot | totp
+    // 11. 1:1 AUTH SHELL (AUTH-PREVIEW.HTML + REAL LOGIN / 3-STEP SIGNUP / 2FA / FORGOT / OAUTH)
+    var authViewMode = 'signin'; // signin | signup1 | signup2 | signup3 | forgot | totp
     var pendingConfirmationToken = '';
-
+    var signupEmail = '';
+    var signupPassword = '';
+    var signupCode = '';
+    var signupCooldown = 0;
+    var signupCooldownTimer = null;
     var recaptchaWidgetId = null;
+
+    var SHIELD_CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>';
+
+    function buildOAuthStackHtml(oauthCfg, dividerText) {
+        var gReady = !!(oauthCfg && oauthCfg.google);
+        var dReady = !!(oauthCfg && oauthCfg.discord);
+        return '<div class="cn-oauth-grid">' +
+            '<a class="cn-oauth-btn" data-provider="google" data-ready="' + (gReady ? '1' : '0') + '" href="' + (gReady ? '/comet-oauth/google/redirect' : '#google-oauth') + '">' +
+                GOOGLE_OAUTH_SVG + '<span>Google</span></a>' +
+            '<a class="cn-oauth-btn" data-provider="discord" data-ready="' + (dReady ? '1' : '0') + '" href="' + (dReady ? '/comet-oauth/discord/redirect' : '#discord-oauth') + '">' +
+                DISCORD_OAUTH_SVG + '<span>Discord</span></a>' +
+            '</div><div class="cn-oauth-divider"><span>' + esc(dividerText) + '</span></div>';
+    }
+
+    function buildStepProgressHtml(step, labelText) {
+        return '<div class="cn-step-meta"><span>Step ' + step + ' of 3</span><span>' + esc(labelText) + '</span></div>' +
+            '<div class="cn-step-bar">' +
+                '<span class="cn-step-seg ' + (step === 1 ? 'active' : 'done') + '"></span>' +
+                '<span class="cn-step-seg ' + (step === 2 ? 'active' : (step > 2 ? 'done' : '')) + '"></span>' +
+                '<span class="cn-step-seg ' + (step === 3 ? 'active' : '') + '"></span>' +
+            '</div>';
+    }
 
     function mountAuthShell() {
         if (!window.location.pathname.startsWith('/auth')) return;
@@ -1826,37 +1852,75 @@
 
         if (window.location.pathname.indexOf('/password') !== -1) authViewMode = 'forgot';
 
+        function stopCooldown() {
+            if (signupCooldownTimer) {
+                clearInterval(signupCooldownTimer);
+                signupCooldownTimer = null;
+            }
+        }
+
+        function startCooldown(sec) {
+            stopCooldown();
+            signupCooldown = sec;
+            signupCooldownTimer = setInterval(function () {
+                signupCooldown = Math.max(0, signupCooldown - 1);
+                var rBtn = shell.querySelector('#cn-su-resend');
+                if (rBtn) {
+                    rBtn.disabled = signupCooldown > 0;
+                    rBtn.textContent = signupCooldown > 0 ? ('Resend code (' + signupCooldown + 's)') : 'Resend verification code';
+                }
+                if (signupCooldown <= 0) stopCooldown();
+            }, 1000);
+        }
+
         function renderAuthCard(alertObj) {
             recaptchaWidgetId = null;
             var oauthCfg = cfg.oauth || {};
-            var hasGoogle = !!oauthCfg.google;
-            var hasDiscord = !!oauthCfg.discord;
+            var selfRegEnabled = oauthCfg.self_register !== false;
             var activeAlert = alertObj || pendingOAuthNotice;
+            pendingOAuthNotice = null;
             var alertHtml = activeAlert
                 ? '<div class="cn-oauth-alert ' + esc(activeAlert.type) + '" style="margin-bottom:14px;">' + esc(activeAlert.text) + '</div>'
                 : '';
 
-            var oauthHtml = (hasGoogle || hasDiscord)
-                ? '<div class="cn-oauth-grid' + (hasGoogle && hasDiscord ? '' : ' single') + '">' +
-                    (hasGoogle ? '<a class="cn-oauth-btn" href="/comet-oauth/google/redirect">' + GOOGLE_OAUTH_SVG + '<span>Google</span></a>' : '') +
-                    (hasDiscord ? '<a class="cn-oauth-btn" href="/comet-oauth/discord/redirect">' + DISCORD_OAUTH_SVG + '<span>Discord</span></a>' : '') +
-                  '</div><div class="cn-oauth-divider"><span>or continue with email</span></div>'
+            var isSignupMode = authViewMode.indexOf('signup') === 0;
+            var modeTabsHtml = (selfRegEnabled && (authViewMode === 'signin' || isSignupMode))
+                ? '<div class="cn-auth-mode-tabs">' +
+                    '<button type="button" class="cn-auth-mode-tab' + (authViewMode === 'signin' ? ' active' : '') + '" data-auth-tab="signin">Sign In</button>' +
+                    '<button type="button" class="cn-auth-mode-tab' + (isSignupMode ? ' active' : '') + '" data-auth-tab="signup">Create Account</button>' +
+                  '</div>'
                 : '';
 
-            var heading = authViewMode === 'forgot'
-                ? 'Reset your password'
-                : (authViewMode === 'totp' ? 'Two-Factor Checkpoint' : 'Welcome back');
-            var sub = authViewMode === 'forgot'
-                ? 'Enter your email address to receive reset instructions.'
-                : (authViewMode === 'totp' ? 'Enter the 6-digit code from your authenticator app.' : 'Sign in to manage your nodes and servers.');
+            var heading = 'Welcome back';
+            var sub = 'Sign in to manage your nodes and servers.';
+            if (authViewMode === 'signup1') {
+                heading = 'Create your account';
+                sub = 'Register with Google, Discord, or verify your email address.';
+            } else if (authViewMode === 'signup2') {
+                heading = 'Verify your email';
+                sub = 'Enter the 6-digit verification code sent to ' + esc(signupEmail || 'your email') + '.';
+            } else if (authViewMode === 'signup3') {
+                heading = 'Complete your profile';
+                sub = 'Choose how you want to appear on the panel.';
+            } else if (authViewMode === 'forgot') {
+                heading = 'Reset your password';
+                sub = 'Enter your email address to receive reset instructions.';
+            } else if (authViewMode === 'totp') {
+                heading = 'Two-Factor Checkpoint';
+                sub = 'Enter the 6-digit code from your authenticator app.';
+            }
 
-            var captchaHtml = (recaptchaEnabled && authViewMode !== 'totp')
-                ? '<div id="cn-recaptcha-slot" style="display:flex;justify-content:center;margin:4px 0;"></div>'
+            var needsCaptcha = recaptchaEnabled && (authViewMode === 'signin' || authViewMode === 'signup1' || authViewMode === 'forgot');
+            var captchaHtml = needsCaptcha
+                ? '<div class="cn-captcha-frame">' +
+                    '<div class="cn-captcha-label">' + SHIELD_CHECK_SVG + '<span>Security Verification</span></div>' +
+                    '<div class="cn-captcha-widget-box" id="cn-recaptcha-slot"></div>' +
+                  '</div>'
                 : '';
 
             var innerForm = '';
             if (authViewMode === 'signin') {
-                innerForm = oauthHtml +
+                innerForm = buildOAuthStackHtml(oauthCfg, 'or sign in with email') +
                     '<form id="cn-auth-signin-form" style="display:flex;flex-direction:column;gap:14px;">' +
                         '<div><label class="cn-field-lbl" for="cn-si-user">Username or Email</label>' +
                         '<input class="cn-field-input" id="cn-si-user" type="text" autocomplete="username" placeholder="username or email" required /></div>' +
@@ -1869,6 +1933,45 @@
                         '</div></div>' +
                         captchaHtml +
                         '<button type="submit" class="cn-auth-btn-primary" id="cn-si-submit">Sign In</button>' +
+                    '</form>';
+            } else if (authViewMode === 'signup1') {
+                innerForm = buildStepProgressHtml(1, 'Account Credentials') +
+                    buildOAuthStackHtml(oauthCfg, 'or create with email') +
+                    '<form id="cn-auth-su1-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div><label class="cn-field-lbl" for="cn-su-email">Email Address</label>' +
+                        '<input class="cn-field-input" id="cn-su-email" type="email" autocomplete="email" value="' + esc(signupEmail) + '" placeholder="you@domain.com" required /></div>' +
+                        '<div><label class="cn-field-lbl" for="cn-su-pw">Create Password</label>' +
+                        '<div class="cn-pw-wrap">' +
+                            '<input class="cn-field-input" id="cn-su-pw" type="password" minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters" required />' +
+                            '<button type="button" class="cn-pw-eye" data-target="cn-su-pw">' + EYE_OPEN_SVG + '</button>' +
+                        '</div></div>' +
+                        captchaHtml +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-su1-submit">Send Verification Code</button>' +
+                    '</form>';
+            } else if (authViewMode === 'signup2') {
+                innerForm = buildStepProgressHtml(2, 'Email Verification') +
+                    '<form id="cn-auth-su2-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div><label class="cn-field-lbl" for="cn-su-code">6-Digit Verification Code</label>' +
+                        '<input class="cn-field-input cn-otp-input" id="cn-su-code" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="000000" required /></div>' +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-su2-submit">Verify &amp; Continue</button>' +
+                        '<button type="button" class="cn-auth-btn-ghost" id="cn-su-resend"' + (signupCooldown > 0 ? ' disabled' : '') + '>' +
+                            (signupCooldown > 0 ? ('Resend code (' + signupCooldown + 's)') : 'Resend verification code') +
+                        '</button>' +
+                        '<button type="button" id="cn-su-edit-email" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Change email address</button>' +
+                    '</form>';
+            } else if (authViewMode === 'signup3') {
+                innerForm = buildStepProgressHtml(3, 'Profile Setup') +
+                    '<form id="cn-auth-su3-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div class="cn-auth-row2">' +
+                            '<div><label class="cn-field-lbl" for="cn-su-fname">First Name</label>' +
+                            '<input class="cn-field-input" id="cn-su-fname" type="text" placeholder="Alex" required /></div>' +
+                            '<div><label class="cn-field-lbl" for="cn-su-lname">Last Name</label>' +
+                            '<input class="cn-field-input" id="cn-su-lname" type="text" placeholder="Mercer" required /></div>' +
+                        '</div>' +
+                        '<div><label class="cn-field-lbl" for="cn-su-uname">Username</label>' +
+                        '<input class="cn-field-input" id="cn-su-uname" type="text" minlength="3" maxlength="40" pattern="[a-zA-Z0-9._-]+" placeholder="alex_mercer" required />' +
+                        '<div style="font-size:11px;color:var(--cn-muted);margin-top:5px;">3-40 characters: letters, numbers, dots, underscores, or hyphens.</div></div>' +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-su3-submit">Complete Registration</button>' +
                     '</form>';
             } else if (authViewMode === 'forgot') {
                 innerForm =
@@ -1883,7 +1986,7 @@
                 innerForm =
                     '<form id="cn-auth-totp-form" style="display:flex;flex-direction:column;gap:14px;">' +
                         '<div><label class="cn-field-lbl" for="cn-totp-code">Authentication Code</label>' +
-                        '<input class="cn-field-input" id="cn-totp-code" type="text" inputmode="numeric" placeholder="000000" required /></div>' +
+                        '<input class="cn-field-input cn-otp-input" id="cn-totp-code" type="text" inputmode="numeric" placeholder="000000" required /></div>' +
                         '<button type="submit" class="cn-auth-btn-primary" id="cn-totp-submit">Verify Code</button>' +
                         '<button type="button" id="cn-btn-back-signin" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Back to Sign In</button>' +
                     '</form>';
@@ -1896,13 +1999,34 @@
                         '<span class="cn-auth-accent"></span>' +
                         '<h1 class="cn-auth-title">' + heading + '</h1>' +
                         '<p class="cn-auth-sub">' + sub + '</p>' +
+                        modeTabsHtml +
                         alertHtml + innerForm +
                     '</section>' +
                 '</div>';
 
             bindPasswordEyes(shell);
 
-            if (recaptchaEnabled && authViewMode !== 'totp') {
+            shell.querySelectorAll('[data-auth-tab]').forEach(function (tabBtn) {
+                tabBtn.onclick = function () {
+                    var target = tabBtn.getAttribute('data-auth-tab');
+                    stopCooldown();
+                    authViewMode = target === 'signup' ? 'signup1' : 'signin';
+                    renderAuthCard();
+                };
+            });
+
+            shell.querySelectorAll('.cn-oauth-btn[data-ready="0"]').forEach(function (btn) {
+                btn.onclick = function (e) {
+                    e.preventDefault();
+                    var pName = btn.getAttribute('data-provider') === 'discord' ? 'Discord' : 'Google';
+                    renderAuthCard({
+                        type: 'error',
+                        text: pName + ' OAuth is not configured yet. Enable & add Client ID / Secret in Admin -> Comet Theme.'
+                    });
+                };
+            });
+
+            if (needsCaptcha) {
                 var mountRecaptcha = function (tries) {
                     var slot = document.getElementById('cn-recaptcha-slot');
                     if (!slot || slot.hasChildNodes()) return;
@@ -1917,7 +2041,7 @@
                         setTimeout(function () { mountRecaptcha(tries - 1); }, 250);
                     }
                 };
-                mountRecaptcha(12);
+                mountRecaptcha(14);
             }
 
             var forgotBtn = shell.querySelector('#cn-btn-forgot');
@@ -1955,6 +2079,104 @@
                         }
                     }).catch(function (err) {
                         renderAuthCard({ type: 'error', text: err.message || 'Invalid credentials.' });
+                    });
+                };
+            }
+
+            var su1Form = shell.querySelector('#cn-auth-su1-form');
+            if (su1Form) {
+                su1Form.onsubmit = function (e) {
+                    e.preventDefault();
+                    var emailVal = shell.querySelector('#cn-su-email').value.trim();
+                    var pwVal = shell.querySelector('#cn-su-pw').value;
+                    var payload = { email: emailVal, password: pwVal };
+                    if (recaptchaEnabled && window.grecaptcha && recaptchaWidgetId !== null) {
+                        var tok = window.grecaptcha.getResponse(recaptchaWidgetId);
+                        if (tok) payload['g-recaptcha-response'] = tok;
+                    }
+                    var btn = shell.querySelector('#cn-su1-submit');
+                    btn.disabled = true; btn.textContent = 'Sending code...';
+                    api('/comet-oauth/register/send-code', {
+                        method: 'POST',
+                        body: JSON.stringify(payload)
+                    }).then(function (r) {
+                        signupEmail = (r && r.email) || emailVal;
+                        signupPassword = pwVal;
+                        signupCode = '';
+                        authViewMode = 'signup2';
+                        startCooldown(45);
+                        renderAuthCard({ type: 'success', text: (r && r.message) || ('Verification code sent to ' + signupEmail) });
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Unable to send verification code.' });
+                    });
+                };
+            }
+
+            var su2Form = shell.querySelector('#cn-auth-su2-form');
+            if (su2Form) {
+                var resendBtn = shell.querySelector('#cn-su-resend');
+                if (resendBtn) {
+                    resendBtn.onclick = function () {
+                        resendBtn.disabled = true;
+                        resendBtn.textContent = 'Resending...';
+                        api('/comet-oauth/register/send-code', {
+                            method: 'POST',
+                            body: JSON.stringify({ email: signupEmail, password: signupPassword, resend: true })
+                        }).then(function (r) {
+                            startCooldown(45);
+                            renderAuthCard({ type: 'success', text: (r && r.message) || 'A new verification code has been emailed.' });
+                        }).catch(function (err) {
+                            renderAuthCard({ type: 'error', text: err.message || 'Unable to resend verification code.' });
+                        });
+                    };
+                }
+                var editEmailBtn = shell.querySelector('#cn-su-edit-email');
+                if (editEmailBtn) {
+                    editEmailBtn.onclick = function () {
+                        stopCooldown();
+                        authViewMode = 'signup1';
+                        renderAuthCard();
+                    };
+                }
+                su2Form.onsubmit = function (e) {
+                    e.preventDefault();
+                    var codeVal = shell.querySelector('#cn-su-code').value.trim();
+                    var btn = shell.querySelector('#cn-su2-submit');
+                    btn.disabled = true; btn.textContent = 'Verifying...';
+                    api('/comet-oauth/register/verify-code', {
+                        method: 'POST',
+                        body: JSON.stringify({ code: codeVal })
+                    }).then(function () {
+                        stopCooldown();
+                        signupCode = codeVal;
+                        authViewMode = 'signup3';
+                        renderAuthCard();
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Invalid verification code.' });
+                    });
+                };
+            }
+
+            var su3Form = shell.querySelector('#cn-auth-su3-form');
+            if (su3Form) {
+                su3Form.onsubmit = function (e) {
+                    e.preventDefault();
+                    var btn = shell.querySelector('#cn-su3-submit');
+                    btn.disabled = true; btn.textContent = 'Creating account...';
+                    api('/comet-oauth/register/complete', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            code: signupCode,
+                            first_name: shell.querySelector('#cn-su-fname').value.trim(),
+                            last_name: shell.querySelector('#cn-su-lname').value.trim(),
+                            username: shell.querySelector('#cn-su-uname').value.trim()
+                        })
+                    }).then(function (r) {
+                        signupPassword = '';
+                        signupCode = '';
+                        window.location.href = (r && r.redirect) || '/';
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Could not complete account registration.' });
                     });
                 };
             }

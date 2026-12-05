@@ -21,6 +21,7 @@ class CometThemeController extends Controller
         'comet:accent_color' => '#38bdf8',
         'comet:egg_banners' => '{}',
         'comet:oauth_auto_register' => '1',
+        'comet:oauth_self_register' => '1',
         'comet:oauth_google_enabled' => '0',
         'comet:oauth_google_client_id' => '',
         'comet:oauth_discord_enabled' => '0',
@@ -52,6 +53,7 @@ class CometThemeController extends Controller
             'logo_file' => 'nullable|file|mimes:png,jpg,jpeg,svg,webp|max:2048',
             'favicon_file' => 'nullable|file|mimes:ico,png,svg,webp|max:1024',
             'oauth_auto_register' => 'nullable|boolean',
+            'oauth_self_register' => 'nullable|boolean',
             'oauth_google_enabled' => 'nullable|boolean',
             'oauth_google_client_id' => 'nullable|string|max:255',
             'oauth_google_client_secret' => 'nullable|string|max:255',
@@ -98,6 +100,7 @@ class CometThemeController extends Controller
 
         // Save OAuth2 settings (secrets encrypted at rest; blank keeps existing secret)
         $this->settings->set('settings::comet:oauth_auto_register', $request->boolean('oauth_auto_register') ? '1' : '0');
+        $this->settings->set('settings::comet:oauth_self_register', $request->boolean('oauth_self_register') ? '1' : '0');
 
         foreach (['google', 'discord'] as $provider) {
             $this->settings->set(
@@ -154,6 +157,7 @@ class CometThemeController extends Controller
                 'google' => $googleReady,
                 'discord' => $discordReady,
                 'auto_register' => $this->settings->get('settings::comet:oauth_auto_register', '1') === '1',
+                'self_register' => $this->settings->get('settings::comet:oauth_self_register', '1') === '1',
             ],
         ];
     }
@@ -162,6 +166,7 @@ class CometThemeController extends Controller
     {
         return [
             'auto_register' => $this->settings->get('settings::comet:oauth_auto_register', '1') === '1',
+            'self_register' => $this->settings->get('settings::comet:oauth_self_register', '1') === '1',
             'google_enabled' => $this->settings->get('settings::comet:oauth_google_enabled', '0') === '1',
             'google_client_id' => (string) $this->settings->get('settings::comet:oauth_google_client_id', ''),
             'google_has_secret' => trim((string) $this->settings->get('settings::comet:oauth_google_client_secret', '')) !== '',

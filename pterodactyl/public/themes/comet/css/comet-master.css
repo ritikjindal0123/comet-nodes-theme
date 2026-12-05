@@ -94,21 +94,27 @@ body.cn-route-auth [class*="Copyright"] {
     display: none !important;
 }
 
-/* Desktop Sidebar Reserve on Server Dashboard */
-@media (min-width: 1024px) {
+/* Desktop Sidebar Reserve on Server Dashboard (matches server-preview.html 961px / 256px) */
+@media (min-width: 961px) {
     body.cn-route-server {
-        padding-left: 244px !important;
+        padding-left: 256px !important;
     }
     body.cn-route-server .cn-live-topbar {
-        left: 244px;
+        left: 256px;
     }
 }
 
-/* Align React App inside Server Subpages & Live Console Terminal cleanly */
+/* Align React App inside Server Subpages cleanly right below Hero Card */
 body.cn-route-server #app {
     max-width: 1140px;
     margin: 0 auto;
     padding: 0 20px 80px;
+}
+
+body.cn-route-server:not(.cn-tab-console) #app section > div:first-child,
+body.cn-route-server:not(.cn-tab-console) #app .my-4,
+body.cn-route-server:not(.cn-tab-console) #app .sm\:my-10 {
+    margin-top: 6px !important;
 }
 
 @media (max-width: 600px) {
@@ -272,7 +278,7 @@ body.cn-route-server .cn-navbar-inner {
     background: #141c2c;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 961px) {
     #cn-mobile-menu-btn { display: none; }
 }
 
@@ -280,10 +286,17 @@ body.cn-route-server .cn-navbar-inner {
     font-size: 12px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     color: var(--cn-muted);
-    max-width: 185px;
+    background: transparent;
+    border: none;
+    padding: 0 4px;
+    max-width: 210px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+    .cn-nav-ip-chip { display: none; }
 }
 
 .cn-mc-profile-btn {
@@ -389,7 +402,7 @@ body.cn-route-server .cn-navbar-inner {
     top: 0;
     left: 0;
     bottom: 0;
-    width: 244px;
+    width: 274px;
     z-index: 9000;
     background: var(--cn-sidebar);
     border-right: 1px solid #161d2b;
@@ -403,8 +416,11 @@ body.cn-route-server .cn-navbar-inner {
 
 .cn-server-drawer.open { transform: translateX(0); }
 
-@media (min-width: 1024px) {
-    .cn-server-drawer { transform: translateX(0); }
+@media (min-width: 961px) {
+    .cn-server-drawer {
+        width: 256px;
+        transform: translateX(0);
+    }
     #cn-drawer-close-btn { display: none; }
 }
 
@@ -1596,27 +1612,65 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     border-radius: 10px !important;
 }
 
-/* Global React Inputs / Buttons / Cards in Subpages (/files, /databases, /backups, etc.) */
+/* Global React Inputs / Buttons / Cards / Modals in Subpages (/files, /databases, /backups, etc.) */
+#app .bg-neutral-600,
 #app .bg-neutral-700,
 #app .bg-neutral-800,
+#app .bg-gray-600,
 #app .bg-gray-700,
 #app .bg-gray-800,
+#modal-portal .bg-neutral-600,
+#modal-portal .bg-neutral-700,
+#modal-portal .bg-neutral-800,
+#modal-portal .bg-gray-700,
+#modal-portal .bg-gray-800,
 #app [class*="TitledGreyBox__StyledOuter"],
 #app [class*="ContentBox-"],
-#app [class*="GreyRowBox-"] {
+#app [class*="GreyRowBox-"],
+#modal-portal [class*="Modal__ModalContent"],
+#modal-portal [class*="Dialog__"] {
     background-color: var(--cn-card) !important;
     border-color: var(--cn-border) !important;
-    border-radius: 12px !important;
+    border-radius: 13px !important;
+}
+
+#app [class*="TitledGreyBox"] > div:first-child {
+    background-color: #080b12 !important;
+    border-bottom: 1px solid var(--cn-border) !important;
+    border-top-left-radius: 13px !important;
+    border-top-right-radius: 13px !important;
+}
+
+#app [class*="GreyRowBox-"]:hover,
+#app [class*="FileObjectRow"]:hover {
+    background-color: #101624 !important;
+    border-color: #25324b !important;
+}
+
+#app .border-neutral-600,
+#app .border-neutral-700,
+#app .border-neutral-800,
+#app .border-gray-600,
+#app .border-gray-700,
+#modal-portal .border-neutral-600,
+#modal-portal .border-neutral-700,
+#modal-portal .border-neutral-800 {
+    border-color: var(--cn-border) !important;
 }
 
 #app .bg-neutral-900,
 #app .bg-gray-900,
+#modal-portal .bg-neutral-900,
+#modal-portal .bg-gray-900,
 #app [class*="Input-"],
 #app input[type="text"],
 #app input[type="password"],
 #app input[type="email"],
 #app select,
-#app textarea {
+#app textarea,
+#modal-portal input,
+#modal-portal select,
+#modal-portal textarea {
     background-color: var(--cn-input) !important;
     border-color: var(--cn-border) !important;
     color: var(--cn-text) !important;
@@ -1624,15 +1678,157 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 
 #app input:focus,
 #app select:focus,
-#app textarea:focus {
+#app textarea:focus,
+#modal-portal input:focus,
+#modal-portal select:focus,
+#modal-portal textarea:focus {
     outline: none !important;
     border-color: #3a4d6e !important;
     box-shadow: none !important;
 }
 
-#app button[class*="Button__Style-"] {
+#app button[class*="Button__Style-"],
+#modal-portal button[class*="Button__Style-"] {
     border-radius: 9px !important;
     font-weight: 600 !important;
+}
+
+/* Auth Mode Switcher Tabs, Step Bar & Dark Captcha Frame (1:1 auth-preview.html) */
+.cn-auth-mode-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 4px;
+    background: #080b11;
+    border: 1px solid #182030;
+    border-radius: 11px;
+    margin-bottom: 18px;
+}
+
+.cn-auth-mode-tab {
+    height: 36px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--cn-muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.cn-auth-mode-tab:hover { color: var(--cn-secondary); }
+.cn-auth-mode-tab.active {
+    background: #141c2c;
+    color: #f8fafc;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.cn-step-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 7px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--cn-muted);
+}
+
+.cn-step-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 16px;
+}
+
+.cn-step-seg {
+    flex: 1;
+    height: 4px;
+    border-radius: 99px;
+    background: #1a2233;
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cn-step-seg.done { background: rgba(56, 189, 248, 0.52); }
+.cn-step-seg.active {
+    background: #7dd3fc;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+}
+
+.cn-auth-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+@media (max-width: 440px) {
+    .cn-auth-row2 { grid-template-columns: 1fr; }
+}
+
+.cn-auth-btn-ghost {
+    width: 100%;
+    height: 39px;
+    border-radius: 10px;
+    border: 1px solid #1e283b;
+    background: #0d131f;
+    color: var(--cn-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.cn-auth-btn-ghost:hover:not(:disabled) {
+    border-color: #2f3f5c;
+    color: #f8fafc;
+    background: #121a2b;
+}
+
+.cn-auth-btn-ghost:disabled { opacity: 0.55; cursor: default; }
+
+.cn-captcha-frame {
+    background: #070a11;
+    border: 1px solid #1b2538;
+    border-radius: 12px;
+    padding: 10px 12px 12px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+}
+
+.cn-captcha-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: #7dd3fc;
+    margin-bottom: 8px;
+}
+
+.cn-captcha-widget-box {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 78px;
+    overflow: hidden;
+    border-radius: 8px;
+}
+
+@media (max-width: 380px) {
+    .cn-captcha-widget-box > div {
+        transform: scale(0.9);
+        transform-origin: center center;
+    }
+}
+
+.cn-otp-input {
+    text-align: center !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.42em !important;
+    padding-left: 18px !important;
 }
 
 /* =========================================================
