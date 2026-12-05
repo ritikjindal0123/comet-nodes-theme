@@ -529,6 +529,9 @@
                 iconSvg + '<span>' + esc(label) + '</span></button>';
         }
 
+        var chevSvg = '<svg class="cn-side-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+        var overviewIco = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>';
+
         var mcGroup = currentIsMinecraft
             ? '<div class="cn-drawer-group-lbl">Minecraft</div>' +
               navBtn('players', 'Players', ICONS.players, true, 'players') +
@@ -536,34 +539,60 @@
               navBtn('plugins', 'Plugins', ICONS.plugins, true, 'plugins')
             : '';
 
+        var filesExpanded = activeSub === 'files';
+        var settingsExpanded = activeSub === 'settings' || activeSub === 'startup';
+
         dr.innerHTML =
             '<div class="cn-drawer-header">' +
                 buildLockupHtml() +
                 '<button type="button" class="cn-nav-icon-btn" id="cn-drawer-close-btn" style="width:30px;height:30px;">&times;</button>' +
             '</div>' +
-            '<div class="cn-drawer-group-lbl">Manage</div>' +
-            navBtn('console', 'Console', ICONS.console, false, '') +
-            navBtn('files', 'Files', ICONS.files, false, '/files') +
+            '<a href="/" class="cn-sidebar-back-btn">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>' +
+                '<span>All Servers</span>' +
+            '</a>' +
+            '<div class="cn-drawer-group-lbl">General</div>' +
+            navBtn('console', 'Overview', overviewIco, false, '') +
+            '<div class="cn-side-row' + (filesExpanded ? ' expanded' : '') + '" id="cn-row-files">' +
+                '<button type="button" class="cn-side-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-expand="cn-row-files" data-cn-nav="files" data-mc="0" data-path="/files">' +
+                    ICONS.files + '<span>Files</span>' + chevSvg +
+                '</button>' +
+                '<div class="cn-side-sub-list">' +
+                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="files" data-mc="0" data-path="/files">File Manager</button>' +
+                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="settings" data-mc="0" data-path="/settings">SFTP Details</button>' +
+                '</div>' +
+            '</div>' +
+            '<div class="cn-side-row' + (settingsExpanded ? ' expanded' : '') + '" id="cn-row-settings">' +
+                '<button type="button" class="cn-side-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-expand="cn-row-settings" data-cn-nav="settings" data-mc="0" data-path="/settings">' +
+                    ICONS.settings + '<span>Settings</span>' + chevSvg +
+                '</button>' +
+                '<div class="cn-side-sub-list">' +
+                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="settings" data-mc="0" data-path="/settings">General &amp; Info</button>' +
+                    '<button type="button" class="cn-side-sub-btn" data-cn-nav="startup" data-mc="0" data-path="/startup">Startup Flags</button>' +
+                '</div>' +
+            '</div>' +
+            mcGroup +
+            '<div class="cn-drawer-group-lbl">Management</div>' +
+            navBtn('backups', 'Backups', ICONS.backups, false, '/backups') +
+            navBtn('network', 'Network', ICONS.network, false, '/network') +
             navBtn('databases', 'Databases', ICONS.databases, false, '/databases') +
+            '<div class="cn-drawer-group-lbl">Configuration</div>' +
             navBtn('schedules', 'Schedules', ICONS.schedules, false, '/schedules') +
             navBtn('users', 'Users', ICONS.users, false, '/users') +
-            navBtn('backups', 'Backups', ICONS.backups, false, '/backups') +
-            mcGroup +
-            '<div class="cn-drawer-group-lbl">Configuration</div>' +
-            navBtn('network', 'Network', ICONS.network, false, '/network') +
-            navBtn('startup', 'Startup', ICONS.startup, false, '/startup') +
-            navBtn('settings', 'Settings', ICONS.settings, false, '/settings') +
-            navBtn('activity', 'Activity', ICONS.activity, false, '/activity') +
-            '<div class="cn-drawer-group-lbl">Panel</div>' +
-            '<a href="/" class="cn-side-btn">' + ICONS.servers + '<span>All Servers</span></a>' +
-            '<a href="/account" class="cn-side-btn">' + ICONS.users + '<span>Account</span></a>' +
-            (user && user.root_admin ? '<a href="/admin" class="cn-side-btn">' + ICONS.settings + '<span>Admin Panel</span></a>' : '');
+            navBtn('startup', 'Variables', ICONS.startup, false, '/startup') +
+            navBtn('activity', 'Activity', ICONS.activity, false, '/activity');
 
         var closeBtn = dr.querySelector('#cn-drawer-close-btn');
         if (closeBtn) closeBtn.onclick = function () { toggleDrawer(false); };
 
         dr.querySelectorAll('[data-cn-nav]').forEach(function (btn) {
-            btn.onclick = function () {
+            btn.onclick = function (e) {
+                if (e.target && e.target.closest && e.target.closest('.cn-side-chevron')) {
+                    e.stopPropagation();
+                    var r = document.getElementById(btn.getAttribute('data-cn-expand'));
+                    if (r) r.classList.toggle('expanded');
+                    return;
+                }
                 var key = btn.getAttribute('data-cn-nav');
                 var isMc = btn.getAttribute('data-mc') === '1';
                 var suffix = btn.getAttribute('data-path');
@@ -572,8 +601,6 @@
                     activeMcTab = key;
                     document.body.classList.add('cn-mc-active');
                     document.body.classList.remove('cn-tab-console');
-                    var chStage = document.getElementById('cn-server-charts-stage');
-                    if (chStage) chStage.style.display = 'none';
                     ensureDrawer(srvId);
                     openMcModule(srvId, key);
                 } else {
@@ -794,52 +821,126 @@
         });
     }
 
-    // 8. 1:1 SERVER HERO CARD, METRIC CARDS, CONSOLE ISOLATION & STACKED TELEMETRY CHARTS
-    function hideStockServerClutter() {
-        var srvRoute = parseServerRoute();
-        if (!srvRoute || activeMcTab) return;
+    // 8. 1:1 SERVER HERO CARD, METRICS, LIVE WEBSOCKET CONSOLE & STACKED TELEMETRY CHARTS
+    var activeWs = null;
+    var activeWsSrv = null;
+    var consoleLogs = [];
+    var consoleHistory = [];
+    var consoleHistIdx = -1;
 
-        if (srvRoute.sub === 'console') {
-            // Ancestor-Tree Terminal Isolation: keep ONLY live WebSocket Terminal + Command Input in #app!
-            var termAnchor = document.querySelector('#app .xterm') || document.querySelector('#app input[placeholder*="command" i]');
-            if (termAnchor) {
-                var termBox = termAnchor;
-                while (termBox && termBox.parentElement && termBox.parentElement.id !== 'app') {
-                    if (termBox.querySelector('.xterm') && termBox.querySelector('input')) break;
-                    termBox = termBox.parentElement;
-                }
-                if (termBox && termBox.id !== 'app') {
-                    termBox.style.setProperty('width', '100%', 'important');
-                    termBox.style.setProperty('max-width', 'none', 'important');
-                    termBox.style.setProperty('grid-column', '1 / -1', 'important');
-                    termBox.style.setProperty('margin', '0', 'important');
-                    termBox.style.setProperty('background', '#06090e', 'important');
-                    termBox.style.setProperty('border', '1px solid #1a2233', 'important');
-                    termBox.style.setProperty('border-radius', '0 0 14px 14px', 'important');
-                    termBox.style.setProperty('overflow', 'hidden', 'important');
+    function stripAnsi(s) {
+        return String(s || '').replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '').replace(/\r/g, '');
+    }
 
-                    var cur = termBox;
-                    while (cur && cur.parentElement && cur.id !== 'app') {
-                        var par = cur.parentElement;
-                        if (par.querySelector('[data-cn-hidden-nav], [data-cn-hidden-subnav]')) break;
-                        par.style.setProperty('display', 'block', 'important');
-                        par.style.setProperty('width', '100%', 'important');
-                        par.style.setProperty('max-width', 'none', 'important');
-                        par.style.setProperty('margin', '0', 'important');
-                        par.style.setProperty('padding', '0', 'important');
-                        Array.prototype.forEach.call(par.children, function (sib) {
-                            if (sib !== cur && !sib.getAttribute('data-cn-hidden-subnav') && !sib.querySelector('[data-cn-hidden-subnav]')) {
-                                sib.setAttribute('data-cn-console-hidden', '1');
-                            }
+    function appendConsoleLine(raw, forcedClass) {
+        var clean = stripAnsi(raw);
+        if (!clean.trim()) return;
+        var cls = forcedClass || '';
+        if (!cls) {
+            if (/\[(WARN|WARNING)\]/i.test(clean)) cls = 'warn';
+            else if (/\[(ERROR|FATAL|SEVERE)\]|exception|traceback|failed/i.test(clean)) cls = 'err';
+            else if (/Done \(|Listening on|marked as running|online|Ready/i.test(clean)) cls = 'ok';
+            else if (/container@pterodactyl~/i.test(clean)) cls = 'muted';
+        }
+        consoleLogs.push({ text: clean, cls: cls });
+        if (consoleLogs.length > 350) consoleLogs.shift();
+
+        var box = document.getElementById('cn-ws-log');
+        if (box) {
+            var line = document.createElement('div');
+            line.className = 'cn-log-line' + (cls ? ' ' + cls : '');
+            line.textContent = clean;
+            box.appendChild(line);
+            while (box.children.length > 350) box.removeChild(box.firstChild);
+            box.scrollTop = box.scrollHeight;
+        }
+    }
+
+    function closeServerWebSocket() {
+        activeWsSrv = null;
+        if (activeWs) {
+            try { activeWs.close(); } catch (e) {}
+            activeWs = null;
+        }
+    }
+
+    function connectServerWebSocket(srvId) {
+        if (activeWsSrv === srvId && activeWs && activeWs.readyState <= 1) return;
+        closeServerWebSocket();
+        activeWsSrv = srvId;
+
+        api('/api/client/servers/' + srvId + '/websocket').then(function (r) {
+            if (activeWsSrv !== srvId || !r || !r.data || !r.data.socket) return;
+            var ws = new WebSocket(r.data.socket);
+            activeWs = ws;
+
+            ws.onopen = function () {
+                ws.send(JSON.stringify({ event: 'auth', args: [r.data.token] }));
+            };
+
+            ws.onmessage = function (ev) {
+                var pkt = null;
+                try { pkt = JSON.parse(ev.data); } catch (e) { return; }
+                if (!pkt || !pkt.event) return;
+
+                if (pkt.event === 'auth success') {
+                    ws.send(JSON.stringify({ event: 'send logs', args: [null] }));
+                } else if (pkt.event === 'console output' || pkt.event === 'install output') {
+                    (pkt.args || []).forEach(function (line) { appendConsoleLine(line); });
+                } else if (pkt.event === 'daemon message') {
+                    (pkt.args || []).forEach(function (line) { appendConsoleLine(line, 'muted'); });
+                } else if (pkt.event === 'daemon error') {
+                    (pkt.args || []).forEach(function (line) { appendConsoleLine(line, 'err'); });
+                } else if (pkt.event === 'status' && pkt.args && pkt.args[0]) {
+                    if (!currentServerRes) currentServerRes = { resources: {} };
+                    currentServerRes.current_state = pkt.args[0];
+                    updateServerHeroAndTelemetry();
+                } else if (pkt.event === 'stats' && pkt.args && pkt.args[0]) {
+                    try {
+                        var st = JSON.parse(pkt.args[0]);
+                        if (!currentServerRes) currentServerRes = {};
+                        currentServerRes.current_state = st.state || currentServerRes.current_state || 'offline';
+                        currentServerRes.resources = {
+                            cpu_absolute: st.cpu_absolute || 0,
+                            memory_bytes: st.memory_bytes || 0,
+                            disk_bytes: st.disk_bytes || 0,
+                            network_rx_bytes: (st.network && st.network.rx_bytes) || 0,
+                            network_tx_bytes: (st.network && st.network.tx_bytes) || 0,
+                            uptime: st.uptime || 0
+                        };
+                        telemetrySamples.push({
+                            cpu: Number(currentServerRes.resources.cpu_absolute || 0),
+                            ramMb: Number(currentServerRes.resources.memory_bytes || 0) / 1048576,
+                            netKb: (Number(currentServerRes.resources.network_rx_bytes || 0) + Number(currentServerRes.resources.network_tx_bytes || 0)) / 1024
                         });
-                        cur = par;
+                        if (telemetrySamples.length > 24) telemetrySamples.shift();
+                        updateServerHeroAndTelemetry();
+                    } catch (e) {}
+                } else if (pkt.event === 'token expiring' || pkt.event === 'token expired') {
+                    api('/api/client/servers/' + srvId + '/websocket').then(function (nr) {
+                        if (activeWs === ws && ws.readyState === 1 && nr && nr.data) {
+                            ws.send(JSON.stringify({ event: 'auth', args: [nr.data.token] }));
+                        }
+                    }).catch(function () {});
+                }
+            };
+
+            ws.onclose = function () {
+                if (activeWs === ws) {
+                    activeWs = null;
+                    if (activeWsSrv === srvId && parseServerRoute() && parseServerRoute().id === srvId) {
+                        setTimeout(function () { connectServerWebSocket(srvId); }, 2500);
                     }
                 }
-            }
-            return;
-        }
+            };
+        }).catch(function (err) {
+            appendConsoleLine('[Comet Console] Waiting for Wings websocket (' + (err.message || 'connecting') + ')...', 'muted');
+        });
+    }
 
-        // Re-skin classic Pterodactyl subpages (/files, /databases, /backups, /startup, /settings, etc.)
+    function hideStockServerClutter() {
+        var srvRoute = parseServerRoute();
+        if (!srvRoute || activeMcTab || srvRoute.sub === 'console') return;
         skinSubpageElements();
     }
 
@@ -877,7 +978,7 @@
         });
 
         appRoot.querySelectorAll('div, section, form').forEach(function (box) {
-            if (box.dataset.cnSkinBox || box.closest('.xterm, [data-cn-hidden-nav], [data-cn-hidden-subnav]')) return;
+            if (box.dataset.cnSkinBox || box.closest('[data-cn-hidden-nav], [data-cn-hidden-subnav]')) return;
             var cs = window.getComputedStyle(box);
             var bg = parseRgb(cs.backgroundColor);
             if (!bg || bg.a < 0.4) return;
@@ -920,9 +1021,93 @@
             stage = document.createElement('div');
             stage.id = 'cn-server-stage';
             stage.className = 'cn-server-stage';
+            stage.innerHTML = '<div id="cn-hero-slot"></div><div id="cn-metrics-slot"></div><div id="cn-console-slot"></div><div id="cn-charts-slot"></div>';
             var appEl = document.getElementById('app');
             document.body.insertBefore(stage, appEl || null);
         }
+
+        var isConsoleOverview = (srvRoute.sub === 'console' && !activeMcTab);
+        var conSlot = stage.querySelector('#cn-console-slot');
+        if (isConsoleOverview && !conSlot.querySelector('.cn-console-card')) {
+            conSlot.innerHTML =
+                '<div class="cn-console-card" id="cn-live-console-card">' +
+                    '<div class="cn-console-head">' +
+                        '<span class="cn-console-head-title">Console</span>' +
+                        '<div class="cn-console-head-actions">' +
+                            '<button type="button" class="cn-console-icon-btn" id="cn-btn-clear-con" title="Clear output">' +
+                                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>' +
+                            '</button>' +
+                            '<button type="button" class="cn-console-icon-btn" id="cn-btn-expand-con" title="Fullscreen">' +
+                                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-console-log" id="cn-ws-log"></div>' +
+                    '<div class="cn-console-cmd-wrap">' +
+                        '<form class="cn-console-input-pill" id="cn-ws-form">' +
+                            '<span class="cn-cmd-prompt">&gt;</span>' +
+                            '<input type="text" id="cn-ws-input" class="cn-console-input" placeholder="Type a command..." autocomplete="off" />' +
+                            '<button type="submit" class="cn-cmd-send-btn">Send</button>' +
+                        '</form>' +
+                    '</div>' +
+                '</div>';
+
+            var logEl = conSlot.querySelector('#cn-ws-log');
+            consoleLogs.forEach(function (entry) {
+                var d = document.createElement('div');
+                d.className = 'cn-log-line' + (entry.cls ? ' ' + entry.cls : '');
+                d.textContent = entry.text;
+                logEl.appendChild(d);
+            });
+            logEl.scrollTop = logEl.scrollHeight;
+
+            conSlot.querySelector('#cn-btn-clear-con').onclick = function () {
+                consoleLogs = [];
+                logEl.innerHTML = '';
+            };
+            conSlot.querySelector('#cn-btn-expand-con').onclick = function () {
+                conSlot.querySelector('#cn-live-console-card').classList.toggle('expanded');
+            };
+            var cmdInput = conSlot.querySelector('#cn-ws-input');
+            conSlot.querySelector('#cn-ws-form').onsubmit = function (e) {
+                e.preventDefault();
+                var cmd = (cmdInput.value || '').trim();
+                if (!cmd) return;
+                consoleHistory.unshift(cmd);
+                if (consoleHistory.length > 50) consoleHistory.pop();
+                consoleHistIdx = -1;
+                cmdInput.value = '';
+                appendConsoleLine('> ' + cmd, 'cmd');
+                if (activeWs && activeWs.readyState === 1) {
+                    activeWs.send(JSON.stringify({ event: 'send command', args: [cmd] }));
+                } else {
+                    api('/api/client/servers/' + srvRoute.id + '/command', { method: 'POST', body: JSON.stringify({ command: cmd }) })
+                        .catch(function (err) { appendConsoleLine('[Error] ' + err.message, 'err'); });
+                }
+            };
+            cmdInput.onkeydown = function (e) {
+                if (e.key === 'ArrowUp' && consoleHistory.length) {
+                    e.preventDefault();
+                    consoleHistIdx = Math.min(consoleHistory.length - 1, consoleHistIdx + 1);
+                    cmdInput.value = consoleHistory[consoleHistIdx];
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    consoleHistIdx = Math.max(-1, consoleHistIdx - 1);
+                    cmdInput.value = consoleHistIdx >= 0 ? consoleHistory[consoleHistIdx] : '';
+                }
+            };
+            connectServerWebSocket(srvRoute.id);
+        } else if (!isConsoleOverview) {
+            conSlot.innerHTML = '';
+        }
+
+        updateServerHeroAndTelemetry();
+    }
+
+    function updateServerHeroAndTelemetry() {
+        var srvRoute = parseServerRoute();
+        var stage = document.getElementById('cn-server-stage');
+        if (!srvRoute || !stage || !user) return;
 
         var meta = currentServerMeta || { name: 'Server ' + srvRoute.id, ip: '', eggType: 'generic', eggName: 'Server', limits: {} };
         var res = currentServerRes || {};
@@ -941,7 +1126,8 @@
         var diskBytes = rs.disk_bytes || 0;
         var diskLimitBytes = meta.limits && meta.limits.disk ? meta.limits.disk * 1048576 : 0;
 
-        stage.innerHTML =
+        var heroSlot = stage.querySelector('#cn-hero-slot');
+        heroSlot.innerHTML =
             '<section class="cn-hero-card">' +
                 '<div class="cn-hero-art" style="background-image:url(\'' + heroUrl.replace(/'/g, "\\'") + '\');"></div>' +
                 '<div class="cn-hero-scrim"></div>' +
@@ -965,56 +1151,56 @@
                         '<button type="button" class="cn-pwr-btn stop-pill" data-hero-pwr="stop" ' + (rawSt === 'offline' ? 'disabled' : '') + '>&#9632; Stop</button>' +
                     '</div>' +
                 '</div>' +
-            '</section>' +
-            (isConsoleOverview
-                ? '<div class="cn-metrics-grid">' +
-                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.cpu + '</div><div><div class="cn-metric-label">CPU Usage</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(cpuPct) + '%</span><span class="cn-metric-cap">/ ' + esc(cpuLimitTxt) + '</span></div></div></div>' +
-                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.ram + '</div><div><div class="cn-metric-label">Memory</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(ramBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></div></div></div>' +
-                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.disk + '</div><div><div class="cn-metric-label">Disk Space</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(diskBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(diskLimitBytes ? fmtBytes(diskLimitBytes) : '∞') + '</span></div></div></div>' +
-                  '</div>' +
-                  '<div class="cn-console-bar"><span class="cn-console-bar-title">Terminal Console</span><span style="font-size:11px;color:#64748b;font-family:monospace;">Live Stream</span></div>'
-                : '');
+            '</section>';
 
-        var copyBtn = stage.querySelector('#cn-hero-copy-ip');
+        var copyBtn = heroSlot.querySelector('#cn-hero-copy-ip');
         if (copyBtn) {
             copyBtn.onclick = function () {
                 if (navigator.clipboard) navigator.clipboard.writeText(meta.ip).catch(function () {});
-                var lbl = stage.querySelector('#cn-hero-copy-lbl');
+                var lbl = heroSlot.querySelector('#cn-hero-copy-lbl');
                 if (lbl) { lbl.textContent = 'Copied'; setTimeout(function () { lbl.textContent = 'Copy'; }, 1200); }
             };
         }
-        stage.querySelectorAll('[data-hero-pwr]').forEach(function (b) {
+        heroSlot.querySelectorAll('[data-hero-pwr]').forEach(function (b) {
             b.onclick = function () {
                 var sig = b.getAttribute('data-hero-pwr');
                 b.disabled = true;
-                api('/api/client/servers/' + srvRoute.id + '/power', { method: 'POST', body: JSON.stringify({ signal: sig }) })
-                    .then(function () { setTimeout(fetchServerLiveState, 700); })
-                    .catch(function () { b.disabled = false; });
+                if (activeWs && activeWs.readyState === 1) {
+                    activeWs.send(JSON.stringify({ event: 'set state', args: [sig] }));
+                } else {
+                    api('/api/client/servers/' + srvRoute.id + '/power', { method: 'POST', body: JSON.stringify({ signal: sig }) })
+                        .then(function () { setTimeout(fetchServerLiveState, 700); })
+                        .catch(function () { b.disabled = false; });
+                }
             };
         });
 
-        // Stacked Telemetry Charts below live terminal Console (#app)
-        var chStage = document.getElementById('cn-server-charts-stage');
+        var metSlot = stage.querySelector('#cn-metrics-slot');
+        var chSlot = stage.querySelector('#cn-charts-slot');
         if (isConsoleOverview) {
-            if (!chStage) {
-                chStage = document.createElement('section');
-                chStage.id = 'cn-server-charts-stage';
-                chStage.className = 'cn-charts-stage';
-                document.body.appendChild(chStage);
-            }
-            chStage.style.display = 'flex';
+            metSlot.innerHTML =
+                '<div class="cn-metrics-grid">' +
+                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.cpu + '</div><div><div class="cn-metric-label">CPU Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(cpuPct) + '%</span><span class="cn-metric-cap">/ ' + esc(cpuLimitTxt) + '</span></div></div></div>' +
+                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.ram + '</div><div><div class="cn-metric-label">Memory Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(ramBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></div></div></div>' +
+                    '<div class="cn-metric-card"><div class="cn-metric-icon-box">' + ICONS.disk + '</div><div><div class="cn-metric-label">Disk Usage:</div><div class="cn-metric-val-row"><span class="cn-metric-val">' + esc(fmtBytes(diskBytes)) + '</span><span class="cn-metric-cap">/ ' + esc(diskLimitBytes ? fmtBytes(diskLimitBytes) : '∞') + '</span></div></div></div>' +
+                '</div>';
+
             var cpuArr = telemetrySamples.map(function (x) { return x.cpu; });
             var ramArr = telemetrySamples.map(function (x) { return x.ramMb; });
             var netArr = telemetrySamples.map(function (x) { return x.netKb; });
             var ramCapMb = ramLimitBytes ? Math.round(ramLimitBytes / 1048576) : Math.max(512, Math.max.apply(null, ramArr.concat([512])));
-            var netNow = netArr.length ? netArr[netArr.length - 1].toFixed(1) : '0.0';
+            var rxNow = fmtBytes(rs.network_rx_bytes || 0);
+            var txNow = fmtBytes(rs.network_tx_bytes || 0);
 
-            chStage.innerHTML =
-                '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">CPU Load</span><span class="cn-chart-readout">' + esc(cpuPct) + '% <span class="cap">/ ' + esc(cpuLimitTxt) + '</span></span></div>' + buildAreaSvg(cpuArr, Math.max(cpuLimitNum, 100), '#38bdf8', 'cnCpu') + '</div>' +
-                '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Memory Usage</span><span class="cn-chart-readout">' + esc(fmtBytes(ramBytes)) + ' <span class="cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></span></div>' + buildAreaSvg(ramArr, ramCapMb, '#34d399', 'cnRam') + '</div>' +
-                '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Network Traffic</span><span class="cn-chart-readout">' + esc(netNow) + ' KB <span class="cap">total</span></span></div>' + buildAreaSvg(netArr, Math.max(50, Math.max.apply(null, netArr.concat([50]))), '#a78bfa', 'cnNet') + '</div>';
-        } else if (chStage) {
-            chStage.style.display = 'none';
+            chSlot.innerHTML =
+                '<div class="cn-charts-stage" style="margin:0 0 64px;padding:0;">' +
+                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">CPU Load</span><span class="cn-chart-readout">' + esc(cpuPct) + '%</span></div>' + buildAreaSvg(cpuArr, Math.max(cpuLimitNum, 100), '#38bdf8', 'cnCpu') + '</div>' +
+                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Memory</span><span class="cn-chart-readout">' + esc(fmtBytes(ramBytes)) + ' <span class="cap">/ ' + esc(ramLimitBytes ? fmtBytes(ramLimitBytes) : '∞') + '</span></span></div>' + buildAreaSvg(ramArr, ramCapMb, '#34d399', 'cnRam') + '</div>' +
+                    '<div class="cn-chart-card"><div class="cn-chart-head"><span class="cn-chart-title">Network</span><span class="cn-chart-readout">&darr; ' + esc(rxNow) + ' &nbsp; &uarr; ' + esc(txNow) + '</span></div>' + buildAreaSvg(netArr, Math.max(50, Math.max.apply(null, netArr.concat([50]))), '#a78bfa', 'cnNet') + '</div>' +
+                '</div>';
+        } else {
+            metSlot.innerHTML = '';
+            chSlot.innerHTML = '';
         }
     }
 
@@ -1031,7 +1217,7 @@
                     netKb: (Number(rs.network_rx_bytes || 0) + Number(rs.network_tx_bytes || 0)) / 1024
                 });
                 if (telemetrySamples.length > 24) telemetrySamples.shift();
-                renderServerHeroAndTelemetry();
+                updateServerHeroAndTelemetry();
             }
         }).catch(function () {});
     }
@@ -1573,12 +1759,179 @@
         }
     }
 
-    // 11. AUTH LOGIN / PASSWORD PAGE ENHANCER
-    function enhanceAuthPage() {
+    // 11. 1:1 AUTH SHELL (AUTH-PREVIEW.HTML + REAL LOGIN / 2FA / FORGOT / OAUTH)
+    var authViewMode = 'signin'; // signin | forgot | totp
+    var pendingConfirmationToken = '';
+
+    function mountAuthShell() {
         if (!window.location.pathname.startsWith('/auth')) return;
+        // Respect any active third-party CAPTCHA without ever hiding/bypassing it
+        var siteCfg = window.SiteConfiguration || {};
+        var hasCaptcha = !!(siteCfg.recaptcha && siteCfg.recaptcha.enabled) ||
+            !!document.querySelector('#app iframe[src*="recaptcha"], #app iframe[src*="turnstile"], #app iframe[src*="hcaptcha"], #app .g-recaptcha');
+        if (hasCaptcha) {
+            document.body.classList.remove('cn-auth-custom');
+            enhanceAuthFallback();
+            return;
+        }
+        document.body.classList.add('cn-auth-custom');
+        if (document.getElementById('cn-auth-shell')) return;
+
+        var shell = document.createElement('main');
+        shell.id = 'cn-auth-shell';
+        shell.className = 'cn-auth-shell';
+        document.body.insertBefore(shell, document.body.firstChild);
+
+        if (window.location.pathname.indexOf('/password') !== -1) authViewMode = 'forgot';
+
+        function renderAuthCard(alertObj) {
+            var oauthCfg = cfg.oauth || {};
+            var hasGoogle = !!oauthCfg.google;
+            var hasDiscord = !!oauthCfg.discord;
+            var activeAlert = alertObj || pendingOAuthNotice;
+            var alertHtml = activeAlert
+                ? '<div class="cn-oauth-alert ' + esc(activeAlert.type) + '" style="margin-bottom:14px;">' + esc(activeAlert.text) + '</div>'
+                : '';
+
+            var oauthHtml = (hasGoogle || hasDiscord)
+                ? '<div class="cn-oauth-grid' + (hasGoogle && hasDiscord ? '' : ' single') + '">' +
+                    (hasGoogle ? '<a class="cn-oauth-btn" href="/comet-oauth/google/redirect">' + GOOGLE_OAUTH_SVG + '<span>Google</span></a>' : '') +
+                    (hasDiscord ? '<a class="cn-oauth-btn" href="/comet-oauth/discord/redirect">' + DISCORD_OAUTH_SVG + '<span>Discord</span></a>' : '') +
+                  '</div><div class="cn-oauth-divider"><span>or continue with email</span></div>'
+                : '';
+
+            var heading = authViewMode === 'forgot'
+                ? 'Reset your password'
+                : (authViewMode === 'totp' ? 'Two-Factor Checkpoint' : 'Welcome back');
+            var sub = authViewMode === 'forgot'
+                ? 'Enter your email address to receive reset instructions.'
+                : (authViewMode === 'totp' ? 'Enter the 6-digit code from your authenticator app.' : 'Sign in to manage your nodes and servers.');
+
+            var innerForm = '';
+            if (authViewMode === 'signin') {
+                innerForm = oauthHtml +
+                    '<form id="cn-auth-signin-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div><label class="cn-field-lbl" for="cn-si-user">Username or Email</label>' +
+                        '<input class="cn-field-input" id="cn-si-user" type="text" autocomplete="username" placeholder="username or email" required /></div>' +
+                        '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">' +
+                            '<label class="cn-field-lbl" for="cn-si-pw" style="margin:0;">Password</label>' +
+                            '<button type="button" id="cn-btn-forgot" style="background:none;border:none;color:#7dd3fc;font-size:12px;cursor:pointer;padding:0;">Forgot password?</button>' +
+                        '</div><div class="cn-pw-wrap">' +
+                            '<input class="cn-field-input" id="cn-si-pw" type="password" autocomplete="current-password" placeholder="••••••••" required />' +
+                            '<button type="button" class="cn-pw-eye" data-target="cn-si-pw">' + EYE_OPEN_SVG + '</button>' +
+                        '</div></div>' +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-si-submit">Sign In</button>' +
+                    '</form>';
+            } else if (authViewMode === 'forgot') {
+                innerForm =
+                    '<form id="cn-auth-forgot-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div><label class="cn-field-lbl" for="cn-fp-email">Email Address</label>' +
+                        '<input class="cn-field-input" id="cn-fp-email" type="email" placeholder="you@domain.com" required /></div>' +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-fp-submit">Send Reset Link</button>' +
+                        '<button type="button" id="cn-btn-back-signin" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Back to Sign In</button>' +
+                    '</form>';
+            } else {
+                innerForm =
+                    '<form id="cn-auth-totp-form" style="display:flex;flex-direction:column;gap:14px;">' +
+                        '<div><label class="cn-field-lbl" for="cn-totp-code">Authentication Code</label>' +
+                        '<input class="cn-field-input" id="cn-totp-code" type="text" inputmode="numeric" placeholder="000000" required /></div>' +
+                        '<button type="submit" class="cn-auth-btn-primary" id="cn-totp-submit">Verify Code</button>' +
+                        '<button type="button" id="cn-btn-back-signin" style="background:none;border:none;color:#94a3b8;font-size:12.5px;cursor:pointer;">&larr; Back to Sign In</button>' +
+                    '</form>';
+            }
+
+            shell.innerHTML =
+                '<div class="cn-auth-wrap">' +
+                    '<div class="cn-auth-brand-row">' + buildLockupHtml() + '</div>' +
+                    '<section class="cn-auth-card">' +
+                        '<span class="cn-auth-accent"></span>' +
+                        '<h1 class="cn-auth-title">' + heading + '</h1>' +
+                        '<p class="cn-auth-sub">' + sub + '</p>' +
+                        alertHtml + innerForm +
+                    '</section>' +
+                '</div>';
+
+            bindPasswordEyes(shell);
+
+            var forgotBtn = shell.querySelector('#cn-btn-forgot');
+            if (forgotBtn) forgotBtn.onclick = function () { authViewMode = 'forgot'; renderAuthCard(); };
+            var backBtn = shell.querySelector('#cn-btn-back-signin');
+            if (backBtn) backBtn.onclick = function () { authViewMode = 'signin'; renderAuthCard(); };
+
+            var siForm = shell.querySelector('#cn-auth-signin-form');
+            if (siForm) {
+                siForm.onsubmit = function (e) {
+                    e.preventDefault();
+                    var btn = shell.querySelector('#cn-si-submit');
+                    btn.disabled = true; btn.textContent = 'Signing in...';
+                    api('/auth/login', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            user: shell.querySelector('#cn-si-user').value.trim(),
+                            password: shell.querySelector('#cn-si-pw').value
+                        })
+                    }).then(function (r) {
+                        var d = (r && r.data) || {};
+                        if (d.complete) {
+                            window.location.href = d.intended || '/';
+                        } else if (d.confirmation_token) {
+                            pendingConfirmationToken = d.confirmation_token;
+                            authViewMode = 'totp';
+                            renderAuthCard();
+                        } else {
+                            window.location.href = '/';
+                        }
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Invalid credentials.' });
+                    });
+                };
+            }
+
+            var fpForm = shell.querySelector('#cn-auth-forgot-form');
+            if (fpForm) {
+                fpForm.onsubmit = function (e) {
+                    e.preventDefault();
+                    var btn = shell.querySelector('#cn-fp-submit');
+                    btn.disabled = true; btn.textContent = 'Sending...';
+                    api('/auth/password/email', {
+                        method: 'POST',
+                        body: JSON.stringify({ email: shell.querySelector('#cn-fp-email').value.trim() })
+                    }).then(function () {
+                        renderAuthCard({ type: 'success', text: 'If that email exists, a reset link has been sent.' });
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Could not send reset email.' });
+                    });
+                };
+            }
+
+            var totpForm = shell.querySelector('#cn-auth-totp-form');
+            if (totpForm) {
+                totpForm.onsubmit = function (e) {
+                    e.preventDefault();
+                    var btn = shell.querySelector('#cn-totp-submit');
+                    btn.disabled = true; btn.textContent = 'Verifying...';
+                    api('/auth/login/checkpoint', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            confirmation_token: pendingConfirmationToken,
+                            authentication_code: shell.querySelector('#cn-totp-code').value.trim()
+                        })
+                    }).then(function (r) {
+                        var d = (r && r.data) || {};
+                        window.location.href = d.intended || '/';
+                    }).catch(function (err) {
+                        renderAuthCard({ type: 'error', text: err.message || 'Invalid 2FA code.' });
+                    });
+                };
+            }
+        }
+
+        renderAuthCard();
+    }
+
+    function enhanceAuthFallback() {
         var form = document.querySelector('#app form');
         if (!form || !form.parentNode) return;
-
         if (!document.getElementById('cn-auth-brand-top')) {
             var brandTop = document.createElement('div');
             brandTop.id = 'cn-auth-brand-top';
@@ -1586,60 +1939,39 @@
             brandTop.innerHTML = buildLockupHtml();
             form.parentNode.insertBefore(brandTop, form);
         }
-
-        // Inject crisp show/hide password eye toggle onto React password inputs
-        form.querySelectorAll('input[type="password"]').forEach(function (pw) {
-            if (pw.dataset.cnEyed || !pw.parentElement) return;
-            pw.dataset.cnEyed = '1';
-            pw.parentElement.style.position = 'relative';
-            pw.style.paddingRight = '40px';
-            var eye = document.createElement('button');
-            eye.type = 'button';
-            eye.className = 'cn-pw-eye';
-            eye.setAttribute('aria-label', 'Show password');
-            eye.innerHTML = EYE_OPEN_SVG;
-            eye.style.top = '50%';
-            eye.style.transform = 'translateY(-50%)';
-            eye.onclick = function () {
-                pw.type = pw.type === 'password' ? 'text' : 'password';
-                eye.innerHTML = pw.type === 'password' ? EYE_OPEN_SVG : EYE_OFF_SVG;
-            };
-            pw.parentElement.appendChild(eye);
-        });
-
-        if (!window.location.pathname.startsWith('/auth/login')) return;
         var oauthCfg = cfg.oauth || {};
-        var hasGoogle = !!oauthCfg.google;
-        var hasDiscord = !!oauthCfg.discord;
-        if ((!hasGoogle && !hasDiscord && !pendingOAuthNotice) || document.getElementById('cn-oauth-auth-box')) return;
-
-        var box = document.createElement('div');
-        box.id = 'cn-oauth-auth-box';
-        var html = pendingOAuthNotice ? '<div class="cn-oauth-alert ' + pendingOAuthNotice.type + '">' + esc(pendingOAuthNotice.text) + '</div>' : '';
-        if (hasGoogle || hasDiscord) {
-            html += '<div class="cn-oauth-divider"><span>or continue with</span></div>' +
-                '<div class="cn-oauth-grid' + (hasGoogle && hasDiscord ? '' : ' single') + '">' +
-                (hasGoogle ? '<a class="cn-oauth-btn" href="/comet-oauth/google/redirect">' + GOOGLE_OAUTH_SVG + '<span>Google</span></a>' : '') +
-                (hasDiscord ? '<a class="cn-oauth-btn" href="/comet-oauth/discord/redirect">' + DISCORD_OAUTH_SVG + '<span>Discord</span></a>' : '') +
+        if (window.location.pathname.startsWith('/auth/login') && (oauthCfg.google || oauthCfg.discord) && !document.getElementById('cn-oauth-auth-box')) {
+            var box = document.createElement('div');
+            box.id = 'cn-oauth-auth-box';
+            box.innerHTML = '<div class="cn-oauth-divider"><span>or continue with</span></div>' +
+                '<div class="cn-oauth-grid' + (oauthCfg.google && oauthCfg.discord ? '' : ' single') + '">' +
+                (oauthCfg.google ? '<a class="cn-oauth-btn" href="/comet-oauth/google/redirect">' + GOOGLE_OAUTH_SVG + '<span>Google</span></a>' : '') +
+                (oauthCfg.discord ? '<a class="cn-oauth-btn" href="/comet-oauth/discord/redirect">' + DISCORD_OAUTH_SVG + '<span>Discord</span></a>' : '') +
                 '</div>';
+            form.parentNode.appendChild(box);
         }
-        box.innerHTML = html;
-        form.parentNode.appendChild(box);
     }
 
     // 12. ROUTE COORDINATOR
     function cleanupRouteShells(nextPath) {
         var isDash = nextPath === '/';
         var isAcc = nextPath.startsWith('/account');
+        var isAuth = nextPath.startsWith('/auth');
         var srvRoute = parseServerRoute();
         var isSrv = !!srvRoute;
 
         document.body.classList.toggle('cn-panel-active', !!user);
+        document.body.classList.toggle('cn-route-auth', isAuth);
         document.body.classList.toggle('cn-route-dashboard', isDash && !!user);
         document.body.classList.toggle('cn-route-account', isAcc && !!user);
         document.body.classList.toggle('cn-route-server', isSrv && !!user);
         document.body.classList.toggle('cn-tab-console', isSrv && srvRoute.sub === 'console' && !activeMcTab);
 
+        if (!isAuth) {
+            document.body.classList.remove('cn-auth-custom');
+            var authShell = document.getElementById('cn-auth-shell');
+            if (authShell) authShell.remove();
+        }
         if (!isDash) {
             var dash = document.getElementById('cn-live-dashboard');
             if (dash) dash.remove();
@@ -1650,15 +1982,17 @@
             if (acc) acc.remove();
         }
         if (!isSrv) {
+            closeServerWebSocket();
             currentServerUuid = null;
             currentIsMinecraft = false;
             currentServerMeta = null;
             currentServerRes = null;
             activeMcTab = null;
+            consoleLogs = [];
             telemetrySamples = [];
             document.body.classList.remove('cn-mc-active');
             if (serverResTimer) { clearInterval(serverResTimer); serverResTimer = null; }
-            ['cn-server-stage', 'cn-server-charts-stage', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
+            ['cn-server-stage', 'cn-mc-drawer-panel', 'cn-server-drawer', 'cn-drawer-backdrop'].forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.remove();
             });
@@ -1670,7 +2004,7 @@
         cleanupRouteShells(nextPath);
         forceHidePterodactylNativeNav();
         ensureTopbar();
-        enhanceAuthPage();
+        mountAuthShell();
 
         if (nextPath === '/') {
             mountDashboardShell();
@@ -1691,6 +2025,7 @@
             currentServerMeta = null;
             currentServerRes = null;
             activeMcTab = null;
+            consoleLogs = [];
             telemetrySamples = [];
             document.body.classList.remove('cn-mc-active');
 
@@ -1718,7 +2053,7 @@
                 renderServerHeroAndTelemetry();
                 fetchServerLiveState();
                 if (serverResTimer) clearInterval(serverResTimer);
-                serverResTimer = setInterval(fetchServerLiveState, 2500);
+                serverResTimer = setInterval(fetchServerLiveState, 3500);
             });
         } else {
             ensureDrawer(srvRoute.id);
@@ -1732,7 +2067,7 @@
         mutationDebounce = setTimeout(function () {
             mutationDebounce = null;
             forceHidePterodactylNativeNav();
-            enhanceAuthPage();
+            mountAuthShell();
             hideStockServerClutter();
         }, 120);
     });

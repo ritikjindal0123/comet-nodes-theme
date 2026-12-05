@@ -73,10 +73,18 @@ body.cn-panel-active #app [class*="SubNavigation-"],
     pointer-events: none !important;
 }
 
-/* Routes replaced 1:1 by our Obsidian Views */
+/* Routes replaced 1:1 by our Obsidian Views (ZERO classic Pterodactyl UI leakage) */
 body.cn-route-dashboard #app,
 body.cn-route-account #app,
+body.cn-route-server.cn-tab-console #app,
+body.cn-route-auth.cn-auth-custom #app,
 body.cn-mc-active #app {
+    display: none !important;
+}
+
+/* Auth route hides stock Pterodactyl copyright footer cleanly even when logged out */
+body.cn-route-auth footer,
+body.cn-route-auth [class*="Copyright"] {
     display: none !important;
 }
 
@@ -442,6 +450,52 @@ body.cn-route-server .cn-navbar-inner {
 
 .cn-side-btn svg { width: 17px; height: 17px; flex-shrink: 0; color: #f8fafc; opacity: 0.86; }
 .cn-side-btn.active svg { color: #06111c; opacity: 1; }
+
+.cn-sidebar-back-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 11px;
+    margin: 4px 0 8px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid #161d2b;
+    color: var(--cn-secondary) !important;
+    font-size: 12.5px;
+    font-weight: 500;
+    text-decoration: none !important;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+.cn-sidebar-back-btn:hover {
+    color: var(--cn-text) !important;
+    border-color: var(--cn-border-hover);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.cn-side-chevron {
+    margin-left: auto;
+    color: var(--cn-muted);
+    transition: transform 0.18s ease;
+}
+
+.cn-side-row.expanded .cn-side-chevron { transform: rotate(180deg); color: var(--cn-secondary); }
+.cn-side-sub-list { display: none; flex-direction: column; gap: 2px; padding: 3px 0 4px 28px; }
+.cn-side-row.expanded .cn-side-sub-list { display: flex; }
+
+.cn-side-sub-btn {
+    width: 100%;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--cn-muted);
+    font-size: 12.5px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.cn-side-sub-btn:hover { color: var(--cn-text); background: rgba(255, 255, 255, 0.04); }
 
 /* =========================================================
    SERVER LIST DASHBOARD (100% DASHBOARD-PREVIEW.HTML)
@@ -1021,19 +1075,119 @@ body.cn-route-server .cn-navbar-inner {
 .cn-metric-val { font-size: 18px; font-weight: 700; color: var(--cn-text); font-family: ui-monospace, monospace; }
 .cn-metric-cap { font-size: 12px; color: var(--cn-muted); font-family: ui-monospace, monospace; }
 
-/* Console Frame Bar above live Terminal */
-.cn-console-bar {
+/* Full 1:1 Obsidian Console Card (matches server-preview.html) */
+.cn-console-card {
+    background: var(--cn-card);
+    border: 1px solid var(--cn-border);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+    display: flex;
+    flex-direction: column;
+}
+
+.cn-console-card.expanded {
+    position: fixed;
+    inset: 12px;
+    z-index: 9500;
+    margin: 0;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.95);
+}
+
+.cn-console-card.expanded .cn-console-log { flex: 1; height: auto; }
+
+.cn-console-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 16px;
+    padding: 11px 16px;
     background: #0b0f18;
-    border: 1px solid var(--cn-border);
-    border-bottom: none;
-    border-radius: 14px 14px 0 0;
+    border-bottom: 1px solid var(--cn-border);
 }
 
-.cn-console-bar-title { font-size: 13px; font-weight: 600; color: var(--cn-secondary); }
+.cn-console-head-title { font-size: 13.5px; font-weight: 600; color: var(--cn-secondary); display: flex; align-items: center; gap: 8px; }
+.cn-console-head-actions { display: flex; align-items: center; gap: 8px; }
+
+.cn-console-icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--cn-border);
+    background: #101623;
+    color: var(--cn-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.cn-console-icon-btn:hover { color: var(--cn-text); border-color: var(--cn-border-hover); }
+
+.cn-console-log {
+    height: 330px;
+    overflow-y: auto;
+    padding: 15px 16px;
+    background: #06090e;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: #e2e8f0;
+}
+
+.cn-console-log::-webkit-scrollbar { width: 5px; }
+.cn-console-log::-webkit-scrollbar-thumb { background: #1e283b; border-radius: 999px; }
+
+.cn-log-line { white-space: pre-wrap; word-break: break-word; }
+.cn-log-line.muted { color: #64748b; }
+.cn-log-line.cmd { color: #7dd3fc; font-weight: 600; }
+.cn-log-line.warn { color: #fcd34d; }
+.cn-log-line.err { color: #fda4af; }
+.cn-log-line.ok { color: #86efac; }
+
+.cn-console-cmd-wrap {
+    padding: 10px 12px;
+    background: #090d15;
+    border-top: 1px solid var(--cn-border);
+}
+
+.cn-console-input-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+    height: 42px;
+    border-radius: 10px;
+    background: #0d121c;
+    border: 1px solid #1e283b;
+}
+
+.cn-console-input-pill:focus-within { border-color: #334563; }
+.cn-cmd-prompt { font-family: ui-monospace, monospace; font-size: 14px; color: #64748b; font-weight: 700; }
+
+.cn-console-input {
+    flex: 1;
+    min-width: 0;
+    background: transparent !important;
+    border: none !important;
+    color: var(--cn-text) !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    outline: none !important;
+}
+
+.cn-cmd-send-btn {
+    padding: 5px 12px;
+    border-radius: 7px;
+    border: 1px solid #243147;
+    background: #141c2b;
+    color: var(--cn-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cn-cmd-send-btn:hover { color: var(--cn-text); border-color: #364969; }
 
 /* Live WebSocket Console Container overrides (NO stock ugly boxes) */
 body.cn-route-server.cn-tab-console [data-cn-console-hidden="1"],
@@ -1339,6 +1493,83 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 /* =========================================================
    AUTH / LOGIN & REGISTER CARD (100% AUTH-PREVIEW.HTML)
    ========================================================= */
+.cn-auth-shell {
+    position: relative;
+    z-index: 4;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px 48px;
+}
+
+.cn-auth-wrap {
+    width: 100%;
+    max-width: 420px;
+}
+
+.cn-auth-brand-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 20px;
+}
+
+.cn-auth-card {
+    position: relative;
+    background: rgba(12, 16, 24, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid #1e283b;
+    border-radius: 18px;
+    padding: 26px 24px 24px;
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    overflow: hidden;
+}
+
+.cn-auth-accent {
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 2.5px;
+    border-radius: 0 0 999px 999px;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.08), #7dd3fc 50%, rgba(56, 189, 248, 0.08));
+    box-shadow: 0 2px 16px rgba(56, 189, 248, 0.5);
+}
+
+.cn-auth-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--cn-text);
+    text-align: center;
+}
+
+.cn-auth-sub {
+    margin: 6px 0 20px;
+    font-size: 13px;
+    color: var(--cn-muted);
+    text-align: center;
+}
+
+.cn-auth-btn-primary {
+    width: 100%;
+    height: 43px;
+    border-radius: 10px;
+    border: none;
+    background: linear-gradient(135deg, #bae6fd 0%, #38bdf8 100%);
+    color: #05111e;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+    transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.cn-auth-btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+.cn-auth-btn-primary:disabled { opacity: 0.6; cursor: default; }
+
 .cn-auth-brand-top { display: flex; justify-content: center; margin-bottom: 16px; }
 
 #app [class*="LoginContainer-"] form > div,
