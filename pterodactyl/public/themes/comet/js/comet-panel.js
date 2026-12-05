@@ -580,8 +580,8 @@
             '</a>' +
             '<div class="cn-drawer-group-lbl">General</div>' +
             navBtn('console', 'Overview', ICONS.overview, false, '') +
-            '<div class="cn-side-row' + (filesExpanded ? ' expanded' : '') + '" id="cn-row-files">' +
-                '<button type="button" class="cn-side-btn' + (activeSub === 'files' ? ' active' : '') + '" data-cn-expand="cn-row-files">' +
+            '<div class="cn-side-row' + (filesExpanded ? ' expanded has-active' : '') + '" id="cn-row-files">' +
+                '<button type="button" class="cn-side-btn" data-cn-expand="cn-row-files">' +
                     ICONS.files + '<span>Files</span>' + chevSvg +
                 '</button>' +
                 '<div class="cn-side-sub-list">' +
@@ -590,8 +590,8 @@
                     (currentIsMinecraft ? '<button type="button" class="cn-side-sub-btn' + (activeSub === 'properties' ? ' active' : '') + '" data-cn-nav="properties" data-mc="1" data-path="properties">' + ICONS.properties + '<span>Properties</span></button>' : '') +
                 '</div>' +
             '</div>' +
-            '<div class="cn-side-row' + (settingsExpanded ? ' expanded' : '') + '" id="cn-row-settings">' +
-                '<button type="button" class="cn-side-btn' + (activeSub === 'settings' ? ' active' : '') + '" data-cn-expand="cn-row-settings">' +
+            '<div class="cn-side-row' + (settingsExpanded ? ' expanded has-active' : '') + '" id="cn-row-settings">' +
+                '<button type="button" class="cn-side-btn" data-cn-expand="cn-row-settings">' +
                     ICONS.settings + '<span>Settings</span>' + chevSvg +
                 '</button>' +
                 '<div class="cn-side-sub-list">' +
