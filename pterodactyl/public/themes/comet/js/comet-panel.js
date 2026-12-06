@@ -1768,39 +1768,150 @@
     function renderWorldsModule(uuid, container) {
         api('/api/client/servers/' + uuid + '/comet/worlds').then(function (data) {
             var worlds = data.worlds || [];
-            if (!worlds.length) {
-                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">No Minecraft worlds containing level.dat found yet.</div></div>';
-                return;
+            var defWorld = data.default_world || 'world';
+
+            function worldEnvIcon(env) {
+                if (env === 'Nether') {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>';
+                }
+                if (env === 'The End') {
+                    return '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+                }
+                return '<svg viewBox="0 0 32 32" fill="none"><polygon points="16,4 28,10 16,16 4,10" fill="#59b842"/><polygon points="4,10 16,16 16,28 4,22" fill="#7c5438"/><polygon points="16,16 28,10 28,22 16,28" fill="#5a3b26"/></svg>';
             }
-            container.innerHTML = '<div class="cn-mc-card-grid">' + worlds.map(function (w) {
-                return '<div class="cn-mc-card">' +
-                    '<div class="cn-mc-card-top"><div class="cn-mc-meta">' +
-                        '<div class="cn-mc-title">' + esc(w.name) + (w.is_default ? ' <span class="cn-badge cyan">Active</span>' : '') + ' <span class="cn-badge">' + esc(w.env || 'Overworld') + '</span></div>' +
-                        '<div class="cn-mc-sub">' + esc(w.seed ? 'Seed: ' + w.seed : 'Random Seed') + ' &bull; Difficulty: ' + esc(w.difficulty) + '</div>' +
-                    '</div></div>' +
+
+            var cardsHtml = worlds.length ? worlds.map(function (w) {
+                var canActivate = !w.is_default && w.env === 'Overworld';
+                var modTxt = w.modified ? new Date(w.modified).toLocaleDateString() : 'New';
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                            '<div class="cn-ver-ico">' + worldEnvIcon(w.env) + '</div>' +
+                            '<div style="min-width:0;">' +
+                                '<div class="cn-sub-card-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(w.name) + '</div>' +
+                                '<div class="cn-mc-sub">' + esc(w.env || 'Overworld') + ' &bull; Updated ' + esc(modTxt) + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                            (w.is_default ? '<span class="cn-badge cyan">Active</span>' : '<span class="cn-badge">Standby</span>') +
+                            (w.generated === false ? '<span class="cn-badge amber">Pending Start</span>' : '<span class="cn-badge green">Ready</span>') +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-kv-grid">' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Seed</span><span class="cn-kv-v">' + esc(w.seed || 'Random') + '</span></div>' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Difficulty</span><span class="cn-kv-v">' + esc(w.difficulty || 'Normal') + '</span></div>' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">PvP</span><span class="cn-kv-v">' + (w.pvp ? 'Allowed' : 'Disabled') + '</span></div>' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Command Blocks</span><span class="cn-kv-v">' + (w.cmd_blocks ? 'Enabled' : 'Disabled') + '</span></div>' +
+                    '</div>' +
                     '<div class="cn-mc-foot">' +
-                        '<button type="button" class="cn-btn" data-wcfg="' + esc(w.name) + '">Rules &amp; Configure</button>' +
-                        '<button type="button" class="cn-btn" data-wbkp="' + esc(w.name) + '">Backup .tar.gz</button>' +
-                        '<button type="button" class="cn-btn danger" data-wdel="' + esc(w.name) + '">Delete</button>' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                            (canActivate ? '<button type="button" class="cn-btn light" data-wact="' + esc(w.name) + '">Set Active</button>' : '') +
+                            '<button type="button" class="cn-btn" data-wcfg="' + esc(w.name) + '" data-wdiff="' + esc(String(w.difficulty || 'normal').toLowerCase()) + '" data-wpvp="' + (w.pvp ? '1' : '0') + '" data-wcb="' + (w.cmd_blocks ? '1' : '0') + '" data-wdef="' + (w.is_default ? '1' : '0') + '">Rules</button>' +
+                            '<button type="button" class="cn-btn" data-wfiles="' + esc(w.name) + '">Open Files</button>' +
+                            '<button type="button" class="cn-btn" data-wbkp="' + esc(w.name) + '">Backup</button>' +
+                        '</div>' +
+                        (!w.is_default ? '<button type="button" class="cn-btn danger" data-wdel="' + esc(w.name) + '">Delete</button>' : '') +
                     '</div></div>';
-            }).join('') + '</div>';
+            }).join('') : '<div class="cn-sub-card"><div class="cn-mc-sub">No Minecraft worlds found yet. Create a new world or start your server once to generate <code>world</code>.</div></div>';
+
+            container.innerHTML =
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Minecraft Worlds</div>' +
+                    '<div class="cn-mc-sub">Active World: <strong style="color:#7dd3fc;">' + esc(defWorld) + '</strong> &bull; ' + worlds.length + ' folder(s) detected</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-w-new">+ Create World</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + cardsHtml + '</div>';
+
+            container.querySelector('#cn-w-new').onclick = function () {
+                openModal('Create New Minecraft World',
+                    '<div><label class="cn-field-lbl">World Folder Name</label>' +
+                    '<input id="cn-wc-name" class="cn-field-input" placeholder="e.g. survival_s2" required /></div>' +
+                    '<div><label class="cn-field-lbl">World Seed (Optional)</label>' +
+                    '<input id="cn-wc-seed" class="cn-field-input" placeholder="Leave blank for random seed" /></div>' +
+                    '<div><label class="cn-field-lbl">World Generator Type</label>' +
+                    buildCustomSelectHtml('cn-wc-type', [
+                        { value: 'minecraft:normal', label: 'Default (Normal Terrain)' },
+                        { value: 'minecraft:flat', label: 'Superflat' },
+                        { value: 'minecraft:large_biomes', label: 'Large Biomes' },
+                        { value: 'minecraft:amplified', label: 'Amplified' }
+                    ], 'minecraft:normal') + '</div>' +
+                    toggleSwitchHtml('cn-wc-act', 'Set as active world (updates level-name in server.properties)', true) +
+                    '<div class="cn-mc-sub">Restart the server after creating &amp; activating to generate terrain.</div>' +
+                    '<button type="button" class="cn-btn light" id="cn-wc-go">Create World</button>',
+                    function (mb) {
+                        bindCustomSelects(mb);
+                        mb.querySelector('#cn-wc-go').onclick = function () {
+                            var nm = mb.querySelector('#cn-wc-name').value.trim();
+                            if (!nm) return toast('Enter a world name.', 'error');
+                            var btn = mb.querySelector('#cn-wc-go');
+                            btn.disabled = true; btn.textContent = 'Creating...';
+                            api('/api/client/servers/' + uuid + '/comet/worlds/create', {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                    name: nm,
+                                    seed: mb.querySelector('#cn-wc-seed').value.trim(),
+                                    level_type: mb.querySelector('#cn-wc-type').getAttribute('data-val'),
+                                    activate: mb.querySelector('#cn-wc-act').checked
+                                })
+                            }).then(function (res) {
+                                closeModal();
+                                toast('World "' + res.world + '" created' + (res.activated ? ' & set active!' : '!'), 'success');
+                                renderWorldsModule(uuid, container);
+                            }).catch(function (e) { btn.disabled = false; btn.textContent = 'Create World'; toast(e.message, 'error'); });
+                        };
+                    }
+                );
+            };
+
+            container.querySelectorAll('[data-wact]').forEach(function (b) {
+                b.onclick = function () {
+                    var nm = b.getAttribute('data-wact');
+                    openConfirm('Activate World — ' + nm,
+                        'Switch server.properties level-name to "' + nm + '"? Restart your server to load "' + nm + '".',
+                        'Set Active World',
+                        function () {
+                            api('/api/client/servers/' + uuid + '/comet/worlds/activate', {
+                                method: 'POST',
+                                body: JSON.stringify({ world: nm })
+                            }).then(function () {
+                                toast('"' + nm + '" is now the active world! Restart server to apply.', 'success');
+                                renderWorldsModule(uuid, container);
+                            }).catch(function (e) { toast(e.message, 'error'); });
+                        }, false);
+                };
+            });
+
+            container.querySelectorAll('[data-wfiles]').forEach(function (b) {
+                b.onclick = function () {
+                    var nm = b.getAttribute('data-wfiles');
+                    activeMcTab = null;
+                    document.body.classList.remove('cn-mc-active');
+                    navigateSpa('/server/' + uuid + '/files#/' + encodeURIComponent(nm));
+                };
+            });
 
             container.querySelectorAll('[data-wcfg]').forEach(function (b) {
                 b.onclick = function () {
                     var wName = b.getAttribute('data-wcfg');
-                    openModal('Configure World — ' + wName,
-                        '<label class="cn-field-lbl">Difficulty</label>' +
+                    var dDiff = b.getAttribute('data-wdiff') || 'normal';
+                    var dPvp = b.getAttribute('data-wpvp') !== '0';
+                    var dCb = b.getAttribute('data-wcb') === '1';
+                    var dDef = b.getAttribute('data-wdef') === '1';
+                    openModal('Rules & Configure — ' + wName,
+                        '<div><label class="cn-field-lbl">Difficulty</label>' +
                         buildCustomSelectHtml('cn-w-diff', [
                             { value: 'peaceful', label: 'Peaceful' },
                             { value: 'easy', label: 'Easy' },
                             { value: 'normal', label: 'Normal' },
                             { value: 'hard', label: 'Hard' }
-                        ], 'normal') +
-                        toggleSwitchHtml('cn-w-pvp', 'Allow PvP', true) +
-                        toggleSwitchHtml('cn-w-cb', 'Enable Command Blocks', false) +
+                        ], dDiff) + '</div>' +
+                        toggleSwitchHtml('cn-w-pvp', 'Allow PvP Combat', dPvp) +
+                        toggleSwitchHtml('cn-w-cb', 'Enable Command Blocks', dCb) +
                         toggleSwitchHtml('cn-w-ki', 'Keep Inventory (gamerule)', false) +
-                        toggleSwitchHtml('cn-w-def', 'Set as default level-name', false) +
-                        '<button type="button" class="cn-btn light" id="cn-w-save">Apply to server.properties</button>',
+                        toggleSwitchHtml('cn-w-mob', 'Allow Mob Spawning (gamerule)', true) +
+                        toggleSwitchHtml('cn-w-day', 'Daylight Cycle (gamerule)', true) +
+                        toggleSwitchHtml('cn-w-def', 'Set as active level-name', dDef) +
+                        '<button type="button" class="cn-btn light" id="cn-w-save">Apply Rules</button>',
                         function (mb) {
                             bindCustomSelects(mb);
                             mb.querySelector('#cn-w-save').onclick = function () {
@@ -1811,9 +1922,11 @@
                                         pvp: mb.querySelector('#cn-w-pvp').checked,
                                         enable_command_block: mb.querySelector('#cn-w-cb').checked,
                                         keep_inventory: mb.querySelector('#cn-w-ki').checked,
+                                        mob_spawning: mb.querySelector('#cn-w-mob').checked,
+                                        daylight_cycle: mb.querySelector('#cn-w-day').checked,
                                         default_world: mb.querySelector('#cn-w-def').checked ? wName : ''
                                     })
-                                }).then(function () { toast('World configuration saved.', 'success'); closeModal(); renderWorldsModule(uuid, container); })
+                                }).then(function () { toast('World rules updated.', 'success'); closeModal(); renderWorldsModule(uuid, container); })
                                   .catch(function (e) { toast(e.message, 'error'); });
                             };
                         }
@@ -1824,7 +1937,7 @@
                 b.onclick = function () {
                     b.disabled = true; b.textContent = 'Compressing...';
                     api('/api/client/servers/' + uuid + '/comet/worlds/backup', { method: 'POST', body: JSON.stringify({ world: b.getAttribute('data-wbkp') }) })
-                        .then(function () { b.textContent = 'Saved .tar.gz!'; toast('World archive created.', 'success'); })
+                        .then(function (r) { b.textContent = 'Saved'; toast('Created ' + ((r && r.archive) || 'backup.tar.gz') + ' in /', 'success'); })
                         .catch(function (e) { b.textContent = 'Error'; b.disabled = false; toast(e.message, 'error'); });
                 };
             });
@@ -1982,6 +2095,11 @@
                 return mcPlat.supports_mods
                     ? '<span class="cn-badge cyan">Egg Match: ' + esc(eggModLoaders.map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join(' / ')) + '</span>'
                     : '<span class="cn-badge red">Egg: ' + esc(mcPlat.platform.toUpperCase()) + ' (Mods unsupported)</span>';
+            }
+            if (itemType === 'addons') {
+                return mcPlat.supports_addons !== false
+                    ? '<span class="cn-badge cyan">Egg Match: ' + esc(mcPlat.platform.toUpperCase()) + ' (Datapacks &amp; Resource Packs)</span>'
+                    : '<span class="cn-badge red">Egg: ' + esc(mcPlat.platform.toUpperCase()) + ' (Java Addons unsupported)</span>';
             }
             return '';
         }
@@ -3909,15 +4027,34 @@
     function renderNativeNetwork(srvId, slot) {
         api('/api/client/servers/' + srvId + '/network/allocations').then(function (r) {
             var list = (r && r.data) || [];
+            var allocLimit = Number((currentServerMeta && currentServerMeta.limits && currentServerMeta.limits.allocations) || 0);
+            var pct = allocLimit > 0 ? Math.min(100, Math.round((list.length / allocLimit) * 100)) : 0;
+
             var cards = list.map(function (item) {
                 var a = item.attributes || {};
-                var addr = (a.ip_alias || a.ip) + ':' + a.port;
+                var hostOnly = a.ip_alias || a.ip || '';
+                var addr = hostOnly + ':' + a.port;
                 return '<div class="cn-sub-card">' +
-                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title" style="font-family:monospace;">' + esc(addr) + '</span>' +
-                    (a.is_default ? '<span class="cn-badge cyan">Primary</span>' : '') + '</div>' +
-                    '<div class="cn-copy-field-row">' +
-                        '<input class="cn-field-input cn-al-note" data-aid="' + a.id + '" placeholder="Allocation notes..." value="' + esc(a.notes || '') + '" />' +
-                        '<button type="button" class="cn-btn cn-al-savenote" data-aid="' + a.id + '">Save Note</button>' +
+                    '<div class="cn-sub-card-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                            '<div class="cn-ver-ico">' + ICONS.network + '</div>' +
+                            '<div style="min-width:0;"><div class="cn-sub-card-title" style="font-family:monospace;">' + esc(addr) + '</div>' +
+                            '<div class="cn-mc-sub">' + (a.is_default ? 'Primary Game / Query Endpoint' : 'Secondary Port Allocation') + '</div></div>' +
+                        '</div>' +
+                        '<div style="display:flex;gap:5px;align-items:center;">' +
+                            (a.is_default ? '<span class="cn-badge cyan">Primary</span>' : '<span class="cn-badge">Secondary</span>') +
+                            '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(addr) + '">Copy</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-kv-grid">' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Host / Alias</span><span class="cn-kv-v">' + esc(hostOnly) + '</span></div>' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Port</span><span class="cn-kv-v">' + esc(String(a.port)) + '</span></div>' +
+                    '</div>' +
+                    '<div><label class="cn-field-lbl">Allocation Notes</label>' +
+                        '<div class="cn-copy-field-row">' +
+                            '<input class="cn-field-input cn-al-note" data-aid="' + a.id + '" placeholder="e.g. Geyser UDP, Dynmap, Voicechat..." value="' + esc(a.notes || '') + '" />' +
+                            '<button type="button" class="cn-btn cn-al-savenote" data-aid="' + a.id + '">Save Note</button>' +
+                        '</div>' +
                     '</div>' +
                     (!a.is_default ? '<div class="cn-mc-foot">' +
                         '<button type="button" class="cn-btn light" data-alprim="' + a.id + '">Make Primary</button>' +
@@ -3927,11 +4064,15 @@
             }).join('');
 
             slot.innerHTML =
-                '<div class="cn-section-head-row">' +
-                    '<div><div class="cn-sub-card-title">Network Allocations</div><div class="cn-mc-sub">' + list.length + ' assigned port(s)</div></div>' +
-                    '<button type="button" class="cn-btn light" id="cn-al-new">Create Allocation</button>' +
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Network Allocations</div>' +
+                    '<div class="cn-mc-sub">' + list.length + (allocLimit ? ' / ' + allocLimit + ' port slots used' : ' assigned port(s)') + '</div></div>' +
+                    (allocLimit > 0 ? '<div class="cn-prog-wrap"><div class="cn-prog-meta"><span>Port Quota</span><span>' + list.length + ' / ' + allocLimit + '</span></div><div class="cn-prog-bar"><div class="cn-prog-fill" style="width:' + pct + '%;"></div></div></div>' : '') +
+                    '<button type="button" class="cn-btn light" id="cn-al-new">+ Create Allocation</button>' +
                 '</div>' +
-                '<div class="cn-mc-card-grid">' + cards + '</div>';
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No network allocations assigned.</div></div>') + '</div>';
+
+            bindCopyMini(slot);
 
             slot.querySelector('#cn-al-new').onclick = function () {
                 api('/api/client/servers/' + srvId + '/network/allocations', { method: 'POST', body: '{}' })
@@ -4271,51 +4412,103 @@
         ]).then(function (pair) {
             var list = (pair[0] && pair[0].data) || [];
             var permGroups = (pair[1] && pair[1].attributes && pair[1].attributes.permissions) || {};
-            var allPermKeys = [];
-            Object.keys(permGroups).forEach(function (grp) {
-                var keys = Object.keys((permGroups[grp] && permGroups[grp].keys) || {});
-                keys.forEach(function (k) { allPermKeys.push(grp + '.' + k); });
-            });
+            var groupKeys = Object.keys(permGroups);
 
-            var cards = list.map(function (item) {
-                var u = item.attributes || {};
-                return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-meta">' +
-                    '<div class="cn-mc-title">' + esc(u.username || u.email) + ' <span class="cn-badge cyan">' + (u.permissions || []).length + ' perms</span></div>' +
-                    '<div class="cn-mc-sub">' + esc(u.email) + '</div></div></div>' +
-                    '<div class="cn-mc-foot"><button type="button" class="cn-btn danger" data-udel="' + esc(u.uuid) + '">Remove User</button></div></div>';
-            }).join('');
+            function openSubuserModal(existingUser) {
+                var isEdit = !!existingUser;
+                var curSet = {};
+                if (isEdit && Array.isArray(existingUser.permissions)) {
+                    existingUser.permissions.forEach(function (p) { curSet[p] = true; });
+                }
 
-            slot.innerHTML =
-                '<div class="cn-section-head-row">' +
-                    '<div><div class="cn-sub-card-title">Subusers</div><div class="cn-mc-sub">Share panel access cleanly with granular permissions</div></div>' +
-                    '<button type="button" class="cn-btn light" id="cn-usr-new">Invite Subuser</button>' +
-                '</div>' +
-                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No subusers added to this server.</div></div>') + '</div>';
+                var groupsHtml = groupKeys.map(function (grp) {
+                    var keysObj = (permGroups[grp] && permGroups[grp].keys) || {};
+                    var keys = Object.keys(keysObj);
+                    if (!keys.length) return '';
+                    return '<div><div class="cn-perm-group-title">' + esc(grp) + '</div><div class="cn-perm-grid">' +
+                        keys.map(function (k) {
+                            var pk = grp + '.' + k;
+                            return '<label class="cn-check-pill">' +
+                                '<input type="checkbox" class="cn-toggle-inp cn-up-chk" value="' + esc(pk) + '"' + (curSet[pk] ? ' checked' : '') + ' />' +
+                                '<span class="cn-check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' +
+                                '<code>' + esc(pk) + '</code></label>';
+                        }).join('') +
+                    '</div></div>';
+                }).join('') || '<span class="cn-mc-sub">No permissions list available</span>';
 
-            slot.querySelector('#cn-usr-new').onclick = function () {
-                var checksHtml = allPermKeys.slice(0, 32).map(function (pk) {
-                    return '<label class="cn-check-pill">' +
-                        '<input type="checkbox" class="cn-toggle-inp cn-up-chk" value="' + esc(pk) + '" />' +
-                        '<span class="cn-check-box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg></span>' +
-                        '<code>' + esc(pk) + '</code></label>';
-                }).join('');
-                openModal('Invite Subuser',
-                    '<input id="cn-up-email" type="email" class="cn-field-input" placeholder="user@domain.com" required />' +
-                    '<div style="max-height:220px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #1e222b;border-radius:10px;">' + (checksHtml || '<span class="cn-mc-sub">No permissions list</span>') + '</div>' +
-                    '<button type="button" class="cn-btn light" id="cn-up-go">Send Invite</button>',
+                openModal(isEdit ? ('Edit Permissions — ' + (existingUser.username || existingUser.email)) : 'Invite Subuser',
+                    (!isEdit ? '<div><label class="cn-field-lbl">User Email Address</label><input id="cn-up-email" type="email" class="cn-field-input" placeholder="user@domain.com" required /></div>' : '') +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                        '<span class="cn-field-lbl" style="margin:0;">Permissions</span>' +
+                        '<div style="display:flex;gap:6px;">' +
+                            '<button type="button" class="cn-btn" id="cn-up-all" style="padding:4px 8px;font-size:11px;">Select All</button>' +
+                            '<button type="button" class="cn-btn" id="cn-up-none" style="padding:4px 8px;font-size:11px;">Clear</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-perm-box">' + groupsHtml + '</div>' +
+                    '<button type="button" class="cn-btn light" id="cn-up-go">' + (isEdit ? 'Save Permissions' : 'Send Invite') + '</button>',
                     function (mb) {
+                        mb.querySelector('#cn-up-all').onclick = function () { mb.querySelectorAll('.cn-up-chk').forEach(function (c) { c.checked = true; }); };
+                        mb.querySelector('#cn-up-none').onclick = function () { mb.querySelectorAll('.cn-up-chk').forEach(function (c) { c.checked = false; }); };
                         mb.querySelector('#cn-up-go').onclick = function () {
                             var perms = [];
                             mb.querySelectorAll('.cn-up-chk:checked').forEach(function (c) { perms.push(c.value); });
-                            api('/api/client/servers/' + srvId + '/users', {
-                                method: 'POST',
-                                body: JSON.stringify({ email: mb.querySelector('#cn-up-email').value.trim(), permissions: perms })
-                            }).then(function () { closeModal(); toast('Subuser invited.', 'success'); renderNativeUsers(srvId, slot); })
-                              .catch(function (e) { toast(e.message, 'error'); });
+                            var btn = mb.querySelector('#cn-up-go');
+                            btn.disabled = true; btn.textContent = isEdit ? 'Saving...' : 'Inviting...';
+                            var url = '/api/client/servers/' + srvId + '/users' + (isEdit ? ('/' + existingUser.uuid) : '');
+                            var bodyObj = isEdit ? { permissions: perms } : { email: mb.querySelector('#cn-up-email').value.trim(), permissions: perms };
+                            api(url, { method: 'POST', body: JSON.stringify(bodyObj) })
+                                .then(function () { closeModal(); toast(isEdit ? 'Permissions updated.' : 'Subuser invited.', 'success'); renderNativeUsers(srvId, slot); })
+                                .catch(function (e) { btn.disabled = false; btn.textContent = isEdit ? 'Save Permissions' : 'Send Invite'; toast(e.message, 'error'); });
                         };
                     }
                 );
-            };
+            }
+
+            var cards = list.map(function (item) {
+                var u = item.attributes || {};
+                var disp = u.username || u.email || 'User';
+                var init = disp.slice(0, 2);
+                var perms = u.permissions || [];
+                var has2fa = !!(u['2fa_enabled'] || u.two_factor_enabled);
+                var previewBadges = perms.slice(0, 5).map(function (p) { return '<span class="cn-badge">' + esc(p) + '</span>'; }).join('') +
+                    (perms.length > 5 ? '<span class="cn-badge cyan">+' + (perms.length - 5) + ' more</span>' : '');
+
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head">' +
+                        '<div style="display:flex;align-items:center;gap:11px;min-width:0;">' +
+                            '<div class="cn-usr-avatar">' + esc(init) + '</div>' +
+                            '<div style="min-width:0;"><div class="cn-sub-card-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(u.username || u.email) + '</div>' +
+                            '<div class="cn-mc-sub" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(u.email || '') + '</div></div>' +
+                        '</div>' +
+                        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                            '<span class="cn-badge ' + (has2fa ? 'green' : 'amber') + '">' + (has2fa ? '2FA On' : '2FA Off') + '</span>' +
+                            '<span class="cn-badge cyan">' + perms.length + ' perms</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:5px;flex-wrap:wrap;">' + (previewBadges || '<span class="cn-mc-sub">No permissions granted</span>') + '</div>' +
+                    '<div class="cn-mc-foot">' +
+                        '<button type="button" class="cn-btn light" data-uedit="' + esc(u.uuid) + '">Edit Permissions</button>' +
+                        '<button type="button" class="cn-btn danger" data-udel="' + esc(u.uuid) + '">Remove User</button>' +
+                    '</div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Subusers &amp; Access Control</div>' +
+                    '<div class="cn-mc-sub">' + list.length + ' member(s) with server panel access</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-usr-new">+ Invite Subuser</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No subusers added yet. Click "+ Invite Subuser" to share access.</div></div>') + '</div>';
+
+            slot.querySelector('#cn-usr-new').onclick = function () { openSubuserModal(null); };
+            slot.querySelectorAll('[data-uedit]').forEach(function (b) {
+                b.onclick = function () {
+                    var uid = b.getAttribute('data-uedit');
+                    var obj = list.find(function (x) { return x.attributes && x.attributes.uuid === uid; });
+                    if (obj) openSubuserModal(obj.attributes);
+                };
+            });
             slot.querySelectorAll('[data-udel]').forEach(function (b) {
                 b.onclick = function () {
                     var uid = b.getAttribute('data-udel');
@@ -4332,19 +4525,86 @@
     function renderNativeActivity(srvId, slot) {
         api('/api/client/servers/' + srvId + '/activity?include=actor').then(function (r) {
             var list = (r && r.data) || [];
-            var rows = list.map(function (item) {
-                var a = item.attributes || {};
-                var actor = (a.relationships && a.relationships.actor && a.relationships.actor.attributes) || {};
-                return '<div class="cn-sub-card"><div class="cn-sub-card-head">' +
-                    '<div><div class="cn-sub-card-title" style="font-size:13.5px;">' + esc(a.event || 'activity') + '</div>' +
-                    '<div class="cn-mc-sub">' + esc(actor.email || actor.username || 'System') + ' &bull; ' + esc(a.ip || '') + '</div></div>' +
-                    '<span class="cn-badge">' + esc(a.timestamp ? new Date(a.timestamp).toLocaleString() : '') + '</span>' +
-                '</div></div>';
-            }).join('');
+            var actQuery = '';
+            var actCat = 'all';
 
-            slot.innerHTML =
-                '<div class="cn-section-head-row"><div class="cn-sub-card-title">Activity Logs</div><span class="cn-mc-sub">' + list.length + ' recent events</span></div>' +
-                (rows || '<div class="cn-sub-card"><div class="cn-mc-sub">No activity events recorded yet.</div></div>');
+            function classifyEvent(ev) {
+                var s = String(ev || '').toLowerCase();
+                if (s.indexOf('power') !== -1 || s.indexOf('console') !== -1) return { cat: 'power', cls: s.indexOf('stop') !== -1 || s.indexOf('kill') !== -1 ? 'bad' : 'ok', ico: ICONS.overview };
+                if (s.indexOf('file') !== -1) return { cat: 'files', cls: s.indexOf('delete') !== -1 ? 'bad' : '', ico: ICONS.files };
+                if (s.indexOf('user') !== -1 || s.indexOf('subuser') !== -1) return { cat: 'users', cls: 'warn', ico: ICONS.users };
+                if (s.indexOf('backup') !== -1) return { cat: 'backups', cls: s.indexOf('delete') !== -1 ? 'bad' : 'ok', ico: ICONS.backups };
+                if (s.indexOf('allocation') !== -1 || s.indexOf('network') !== -1) return { cat: 'network', cls: '', ico: ICONS.network };
+                return { cat: 'config', cls: '', ico: ICONS.settings };
+            }
+
+            function drawActivity() {
+                var q = actQuery.trim().toLowerCase();
+                var filtered = list.filter(function (item) {
+                    var a = item.attributes || {};
+                    var actor = (a.relationships && a.relationships.actor && a.relationships.actor.attributes) || {};
+                    var meta = classifyEvent(a.event);
+                    if (actCat !== 'all' && meta.cat !== actCat) return false;
+                    if (!q) return true;
+                    return String(a.event || '').toLowerCase().indexOf(q) !== -1 ||
+                        String(actor.email || actor.username || '').toLowerCase().indexOf(q) !== -1 ||
+                        String(a.ip || '').toLowerCase().indexOf(q) !== -1;
+                });
+
+                var rowsHtml = filtered.map(function (item) {
+                    var a = item.attributes || {};
+                    var actor = (a.relationships && a.relationships.actor && a.relationships.actor.attributes) || {};
+                    var meta = classifyEvent(a.event);
+                    var rawEv = String(a.event || 'activity');
+                    var niceTitle = rawEv.replace(/^server:/, '').replace(/[._]/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+                    var props = a.properties && typeof a.properties === 'object' ? Object.keys(a.properties).slice(0, 3).map(function (pk) {
+                        var pv = a.properties[pk];
+                        if (pv == null || typeof pv === 'object') return '';
+                        return '<span class="cn-badge">' + esc(pk + ': ' + String(pv).slice(0, 36)) + '</span>';
+                    }).join('') : '';
+
+                    return '<div class="cn-act-card">' +
+                        '<div class="cn-act-left">' +
+                            '<div class="cn-act-ico ' + meta.cls + '">' + meta.ico + '</div>' +
+                            '<div style="min-width:0;flex:1;">' +
+                                '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+                                    '<strong style="font-size:13.5px;color:#f8fafc;">' + esc(niceTitle) + '</strong>' +
+                                    '<span class="cn-badge cyan">' + esc(rawEv) + '</span>' +
+                                '</div>' +
+                                '<div class="cn-mc-sub" style="margin-top:3px;">' + esc(actor.username || actor.email || 'System') + (actor.email && actor.username ? ' (' + esc(actor.email) + ')' : '') + ' &bull; <code>' + esc(a.ip || 'internal') + '</code></div>' +
+                                (props ? '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;">' + props + '</div>' : '') +
+                            '</div>' +
+                        '</div>' +
+                        '<span class="cn-badge">' + esc(a.timestamp ? new Date(a.timestamp).toLocaleString() : '') + '</span>' +
+                    '</div>';
+                }).join('');
+
+                var cats = [
+                    { k: 'all', l: 'All' }, { k: 'power', l: 'Power' }, { k: 'files', l: 'Files' },
+                    { k: 'users', l: 'Users' }, { k: 'backups', l: 'Backups' }, { k: 'network', l: 'Network' }, { k: 'config', l: 'Config' }
+                ];
+
+                slot.innerHTML =
+                    '<div class="cn-sub-summary">' +
+                        '<div><div class="cn-sub-card-title">Activity Audit Log</div>' +
+                        '<div class="cn-mc-sub">' + filtered.length + ' of ' + list.length + ' recorded events</div></div>' +
+                        '<input type="text" id="cn-act-search" class="cn-field-input" style="max-width:240px;" value="' + esc(actQuery) + '" placeholder="Filter event, user, IP..." />' +
+                    '</div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">' +
+                        cats.map(function (c) {
+                            return '<button type="button" class="cn-mc-nav-pill' + (actCat === c.k ? ' active' : '') + '" data-acat="' + c.k + '">' + c.l + '</button>';
+                        }).join('') +
+                    '</div>' +
+                    '<div style="display:flex;flex-direction:column;gap:10px;">' +
+                        (rowsHtml || '<div class="cn-sub-card"><div class="cn-mc-sub">No activity events matched your filter.</div></div>') +
+                    '</div>';
+
+                slot.querySelector('#cn-act-search').oninput = function (e) { actQuery = e.target.value; drawActivity(); };
+                slot.querySelectorAll('[data-acat]').forEach(function (b) {
+                    b.onclick = function () { actCat = b.getAttribute('data-acat'); drawActivity(); };
+                });
+            }
+            drawActivity();
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
     }
 

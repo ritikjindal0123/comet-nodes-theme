@@ -18,6 +18,8 @@ Route::group(['prefix' => 'comet'], function () {
 
     // Server Worlds (Minecraft Eggs only)
     Route::get('/worlds', [CometMinecraftController::class, 'worlds']);
+    Route::post('/worlds/create', [CometMinecraftController::class, 'createWorld']);
+    Route::post('/worlds/activate', [CometMinecraftController::class, 'activateWorld']);
     Route::post('/worlds/configure', [CometMinecraftController::class, 'configureWorld']);
     Route::post('/worlds/backup', [CometMinecraftController::class, 'backupWorld']);
     Route::post('/worlds/delete', [CometMinecraftController::class, 'deleteWorld']);

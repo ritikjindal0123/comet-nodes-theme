@@ -188,6 +188,107 @@ class CometMinecraftController extends ClientApiController
     }
 
     /**
+     * POST /api/client/servers/{server}/comet/worlds/create
+     */
+    public function createWorld(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.create', $server)) {
+            throw new HttpException(403, 'Missing file.create permission.');
+        }
+
+        $data = $request->validate([
+            'name' => 'required|string|max:64',
+            'seed' => 'nullable|string|max:120',
+            'level_type' => 'nullable|string|in:minecraft:normal,minecraft:flat,minecraft:large_biomes,minecraft:amplified,default,flat,largeBiomes,amplified',
+            'activate' => 'nullable|boolean',
+        ]);
+
+        $name = preg_replace('/[^a-zA-Z0-9._-]/', '_', trim($data['name']));
+        $reserved = ['logs', 'plugins', 'mods', 'packs', 'resource_packs', 'behavior_packs', 'cache', 'config', 'libraries', 'versions', 'bundler', '.cache'];
+        if ($name === '' || str_starts_with($name, '.') || in_array(strtolower($name), $reserved, true)) {
+            return new JsonResponse(['error' => 'Invalid world folder name. Avoid system folder names like plugins, mods, or logs.'], 422);
+        }
+
+        $fileRepo = $this->fileRepository->setServer($server);
+        try {
+            $fileRepo->createDirectory($name, '/');
+        } catch (\Throwable $ignored) {
+        }
+        try {
+            $fileRepo->createDirectory('datapacks', '/' . $name);
+        } catch (\Throwable $ignored) {
+        }
+
+        $meta = [
+            'name' => $name,
+            'seed' => trim((string) ($data['seed'] ?? '')),
+            'level_type' => $data['level_type'] ?? 'minecraft:normal',
+            'created_at' => now()->toIso8601String(),
+        ];
+        try {
+            $fileRepo->putContent('/' . $name . '/.comet-world.json', json_encode($meta, JSON_PRETTY_PRINT));
+        } catch (\Throwable $ignored) {
+        }
+
+        if (!empty($data['activate'])) {
+            try {
+                $raw = '';
+                try {
+                    $raw = $fileRepo->getContent('/server.properties');
+                } catch (\Throwable $ignored) {
+                }
+                $updates = ['level-name' => $name];
+                if ($meta['seed'] !== '') {
+                    $updates['level-seed'] = $meta['seed'];
+                }
+                if (!empty($meta['level_type'])) {
+                    $updates['level-type'] = $meta['level_type'];
+                }
+                $fileRepo->putContent('/server.properties', $this->mc->updateProperties($raw, $updates));
+            } catch (\Throwable $e) {
+                return new JsonResponse(['error' => 'World folder created, but failed to update server.properties: ' . $e->getMessage()], 500);
+            }
+        }
+
+        return new JsonResponse(['ok' => true, 'world' => $name, 'activated' => !empty($data['activate'])]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/worlds/activate
+     */
+    public function activateWorld(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.update', $server)) {
+            throw new HttpException(403, 'Missing file.update permission.');
+        }
+
+        $data = $request->validate([
+            'world' => 'required|string|max:120',
+            'seed' => 'nullable|string|max:120',
+        ]);
+        $world = preg_replace('/[^a-zA-Z0-9._-]/', '', basename($data['world']));
+        if ($world === '') {
+            return new JsonResponse(['error' => 'Invalid world name.'], 422);
+        }
+
+        $fileRepo = $this->fileRepository->setServer($server);
+        $raw = '';
+        try {
+            $raw = $fileRepo->getContent('/server.properties');
+        } catch (\Throwable $ignored) {
+        }
+        $updates = ['level-name' => $world];
+        if (!empty($data['seed'])) {
+            $updates['level-seed'] = trim((string) $data['seed']);
+        }
+        $fileRepo->putContent('/server.properties', $this->mc->updateProperties($raw, $updates));
+
+        return new JsonResponse(['ok' => true, 'active_world' => $world]);
+    }
+
+    /**
      * POST /api/client/servers/{server}/comet/worlds/configure
      */
     public function configureWorld(Request $request, Server $server): JsonResponse
@@ -203,6 +304,8 @@ class CometMinecraftController extends ClientApiController
             'pvp' => 'required|boolean',
             'enable_command_block' => 'required|boolean',
             'keep_inventory' => 'required|boolean',
+            'mob_spawning' => 'nullable|boolean',
+            'daylight_cycle' => 'nullable|boolean',
             'default_world' => 'nullable|string|max:120',
         ]);
 
@@ -212,6 +315,9 @@ class CometMinecraftController extends ClientApiController
             'pvp' => $data['pvp'] ? 'true' : 'false',
             'enable-command-block' => $data['enable_command_block'] ? 'true' : 'false',
         ];
+        if (array_key_exists('mob_spawning', $data) && $data['mob_spawning'] !== null) {
+            $updates['spawn-monsters'] = $data['mob_spawning'] ? 'true' : 'false';
+        }
         if (!empty($data['default_world'])) {
             $updates['level-name'] = preg_replace('/[^a-zA-Z0-9._-]/', '', $data['default_world']);
         }
@@ -228,6 +334,12 @@ class CometMinecraftController extends ClientApiController
         try {
             $this->commandRepository->setServer($server)->send('difficulty ' . $diff);
             $this->commandRepository->setServer($server)->send('gamerule keepInventory ' . ($data['keep_inventory'] ? 'true' : 'false'));
+            if (array_key_exists('mob_spawning', $data) && $data['mob_spawning'] !== null) {
+                $this->commandRepository->setServer($server)->send('gamerule doMobSpawning ' . ($data['mob_spawning'] ? 'true' : 'false'));
+            }
+            if (array_key_exists('daylight_cycle', $data) && $data['daylight_cycle'] !== null) {
+                $this->commandRepository->setServer($server)->send('gamerule doDaylightCycle ' . ($data['daylight_cycle'] ? 'true' : 'false'));
+            }
         } catch (\Throwable $ignored) {
         }
 
@@ -658,6 +770,16 @@ class CometMinecraftController extends ClientApiController
                 $facets[] = array_map(fn ($l) => 'categories:' . $l, $allowedMods);
             }
         } elseif ($type === 'addons') {
+            if (empty($plat['supports_addons'])) {
+                $why = ($plat['family'] === 'proxy')
+                    ? 'Proxy eggs (Velocity / Waterfall / BungeeCord) do not run worlds, datapacks, or resource packs.'
+                    : 'Modrinth Java Datapacks & Resource Packs are for Java Edition; upload Bedrock .mcpack/.mcaddon files via File Manager.';
+                return new JsonResponse([
+                    'items' => [],
+                    'platform' => $plat,
+                    'incompatible_reason' => $why,
+                ]);
+            }
             $pt = $subkind === 'resourcepack' ? 'resourcepack' : 'datapack';
             $facets[] = ['project_type:' . $pt];
         } else {
@@ -737,6 +859,10 @@ class CometMinecraftController extends ClientApiController
                 return new JsonResponse(['error' => 'Your server egg (' . ucfirst($plat['platform']) . ') does not support plugins.'], 422);
             }
             $allowedLoaders = $plat['plugin_loaders'];
+        } elseif ($type === 'addons') {
+            if (empty($plat['supports_addons'])) {
+                return new JsonResponse(['error' => 'Your server egg (' . ucfirst($plat['platform']) . ') does not support Java Datapacks / Resource Packs.'], 422);
+            }
         }
 
         $res = Http::timeout(12)

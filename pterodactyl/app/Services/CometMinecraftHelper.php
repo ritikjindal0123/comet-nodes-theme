@@ -178,6 +178,7 @@ class CometMinecraftHelper
             'family' => $family,
             'supports_plugins' => count($pluginLoaders) > 0,
             'supports_mods' => count($modLoaders) > 0,
+            'supports_addons' => ($family !== 'proxy' && $family !== 'bedrock'),
             'plugin_loaders' => $pluginLoaders,
             'mod_loaders' => $modLoaders,
         ];
@@ -282,26 +283,29 @@ class CometMinecraftHelper
             foreach ($entries as $entry) {
                 $isDir = empty($entry['file']) && (($entry['directory'] ?? false) || Str::startsWith((string) ($entry['mode'] ?? ''), 'd'));
                 $name = (string) ($entry['name'] ?? '');
-                if (!$isDir || $name === '' || in_array($name, ['logs', 'plugins', 'cache', 'config', 'libraries', 'versions', 'bundler', '.cache'], true)) {
+                if (!$isDir || $name === '' || in_array($name, ['logs', 'plugins', 'mods', 'packs', 'resource_packs', 'behavior_packs', 'cache', 'config', 'libraries', 'versions', 'bundler', '.cache'], true)) {
                     continue;
                 }
 
-                // Check if folder contains level.dat
+                // Check if folder contains level.dat or comet-world.json marker
                 $hasLevelDat = false;
+                $hasMarker = false;
                 try {
                     $sub = $fileRepo->setServer($server)->getDirectory('/' . $name);
                     if (is_array($sub)) {
                         foreach ($sub as $sf) {
-                            if (($sf['name'] ?? '') === 'level.dat') {
+                            $fn = (string) ($sf['name'] ?? '');
+                            if ($fn === 'level.dat') {
                                 $hasLevelDat = true;
-                                break;
+                            } elseif ($fn === '.comet-world.json') {
+                                $hasMarker = true;
                             }
                         }
                     }
                 } catch (\Throwable $ignored) {
                 }
 
-                if (!$hasLevelDat && !in_array($name, [$defaultWorld, $defaultWorld . '_nether', $defaultWorld . '_the_end'], true)) {
+                if (!$hasLevelDat && !$hasMarker && !in_array($name, [$defaultWorld, $defaultWorld . '_nether', $defaultWorld . '_the_end'], true)) {
                     continue;
                 }
 
@@ -316,10 +320,12 @@ class CometMinecraftHelper
                     'name' => $name,
                     'env' => $env,
                     'seed' => $seed !== '' ? $seed : 'Random',
+                    'level_type' => $props['level-type'] ?? 'minecraft:normal',
                     'modified' => $entry['modified_at'] ?? null,
                     'difficulty' => $difficulty,
                     'pvp' => $pvp,
                     'cmd_blocks' => $cmdBlocks,
+                    'generated' => $hasLevelDat,
                     'is_default' => ($name === $defaultWorld),
                 ];
             }

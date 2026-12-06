@@ -2911,3 +2911,77 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     flex-shrink: 0;
 }
 .cn-ver-ico svg { width: 20px; height: 20px; }
+
+/* Subuser Avatar, Permission Groups & Activity Timeline */
+.cn-usr-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: #141821;
+    border: 1px solid #262c3a;
+    color: #7dd3fc;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    text-transform: uppercase;
+}
+
+.cn-perm-box {
+    max-height: 250px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    border-radius: 10px;
+    background: #090b0f;
+    border: 1px solid #1e222b;
+}
+
+.cn-perm-group-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #7dd3fc;
+    margin-bottom: 5px;
+}
+
+.cn-perm-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 6px;
+}
+
+.cn-act-card {
+    background: #111318;
+    border: 1px solid #1e222b;
+    border-radius: 12px;
+    padding: 13px 15px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.cn-act-left { display: flex; align-items: flex-start; gap: 11px; min-width: 0; flex: 1; }
+.cn-act-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    background: rgba(125, 211, 252, 0.1);
+    color: #7dd3fc;
+    border: 1px solid rgba(125, 211, 252, 0.22);
+}
+.cn-act-ico.ok { background: rgba(52, 211, 153, 0.12); color: #34d399; border-color: rgba(52, 211, 153, 0.26); }
+.cn-act-ico.warn { background: rgba(251, 191, 36, 0.12); color: #fbbf24; border-color: rgba(251, 191, 36, 0.26); }
+.cn-act-ico.bad { background: rgba(244, 63, 94, 0.12); color: #fda4af; border-color: rgba(244, 63, 94, 0.26); }
+.cn-act-ico svg { width: 17px; height: 17px; }
