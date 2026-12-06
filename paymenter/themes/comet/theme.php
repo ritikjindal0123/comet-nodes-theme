@@ -70,9 +70,9 @@ return [
             'name' => 'direct_checkout',
             'label' => 'Direct Checkout',
             'type' => 'checkbox',
-            'default' => false,
+            'default' => true,
             'database_type' => 'boolean',
-            'description' => "Don't show the product overview page, go directly to checkout",
+            'description' => "Open full product configurator directly instead of overview page",
         ],
         [
             'name' => 'small_images',

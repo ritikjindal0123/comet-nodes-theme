@@ -64,7 +64,7 @@
         @php
             $outOfStock = ($product->stock === 0);
             $canCheckout = (!$outOfStock && $product->price()->available);
-            $primaryUrl = ($canCheckout && theme('direct_checkout', false))
+            $primaryUrl = ($canCheckout && theme('direct_checkout', true))
                 ? route('products.checkout', ['category' => $product->category, 'product' => $product->slug])
                 : route('products.show', ['category' => $product->category, 'product' => $product->slug]);
         @endphp
