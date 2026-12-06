@@ -36,3 +36,15 @@ Route::group(['prefix' => 'comet-oauth', 'middleware' => ['web']], function () {
         ->where('provider', 'google|discord')
         ->name('comet.oauth.callback');
 });
+
+/*
+|--------------------------------------------------------------------------
+| Dedicated Standalone Feature Pages (/mods, /plugins, /worlds, etc.)
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['web', 'auth'])->group(function () {
+    foreach (['players', 'versions', 'plugins', 'mods', 'modpacks', 'worlds', 'addons', 'properties'] as $cometFeature) {
+        Route::get('/' . $cometFeature, [\Pterodactyl\Http\Controllers\Base\IndexController::class, 'index'])
+            ->name('comet.feature.' . $cometFeature);
+    }
+});

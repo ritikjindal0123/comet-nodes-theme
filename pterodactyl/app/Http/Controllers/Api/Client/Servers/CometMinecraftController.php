@@ -687,6 +687,7 @@ class CometMinecraftController extends ClientApiController
         $filename = basename($chosenFile['filename'] ?? ($projectId . '.jar'));
         $this->fileRepository->setServer($server)->pull($chosenFile['url'], '/plugins', [
             'filename' => $filename,
+            'file_name' => $filename,
             'use_header' => true,
             'foreground' => true,
         ]);
@@ -1076,11 +1077,32 @@ class CometMinecraftController extends ClientApiController
 
         $this->fileRepository->setServer($server)->pull($chosenFile['url'], $targetDir, [
             'filename' => $filename,
+            'file_name' => $filename,
             'use_header' => true,
             'foreground' => true,
         ]);
 
         return new JsonResponse(['ok' => true, 'file' => $filename, 'dir' => $targetDir]);
+    }
+
+    private function resolveTargetJarName(Server $server): string
+    {
+        $server->loadMissing(['variables', 'egg']);
+        foreach ($server->variables as $v) {
+            if (strtoupper((string) ($v->env_variable ?? '')) === 'SERVER_JARFILE') {
+                $val = trim((string) ($v->server_value ?? $v->variable_value ?? $v->default_value ?? ''));
+                if ($val !== '') {
+                    return basename($val);
+                }
+            }
+        }
+        if (preg_match('/-jar\s+([^\s;|&"\']+)/i', (string) ($server->startup ?? ''), $m)) {
+            $cand = basename($m[1]);
+            if (!str_contains($cand, '{{') && str_ends_with(strtolower($cand), '.jar')) {
+                return $cand;
+            }
+        }
+        return 'server.jar';
     }
 
     /**
@@ -1091,10 +1113,22 @@ class CometMinecraftController extends ClientApiController
         $this->ensureMinecraft($server);
 
         $software = strtolower(trim((string) $request->query('software', 'paper')));
-        $server->loadMissing(['variables', 'egg']);
-        $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
-        $currentJar = ($jarVar ? $jarVar->server_value : null) ?: 'server.jar';
+        $currentJar = $this->resolveTargetJarName($server);
         $plat = $this->mc->detectEggPlatform($server);
+
+        $jarInfo = null;
+        try {
+            $rootEntries = $this->fileRepository->setServer($server)->getDirectory('/');
+            if (is_array($rootEntries)) {
+                foreach ($rootEntries as $e) {
+                    if (($e['name'] ?? '') === $currentJar && !empty($e['file'])) {
+                        $jarInfo = ['size' => (int) ($e['size'] ?? 0), 'modified' => $e['modified_at'] ?? null];
+                        break;
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
+        }
 
         $versions = [];
         $hdrs = ['User-Agent' => 'CometNodes-Pterodactyl-Theme/1.0'];
@@ -1163,6 +1197,7 @@ class CometMinecraftController extends ClientApiController
         return new JsonResponse([
             'software' => $software,
             'current_jar' => $currentJar,
+            'current_jar_info' => $jarInfo,
             'egg_name' => $server->egg ? $server->egg->name : 'Minecraft',
             'platform' => $plat,
             'versions' => $versions,
@@ -1260,21 +1295,100 @@ class CometMinecraftController extends ClientApiController
             return new JsonResponse(['error' => 'Could not resolve server JAR download URL.'], 422);
         }
 
-        $server->loadMissing(['variables']);
-        $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
-        $targetJar = basename((string) (($jarVar ? $jarVar->server_value : null) ?: 'server.jar'));
+        $targetJar = $this->resolveTargetJarName($server);
+        $fileRepo = $this->fileRepository->setServer($server);
 
-        $this->fileRepository->setServer($server)->pull($jarUrl, '/', [
+        // Pull into isolated temporary directory so Wings filename/file_name quirks or existing-file locks never keep the stale JAR
+        $tmpDir = '.comet_ver_tmp';
+        try {
+            $fileRepo->deleteFiles('/', [$tmpDir]);
+        } catch (\Throwable $ignored) {
+        }
+        try {
+            $fileRepo->createDirectory($tmpDir, '/');
+        } catch (\Throwable $ignored) {
+        }
+
+        $fileRepo->pull($jarUrl, '/' . $tmpDir, [
             'filename' => $targetJar,
+            'file_name' => $targetJar,
             'use_header' => false,
             'foreground' => true,
         ]);
 
+        // Locate downloaded JAR inside /.comet_ver_tmp (handles upstream filenames too)
+        $arrived = null;
+        for ($try = 0; $try < 3; $try++) {
+            try {
+                $entries = $fileRepo->getDirectory('/' . $tmpDir);
+                if (is_array($entries)) {
+                    foreach ($entries as $e) {
+                        if (!empty($e['file']) && (int) ($e['size'] ?? 0) > 50000) {
+                            $arrived = $e;
+                            break 2;
+                        }
+                    }
+                }
+            } catch (\Throwable $ignored) {
+            }
+            if ($try < 2) {
+                usleep(350000);
+            }
+        }
+
+        if (!$arrived || empty($arrived['name'])) {
+            try {
+                $fileRepo->deleteFiles('/', [$tmpDir]);
+            } catch (\Throwable $ignored) {
+            }
+            return new JsonResponse([
+                'error' => 'Download to Wings did not produce a valid server JAR (>50 KB). Check server disk space or upstream availability.',
+            ], 502);
+        }
+
+        $arrivedName = (string) $arrived['name'];
+        $bytes = (int) ($arrived['size'] ?? 0);
+
+        // Remove stale target JAR + legacy patched cache if present, then atomically rename new JAR into place
+        try {
+            $fileRepo->deleteFiles('/', [$targetJar]);
+        } catch (\Throwable $ignored) {
+        }
+
+        $fileRepo->renameFiles('/', [
+            ['from' => $tmpDir . '/' . $arrivedName, 'to' => $targetJar],
+        ]);
+
+        try {
+            $fileRepo->deleteFiles('/', [$tmpDir]);
+        } catch (\Throwable $ignored) {
+        }
+
+        // Sync Pterodactyl server variables like MINECRAFT_VERSION / MC_VERSION / VANILLA_VERSION if egg defines them
+        try {
+            $verEnvNames = ['MINECRAFT_VERSION', 'MC_VERSION', 'VANILLA_VERSION', 'PAPER_VERSION', 'VERSION'];
+            $matchingIds = [];
+            foreach ($server->variables as $v) {
+                if (in_array(strtoupper((string) ($v->env_variable ?? '')), $verEnvNames, true)) {
+                    $matchingIds[] = $v->id;
+                }
+            }
+            if (!empty($matchingIds)) {
+                \Illuminate\Support\Facades\DB::table('server_variables')
+                    ->where('server_id', $server->id)
+                    ->whereIn('variable_id', $matchingIds)
+                    ->update(['variable_value' => $version]);
+            }
+        } catch (\Throwable $ignored) {
+        }
+
         return new JsonResponse([
             'ok' => true,
             'file' => $targetJar,
+            'bytes' => $bytes,
             'software' => $software,
             'version' => $version,
+            'restart_required' => true,
         ]);
     }
 

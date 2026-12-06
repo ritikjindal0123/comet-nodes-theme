@@ -507,9 +507,36 @@
     var dashResTimer = null;
     var telemetrySamples = [];
 
+    var MC_FEATURE_KEYS = ['players', 'versions', 'plugins', 'mods', 'modpacks', 'worlds', 'addons', 'properties'];
+
     function parseServerRoute() {
         var m = window.location.pathname.match(/^\/server\/([a-zA-Z0-9_-]+)(?:\/([a-zA-Z0-9_-]+))?/);
         return m ? { id: m[1], sub: m[2] || 'console' } : null;
+    }
+
+    function parseMcRootRoute() {
+        var m = window.location.pathname.match(/^\/([a-zA-Z0-9_-]+)\/?$/);
+        if (!m) return null;
+        var k = m[1].toLowerCase();
+        return MC_FEATURE_KEYS.indexOf(k) !== -1 ? k : null;
+    }
+
+    function navigateMcFeature(key, srvId) {
+        if (srvId) {
+            try { localStorage.setItem('cn_last_mc_srv', srvId); } catch (e) {}
+        }
+        var target = '/' + key;
+        if (window.location.pathname === target) {
+            checkRouteChange();
+            return;
+        }
+        try {
+            window.history.pushState(null, '', target);
+        } catch (e) {
+            window.location.href = target;
+            return;
+        }
+        checkRouteChange();
     }
 
     function forceHidePterodactylNativeNav() {
@@ -591,19 +618,21 @@
             document.body.insertBefore(bar, document.body.firstChild);
         }
         var srvRoute = parseServerRoute();
+        var mcRoot = parseMcRootRoute();
+        var hasDrawer = !!(srvRoute || mcRoot);
         var skin = encodeURIComponent(user.username || 'MHF_Steve');
-        // Server Dashboard topbar has NO COMET NODES text (per design); Server List & Account show [Comet] | COMET NODES
-        var leftHtml = srvRoute
+        // Server Dashboard & Standalone MC feature routes use left sidebar drawer; Server List & Account show [Comet] | COMET NODES
+        var leftHtml = hasDrawer
             ? '<button type="button" class="cn-nav-icon-btn" id="cn-mobile-menu-btn" aria-label="Menu">' +
                 '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>' +
               '</button>'
             : '<a href="/" class="cn-brand-lockup">' + buildLockupInner() + '</a>';
 
-        var ipChipHtml = (srvRoute && currentServerMeta && currentServerMeta.ip)
+        var ipChipHtml = (hasDrawer && currentServerMeta && currentServerMeta.ip)
             ? '<span class="cn-nav-ip-chip">' + esc(currentServerMeta.ip) + '</span>'
             : '';
 
-        var adminBtnHtml = (!srvRoute && user.root_admin)
+        var adminBtnHtml = (!hasDrawer && user.root_admin)
             ? '<a href="/admin" class="cn-nav-icon-btn" title="Admin Panel">' +
                 '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>' +
               '</a>'
@@ -676,7 +705,8 @@
         }
 
         var srvRoute = parseServerRoute();
-        var activeSub = activeMcTab ? activeMcTab : (srvRoute ? srvRoute.sub : 'console');
+        var mcRoot = parseMcRootRoute();
+        var activeSub = activeMcTab ? activeMcTab : (mcRoot || (srvRoute ? srvRoute.sub : 'console'));
 
         function navBtn(key, label, iconSvg, isMc, pathSuffix) {
             var isAct = activeSub === key;
@@ -758,11 +788,7 @@
                 var suffix = btn.getAttribute('data-path');
                 toggleDrawer(false);
                 if (isMc) {
-                    activeMcTab = key;
-                    document.body.classList.add('cn-mc-active');
-                    document.body.classList.remove('cn-tab-console');
-                    ensureDrawer(srvId);
-                    openMcModule(srvId, key);
+                    navigateMcFeature(key, srvId);
                 } else {
                     navigateSpa('/server/' + srvId + suffix);
                 }
@@ -1649,6 +1675,19 @@
     }
 
     // 9. MINECRAFT-ONLY MODULES (Players, Versions, Plugins, Mods, Modpacks, Worlds, Addons, Properties)
+    function mountMcFeatureInto(uuid, tab, container) {
+        if (!container) return;
+        container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Loading ' + esc(tab) + '...</div></div>';
+        if (tab === 'players') renderPlayersModule(uuid, container);
+        else if (tab === 'worlds') renderWorldsModule(uuid, container);
+        else if (tab === 'versions') renderVersionsModule(uuid, container);
+        else if (tab === 'properties') renderPropertiesModule(uuid, container);
+        else if (tab === 'plugins') renderModrinthSuiteModule(uuid, container, 'plugins', { title: 'Plugins', sublabel: 'Spigot / Paper / Velocity', hasLoaders: false });
+        else if (tab === 'mods') renderModrinthSuiteModule(uuid, container, 'mods', { title: 'Mods', sublabel: 'Fabric / Forge / NeoForge', hasLoaders: true });
+        else if (tab === 'modpacks') renderModrinthSuiteModule(uuid, container, 'modpacks', { title: 'Modpacks', sublabel: 'Modrinth Server Packs', hasLoaders: true });
+        else if (tab === 'addons') renderModrinthSuiteModule(uuid, container, 'addons', { title: 'Addons & Packs', sublabel: 'Datapacks & Resource Packs', hasSubkind: true });
+    }
+
     function openMcModule(uuid, tab) {
         document.body.classList.remove('cn-subpage-native');
         var oldSub = document.getElementById('cn-subpage-slot');
@@ -1664,15 +1703,7 @@
             var stage = document.getElementById('cn-server-stage');
             document.body.insertBefore(container, stage ? stage.nextSibling : null);
         }
-        container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Loading ' + esc(tab) + '...</div></div>';
-        if (tab === 'players') renderPlayersModule(uuid, container);
-        else if (tab === 'worlds') renderWorldsModule(uuid, container);
-        else if (tab === 'versions') renderVersionsModule(uuid, container);
-        else if (tab === 'properties') renderPropertiesModule(uuid, container);
-        else if (tab === 'plugins') renderModrinthSuiteModule(uuid, container, 'plugins', { title: 'Plugins', sublabel: 'Spigot / Paper / Velocity', hasLoaders: false });
-        else if (tab === 'mods') renderModrinthSuiteModule(uuid, container, 'mods', { title: 'Mods', sublabel: 'Fabric / Forge / NeoForge', hasLoaders: true });
-        else if (tab === 'modpacks') renderModrinthSuiteModule(uuid, container, 'modpacks', { title: 'Modpacks', sublabel: 'Modrinth Server Packs', hasLoaders: true });
-        else if (tab === 'addons') renderModrinthSuiteModule(uuid, container, 'addons', { title: 'Addons & Packs', sublabel: 'Datapacks & Resource Packs', hasSubkind: true });
+        mountMcFeatureInto(uuid, tab, container);
     }
 
     function renderPlayersModule(uuid, container) {
@@ -2408,13 +2439,16 @@
             api('/api/client/servers/' + uuid + '/comet/versions?software=' + encodeURIComponent(swObj.id)).then(function (data) {
                 var list = data.versions || [];
 
+                var jarSizeNote = (data.current_jar_info && data.current_jar_info.size)
+                    ? (' (' + fmtBytes(data.current_jar_info.size) + ')')
+                    : '';
                 container.innerHTML =
                     '<div class="cn-sub-summary">' +
                         '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
                             '<button type="button" class="cn-btn" id="cn-ver-back">&larr; Eggs</button>' +
                             '<div class="cn-ver-ico">' + swObj.icon + '</div>' +
                             '<div><div class="cn-sub-card-title">' + esc(swObj.name) + ' Versions <span class="cn-badge ' + swObj.badge + '">' + esc(swObj.category) + '</span></div>' +
-                            '<div class="cn-mc-sub">Target JAR: <code>/' + esc(data.current_jar || 'server.jar') + '</code> &bull; <span id="cn-ver-count">' + list.length + '</span> builds</div></div>' +
+                            '<div class="cn-mc-sub">Target JAR: <code>/' + esc(data.current_jar || 'server.jar') + '</code>' + esc(jarSizeNote) + ' &bull; <span id="cn-ver-count">' + list.length + '</span> builds</div></div>' +
                         '</div>' +
                         '<input type="text" id="cn-ver-search" class="cn-field-input" style="max-width:220px;" value="' + esc(verQuery) + '" placeholder="Filter version (e.g. 1.21)..." />' +
                     '</div>' +
@@ -2453,7 +2487,18 @@
                                         body: JSON.stringify({ software: swObj.id, version: ver, meta_url: metaUrl })
                                     }).then(function (r) {
                                         b.textContent = 'Installed';
-                                        toast('Installed ' + swObj.name + ' ' + ver + ' to /' + (r.file || 'server.jar') + '!', 'success');
+                                        var szTxt = (r && r.bytes) ? (' (' + fmtBytes(r.bytes) + ')') : '';
+                                        toast('Installed ' + swObj.name + ' ' + ver + ' -> /' + ((r && r.file) || 'server.jar') + szTxt, 'success');
+                                        setTimeout(function () {
+                                            openConfirm('Restart Server Now?',
+                                                swObj.name + ' ' + ver + ' has replaced /' + ((r && r.file) || 'server.jar') + szTxt + '. A running server continues using the old JAR until restarted.',
+                                                'Restart Server',
+                                                function () {
+                                                    api('/api/client/servers/' + uuid + '/power', { method: 'POST', body: JSON.stringify({ signal: 'restart' }) })
+                                                        .then(function () { toast('Server restart signal sent!', 'success'); })
+                                                        .catch(function (pe) { toast(pe.message, 'error'); });
+                                                }, false);
+                                        }, 250);
                                     }).catch(function (e) {
                                         b.textContent = 'Install'; b.disabled = false; toast(e.message, 'error');
                                     });
@@ -3365,6 +3410,10 @@
     }
 
     function mountNativeSubpage(srvId, sub, forceRefresh) {
+        if (sub && MC_FEATURE_KEYS.indexOf(sub) !== -1 && currentIsMinecraft) {
+            navigateMcFeature(sub, srvId);
+            return;
+        }
         if (!sub || NATIVE_SUBPAGES.indexOf(sub) === -1 || activeMcTab) {
             var oldSlot = document.getElementById('cn-subpage-slot');
             if (oldSlot) oldSlot.remove();
@@ -4713,6 +4762,149 @@
 
     var uptimeTicker = null;
     var lastObservedPath = window.location.pathname;
+    var standaloneFeatureLoaded = '';
+
+    function mountStandaloneMcPage(featureKey) {
+        if (!user) return;
+        document.body.classList.add('cn-mc-standalone');
+        hideStockServerClutter();
+
+        var stage = document.getElementById('cn-standalone-stage');
+        var alreadyMounted = !!stage && standaloneFeatureLoaded === (featureKey + '|' + (currentServerUuid || ''));
+        if (alreadyMounted) return;
+
+        if (!stage) {
+            stage = document.createElement('main');
+            stage.id = 'cn-standalone-stage';
+            stage.className = 'cn-standalone-stage';
+            var topbar = ensureTopbar();
+            document.body.insertBefore(stage, topbar ? topbar.nextSibling : document.body.firstChild);
+        }
+        stage.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">Loading ' + esc(featureKey) + ' workspace...</div></div>';
+
+        var savedId = '';
+        try { savedId = localStorage.getItem('cn_last_mc_srv') || ''; } catch (e) {}
+
+        function loadMcServersList(useAdmin) {
+            var q = useAdmin && user.root_admin ? '?type=admin' : '';
+            return Promise.all([
+                api('/api/client' + q).catch(function () { return { data: [] }; }),
+                api('/api/client/comet/eggs' + q).catch(function () { return { servers: {} }; })
+            ]);
+        }
+
+        loadMcServersList(false).then(function (pair) {
+            var list = (pair[0] && pair[0].data) || [];
+            var eggs = (pair[1] && pair[1].servers) || {};
+            var mcList = list.filter(function (item) {
+                var a = item.attributes || {};
+                var em = eggs[a.identifier] || {};
+                return !!(em.is_minecraft || resolveEffectiveEggType(em.egg_type, em.egg_name, a.name) === 'minecraft');
+            });
+            if (!mcList.length && user.root_admin) {
+                return loadMcServersList(true).then(function (adminPair) {
+                    var aList = (adminPair[0] && adminPair[0].data) || [];
+                    var aEggs = (adminPair[1] && adminPair[1].servers) || {};
+                    return {
+                        raw: aList,
+                        eggs: aEggs,
+                        mc: aList.filter(function (item) {
+                            var a = item.attributes || {};
+                            var em = aEggs[a.identifier] || {};
+                            return !!(em.is_minecraft || resolveEffectiveEggType(em.egg_type, em.egg_name, a.name) === 'minecraft');
+                        })
+                    };
+                });
+            }
+            return { raw: list, eggs: eggs, mc: mcList };
+        }).then(function (resolved) {
+            if (parseMcRootRoute() !== featureKey) return;
+            var mcItems = resolved.mc || [];
+            if (!mcItems.length) {
+                stage.innerHTML =
+                    '<div class="cn-sub-card">' +
+                        '<div class="cn-sub-card-title">No Minecraft Servers Found</div>' +
+                        '<div class="cn-mc-sub" style="margin:6px 0 12px;">Create or access a Minecraft server first to manage ' + esc(featureKey) + '.</div>' +
+                        '<div><a href="/" class="cn-btn light" style="text-decoration:none;">&larr; All Servers</a></div>' +
+                    '</div>';
+                return;
+            }
+
+            var pickedItem = mcItems.find(function (x) { return x.attributes && x.attributes.identifier === savedId; }) || mcItems[0];
+            var a = pickedItem.attributes || {};
+            var srvId = a.identifier;
+            var em = (resolved.eggs && resolved.eggs[srvId]) || {};
+            var allocs = (a.relationships && a.relationships.allocations && a.relationships.allocations.data) || [];
+            var defAlloc = allocs.find(function (x) { return x.attributes && x.attributes.is_default; }) || allocs[0];
+            var ip = defAlloc && defAlloc.attributes ? ((defAlloc.attributes.ip_alias || defAlloc.attributes.ip) + ':' + defAlloc.attributes.port) : '';
+
+            try { localStorage.setItem('cn_last_mc_srv', srvId); } catch (e) {}
+            currentServerUuid = srvId;
+            currentIsMinecraft = true;
+            currentServerMeta = {
+                name: a.name || ('Server ' + srvId),
+                description: a.description || '',
+                uuid: a.uuid || srvId,
+                node: a.node || '',
+                invocation: a.invocation || '',
+                dockerImage: a.docker_image || '',
+                sftp: a.sftp_details || {},
+                ip: ip,
+                eggType: em.egg_type || 'minecraft',
+                eggName: em.egg_name || 'Minecraft',
+                mcPlatform: em.mc_platform || null,
+                iconDataUrl: null,
+                limits: a.limits || {}
+            };
+            standaloneFeatureLoaded = featureKey + '|' + srvId;
+            ensureTopbar();
+            ensureDrawer(srvId);
+
+            var featureTitles = {
+                players: 'Players Manager',
+                versions: 'Minecraft Versions',
+                plugins: 'Plugins Installer',
+                mods: 'Mods Browser',
+                modpacks: 'Modpacks Browser',
+                worlds: 'Worlds Manager',
+                addons: 'Addons & Packs',
+                properties: 'Server Properties'
+            };
+
+            var srvOpts = mcItems.map(function (x) {
+                var xa = x.attributes || {};
+                var xe = (resolved.eggs && resolved.eggs[xa.identifier]) || {};
+                return { value: xa.identifier, label: (xa.name || xa.identifier) + ' (' + (xe.egg_name || 'Minecraft') + ')' };
+            });
+
+            stage.innerHTML =
+                '<div class="cn-sub-summary">' +
+                    '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
+                        '<div class="cn-ver-ico">' + (ICONS[featureKey] || ICONS.servers) + '</div>' +
+                        '<div><div class="cn-sub-card-title">' + esc(featureTitles[featureKey] || featureKey) + '</div>' +
+                        '<div class="cn-mc-sub">Dedicated module at <code>/' + esc(featureKey) + '</code> &bull; Server: <strong>' + esc(currentServerMeta.name) + '</strong></div></div>' +
+                    '</div>' +
+                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                        (mcItems.length > 1 ? buildCustomSelectHtml('cn-mc-srv-switch', srvOpts, srvId, 'min-width:210px;') : '') +
+                        '<a href="/server/' + esc(srvId) + '" class="cn-btn" style="text-decoration:none;">Open Console &rarr;</a>' +
+                    '</div>' +
+                '</div>' +
+                '<div id="cn-standalone-slot"></div>';
+
+            bindCustomSelects(stage, function (sid, val) {
+                if (sid === 'cn-mc-srv-switch' && val && val !== srvId) {
+                    try { localStorage.setItem('cn_last_mc_srv', val); } catch (e) {}
+                    standaloneFeatureLoaded = '';
+                    mountStandaloneMcPage(featureKey);
+                }
+            });
+
+            var slot = document.getElementById('cn-standalone-slot');
+            mountMcFeatureInto(srvId, featureKey, slot);
+        }).catch(function (err) {
+            stage.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message || 'Failed to load servers') + '</div></div>';
+        });
+    }
 
     // 12. ROUTE COORDINATOR
     function cleanupRouteShells(nextPath) {
@@ -4720,6 +4912,8 @@
         var isDash = nextPath === '/';
         var isAcc = nextPath.startsWith('/account');
         var isAuth = nextPath.startsWith('/auth');
+        var mcRoot = parseMcRootRoute();
+        var isMcRoot = !!(mcRoot && user);
         var srvRoute = parseServerRoute();
         var isSrv = !!srvRoute;
         var isConsoleTab = isSrv && srvRoute.sub === 'console' && !activeMcTab;
@@ -4730,6 +4924,7 @@
         document.body.classList.toggle('cn-route-dashboard', isDash && !!user);
         document.body.classList.toggle('cn-route-account', isAcc && !!user);
         document.body.classList.toggle('cn-route-server', isSrv && !!user);
+        document.body.classList.toggle('cn-mc-standalone', isMcRoot);
         document.body.classList.toggle('cn-tab-console', isConsoleTab);
         document.body.classList.toggle('cn-subpage-native', isNativeSub && !!user);
 
@@ -4743,6 +4938,11 @@
             var oldSub = document.getElementById('cn-subpage-slot');
             if (oldSub) oldSub.remove();
             activeSubpageKey = '';
+        }
+        if (!isMcRoot) {
+            var stEl = document.getElementById('cn-standalone-stage');
+            if (stEl) stEl.remove();
+            standaloneFeatureLoaded = '';
         }
 
         if (!isAuth) {
@@ -4759,7 +4959,7 @@
             var acc = document.getElementById('cn-live-account');
             if (acc) acc.remove();
         }
-        if (!isSrv) {
+        if (!isSrv && !isMcRoot) {
             closeServerWebSocket();
             currentServerUuid = null;
             currentIsMinecraft = false;
@@ -4800,11 +5000,17 @@
             return;
         }
 
+        var mcRoot = parseMcRootRoute();
+        if (mcRoot && user) {
+            mountStandaloneMcPage(mcRoot);
+            return;
+        }
+
         var srvRoute = parseServerRoute();
         if (!srvRoute || !user) return;
 
         hideStockServerClutter();
-        if (srvRoute.id !== currentServerUuid) {
+        if (srvRoute.id !== currentServerUuid || !document.getElementById('cn-server-stage')) {
             currentServerUuid = srvRoute.id;
             currentIsMinecraft = false;
             currentServerMeta = null;
@@ -4830,6 +5036,9 @@
                 var ip = defAlloc && defAlloc.attributes ? ((defAlloc.attributes.ip_alias || defAlloc.attributes.ip) + ':' + defAlloc.attributes.port) : '';
 
                 currentIsMinecraft = !!cStat.is_minecraft;
+                if (currentIsMinecraft) {
+                    try { localStorage.setItem('cn_last_mc_srv', srvRoute.id); } catch (e) {}
+                }
                 currentServerMeta = {
                     name: sAttr.name || ('Server ' + srvRoute.id),
                     description: sAttr.description || '',
