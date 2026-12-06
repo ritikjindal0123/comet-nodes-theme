@@ -20,8 +20,9 @@
     </div>
 
     @if(auth()->check())
+    @php($accountUrl = \Illuminate\Support\Facades\Route::has('client.account') ? route('client.account') : route('account'))
     <div class="pt-3 border-t border-[#1e222b]">
-        <a href="{{ route('client.account') }}" wire:navigate class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#111318] border border-[#1e222b] hover:border-sky-400/35 transition">
+        <a href="{{ $accountUrl }}" wire:navigate class="flex items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-[#111318] border border-[#1e222b] hover:border-sky-400/35 transition">
             <div class="flex items-center gap-2.5 min-w-0">
                 <img src="{{ auth()->user()->avatar }}" class="size-9 rounded-full border border-sky-400/30 shrink-0" alt="{{ auth()->user()->name }}" />
                 <div class="min-w-0">

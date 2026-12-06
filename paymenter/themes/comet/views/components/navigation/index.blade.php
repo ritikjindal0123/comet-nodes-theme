@@ -189,15 +189,16 @@
                             <livewire:components.locale-switch />
                         </div>
                         @if(auth()->check())
+                            @php($accountUrl = \Illuminate\Support\Facades\Route::has('client.account') ? route('client.account') : route('account'))
                             <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[#111318] border border-[#1e222b]">
-                                <a href="{{ route('client.account') }}" wire:navigate class="flex items-center gap-2.5 min-w-0">
+                                <a href="{{ $accountUrl }}" wire:navigate class="flex items-center gap-2.5 min-w-0">
                                     <img src="{{ auth()->user()->avatar }}" class="size-9 rounded-full border border-sky-400/30 shrink-0" alt="avatar" />
                                     <div class="min-w-0">
                                         <div class="text-xs font-bold text-white truncate">{{ auth()->user()->name }}</div>
                                         <div class="text-[11px] text-slate-400 truncate">{{ auth()->user()->email }}</div>
                                     </div>
                                 </a>
-                                <a href="{{ route('client.account') }}" wire:navigate class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white">
+                                <a href="{{ $accountUrl }}" wire:navigate class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-white">
                                     <x-ri-settings-3-line class="size-4" />
                                 </a>
                             </div>
