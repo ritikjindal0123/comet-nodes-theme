@@ -32,3 +32,25 @@ curl -fsSL https://raw.githubusercontent.com/ritikjindal0123/comet-nodes-theme/m
 ```
 
 See [pterodactyl/THEME-INSTALL-GUIDE.md](pterodactyl/THEME-INSTALL-GUIDE.md) for full technical details.
+
+---
+
+## Paymenter v1 Billing Theme (`paymenter/`)
+
+A matching **Carbon Matte Obsidian + Ice-Cyan** theme (`themes/comet`) for **Paymenter v1**, built with prebuilt Vite bundle fallback (zero Node.js build required on VPS).
+
+### Install on Paymenter VPS
+
+```bash
+git clone --depth 1 https://github.com/ritikjindal0123/comet-nodes-theme.git /tmp/comet-nodes-theme
+sudo bash /tmp/comet-nodes-theme/paymenter/install.sh /var/www/paymenter
+rm -rf /tmp/comet-nodes-theme
+```
+
+Configure theme text, Discord/Panel links, section visibility, loader toggle, and palette colors in Paymenter **Admin -> Settings -> Theme -> Comet Nodes**.
+
+### Uninstall Paymenter Theme
+
+```bash
+sudo bash /path/to/comet-nodes-theme/paymenter/uninstall.sh /var/www/paymenter
+```
