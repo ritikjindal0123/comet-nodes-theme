@@ -4984,8 +4984,29 @@
         }
     }
 
+    function applyCometFavicon() {
+        var fav = (cfg && cfg.favicon_url) ? String(cfg.favicon_url).trim() : '';
+        if (!fav || !document.head) return;
+        document.head.querySelectorAll('link[rel*="icon"], link[rel="manifest"]').forEach(function (lnk) {
+            if (!lnk.getAttribute('data-comet-fav')) lnk.remove();
+        });
+        var existing = document.head.querySelector('link[rel="icon"][data-comet-fav="1"]');
+        if (!existing || existing.getAttribute('href') !== fav) {
+            ['icon', 'shortcut icon', 'apple-touch-icon'].forEach(function (relVal) {
+                var old = document.head.querySelector('link[rel="' + relVal + '"][data-comet-fav="1"]');
+                if (old) old.remove();
+                var l = document.createElement('link');
+                l.rel = relVal;
+                l.href = fav;
+                l.setAttribute('data-comet-fav', '1');
+                document.head.appendChild(l);
+            });
+        }
+    }
+
     function checkRouteChange() {
         var nextPath = window.location.pathname;
+        applyCometFavicon();
         cleanupRouteShells(nextPath);
         forceHidePterodactylNativeNav();
         ensureTopbar();

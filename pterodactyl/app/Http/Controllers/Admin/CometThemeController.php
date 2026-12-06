@@ -76,6 +76,7 @@ class CometThemeController extends Controller
         if (!File::isDirectory($uploadDir)) {
             File::makeDirectory($uploadDir, 0755, true);
         }
+        @chmod($uploadDir, 0755);
 
         $logoUrl = trim((string) ($validated['logo_url'] ?? ''));
         if ($request->hasFile('logo_file')) {
@@ -83,6 +84,7 @@ class CometThemeController extends Controller
             $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
             $filename = 'brand-logo-' . time() . '.' . $ext;
             $file->move($uploadDir, $filename);
+            @chmod($uploadDir . '/' . $filename, 0644);
             $logoUrl = '/themes/comet/uploads/' . $filename;
         }
 
@@ -92,6 +94,7 @@ class CometThemeController extends Controller
             $ext = strtolower($file->getClientOriginalExtension() ?: 'png');
             $filename = 'favicon-' . time() . '.' . $ext;
             $file->move($uploadDir, $filename);
+            @chmod($uploadDir . '/' . $filename, 0644);
             $faviconUrl = '/themes/comet/uploads/' . $filename;
         }
 
