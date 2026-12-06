@@ -691,7 +691,7 @@ body.cn-route-server .cn-navbar-inner {
 }
 
 .cn-filter-chip.active {
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     border: none !important;
     color: #06111c;
     font-weight: 700;
@@ -1467,7 +1467,7 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 }
 
 .acc-tab-btn.active {
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     border: none !important;
     color: #06111c;
     font-weight: 700;
@@ -1848,7 +1848,7 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 .cn-move-chip:hover { border-color: #343b4a; color: #f8fafc; }
 .cn-move-chip.active {
     border: none !important;
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     color: #06111c;
     font-weight: 700;
     box-shadow: 0 4px 16px rgba(56, 189, 248, 0.16);
@@ -2062,7 +2062,7 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 
 .cn-auth-mode-tab:hover { color: var(--cn-secondary); }
 .cn-auth-mode-tab.active {
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     border: none !important;
     color: #06111c;
     font-weight: 700;
@@ -2236,7 +2236,7 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 .cn-gm-row { display: flex; gap: 4px; padding: 4px; border-radius: 9px; background: #090b0f; border: 1px solid var(--cn-border); }
 .cn-gm-pill { flex: 1; padding: 5px 4px; border: none; border-radius: 6px; background: transparent; color: var(--cn-muted); font-size: 11px; font-weight: 600; cursor: pointer; text-align: center; }
 .cn-gm-pill.active {
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     border: none !important;
     color: #06111c;
     font-weight: 700;
@@ -2246,7 +2246,7 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 .cn-mc-nav-pill { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--cn-border); background: var(--cn-card); color: var(--cn-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer; }
 .cn-mc-nav-pill:hover { color: var(--cn-text); border-color: var(--cn-border-hover); }
 .cn-mc-nav-pill.active {
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     border: none !important;
     color: #06111c;
     font-weight: 700;
@@ -2473,7 +2473,7 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 
 .cn-cselect-opt:hover { background: rgba(255, 255, 255, 0.05); color: var(--cn-text); }
 .cn-cselect-opt.active {
-    background: linear-gradient(90deg, #7dd3fc 0%, rgba(56, 189, 248, 0.42) 58%, rgba(56, 189, 248, 0.09) 100%);
+    background: #7dd3fc;
     color: #06111c;
     font-weight: 700;
 }
