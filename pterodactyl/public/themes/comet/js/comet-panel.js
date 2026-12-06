@@ -827,9 +827,7 @@
                 '<div class="cn-dash-toolbar">' +
                     '<div class="cn-dash-left-tools">' +
                         '<div class="cn-search-wrap">' +
-                            '<span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--cn-muted);display:flex;">' +
-                                '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
-                            '</span>' +
+                            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
                             '<input type="text" class="cn-search-input" id="cn-dash-search" placeholder="Search servers by name, IP, or egg..." />' +
                         '</div>' +
                         '<div class="cn-filter-chips">' +
