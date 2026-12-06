@@ -7,7 +7,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Http;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Services\CometMinecraftHelper;
-use Pterodactyl\Services\CometSubdomainService;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
 use Pterodactyl\Repositories\Wings\DaemonCommandRepository;
 use Pterodactyl\Http\Controllers\Api\Client\ClientApiController;
@@ -18,8 +17,7 @@ class CometMinecraftController extends ClientApiController
     public function __construct(
         private CometMinecraftHelper $mc,
         private DaemonFileRepository $fileRepository,
-        private DaemonCommandRepository $commandRepository,
-        private CometSubdomainService $subdomains
+        private DaemonCommandRepository $commandRepository
     ) {
         parent::__construct();
     }
@@ -86,7 +84,6 @@ class CometMinecraftController extends ClientApiController
             'egg_name' => $isMc ? $this->mc->effectiveEggName($server) : ($server->egg ? $server->egg->name : null),
             'nest_name' => $server->nest ? $server->nest->name : null,
             'mc_platform' => $mcPlatform,
-            'primary_subdomain' => $this->subdomains->getPrimaryFqdn($server),
         ]);
     }
 

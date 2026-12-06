@@ -476,7 +476,6 @@
         worlds: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.8 12h16.4"/><path d="M12 3.5a12 12 0 0 1 0 17 12 12 0 0 1 0-17z"/></svg>',
         addons: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9"/><line x1="9" y1="14" x2="15" y2="14"/></svg>',
         network: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><circle cx="8" cy="7" r="0.8" fill="currentColor"/><circle cx="8" cy="17" r="0.8" fill="currentColor"/></svg>',
-        subdomains: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 3.4 9 14 14 0 0 1-3.4 9 14 14 0 0 1-3.4-9A14 14 0 0 1 12 3z"/></svg>',
         startup: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
         settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
         activity: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>',
@@ -602,13 +601,6 @@
         if (window.location.pathname === targetPath) {
             checkRouteChange();
             return;
-        }
-        if (/^\/server\/[a-zA-Z0-9_-]+\/subdomains\/?$/.test(targetPath)) {
-            try {
-                window.history.pushState(null, '', targetPath);
-                checkRouteChange();
-                return;
-            } catch (e) {}
         }
         var links = document.querySelectorAll('#app a[href]');
         for (var i = 0; i < links.length; i++) {
@@ -780,7 +772,6 @@
             '<div class="cn-drawer-group-lbl">Management</div>' +
             navBtn('backups', 'Backups', ICONS.backups, false, '/backups') +
             navBtn('network', 'Network', ICONS.network, false, '/network') +
-            navBtn('subdomains', 'Subdomains', ICONS.subdomains, false, '/subdomains') +
             navBtn('databases', 'Databases', ICONS.databases, false, '/databases') +
             '<div class="cn-drawer-group-lbl">Configuration</div>' +
             navBtn('schedules', 'Schedules', ICONS.schedules, false, '/schedules') +
@@ -1561,7 +1552,7 @@
 
         var heroSlot = stage.querySelector('#cn-hero-slot');
         var heroBadgeHtml = meta.iconDataUrl ? ('<img src="' + esc(meta.iconDataUrl) + '" alt="" />') : getEggBadgeSvg(meta.eggType, meta.eggName, meta.name);
-        var heroSig = srvRoute.id + '|' + (isConsoleOverview ? 'full' : 'compact') + '|' + rawSt + '|' + meta.name + '|' + meta.ip + '|' + (meta.primarySubdomain || '') + '|' + (meta.iconDataUrl ? meta.iconDataUrl.slice(-16) : '0');
+        var heroSig = srvRoute.id + '|' + (isConsoleOverview ? 'full' : 'compact') + '|' + rawSt + '|' + meta.name + '|' + meta.ip + '|' + (meta.iconDataUrl ? meta.iconDataUrl.slice(-16) : '0');
         if (heroSlot.getAttribute('data-hero-sig') !== heroSig) {
             heroSlot.setAttribute('data-hero-sig', heroSig);
             if (!isConsoleOverview) {
@@ -1598,7 +1589,6 @@
                                     '<div class="cn-hero-pills">' +
                                         '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
                                         (meta.ip ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-ip"><span style="width:6px;height:6px;border-radius:50%;background:#34d399;"></span><span>' + esc(meta.ip) + '</span><span style="color:#94a3b8;font-family:sans-serif;font-size:11.5px;" id="cn-hero-copy-lbl">Copy</span></button>' : '') +
-                                        (meta.primarySubdomain ? '<button type="button" class="cn-hero-ip-pill" id="cn-hero-copy-sub" style="border-color:rgba(125,211,252,0.34);"><span style="width:6px;height:6px;border-radius:50%;background:#38bdf8;"></span><span>' + esc(meta.primarySubdomain) + '</span><span style="color:#7dd3fc;font-family:sans-serif;font-size:11.5px;" id="cn-hero-sub-lbl">Copy</span></button>' : '') +
                                     '</div>' +
                                 '</div>' +
                             '</div>' +
@@ -1619,14 +1609,6 @@
                     if (navigator.clipboard) navigator.clipboard.writeText(meta.ip).catch(function () {});
                     var lbl = heroSlot.querySelector('#cn-hero-copy-lbl');
                     if (lbl) { lbl.textContent = 'Copied'; setTimeout(function () { lbl.textContent = 'Copy'; }, 1200); }
-                };
-            }
-            var copySubBtn = heroSlot.querySelector('#cn-hero-copy-sub');
-            if (copySubBtn && meta.primarySubdomain) {
-                copySubBtn.onclick = function () {
-                    if (navigator.clipboard) navigator.clipboard.writeText(meta.primarySubdomain).catch(function () {});
-                    var slbl = heroSlot.querySelector('#cn-hero-sub-lbl');
-                    if (slbl) { slbl.textContent = 'Copied'; setTimeout(function () { slbl.textContent = 'Copy'; }, 1200); }
                 };
             }
             heroSlot.querySelectorAll('[data-hero-pwr]').forEach(function (b) {
@@ -3423,7 +3405,7 @@
     }
 
     // 11B. NATIVE CARBON MATTE SERVER SUBPAGES (100% Zero Default Pterodactyl / OS Chrome)
-    var NATIVE_SUBPAGES = ['files', 'startup', 'settings', 'backups', 'network', 'subdomains', 'databases', 'schedules', 'users', 'activity'];
+    var NATIVE_SUBPAGES = ['files', 'startup', 'settings', 'backups', 'network', 'databases', 'schedules', 'users', 'activity'];
     var activeSubpageKey = '';
     var fmState = { srvId: null, dir: '/', search: '', selected: {}, editFile: null, items: [] };
 
@@ -3474,7 +3456,6 @@
         else if (sub === 'settings') renderNativeSettings(srvId, slot);
         else if (sub === 'backups') renderNativeBackups(srvId, slot);
         else if (sub === 'network') renderNativeNetwork(srvId, slot);
-        else if (sub === 'subdomains') renderNativeSubdomains(srvId, slot);
         else if (sub === 'databases') renderNativeDatabases(srvId, slot);
         else if (sub === 'schedules') renderNativeSchedules(srvId, slot);
         else if (sub === 'users') renderNativeUsers(srvId, slot);
@@ -4260,7 +4241,6 @@
             }).join('');
 
             slot.innerHTML =
-                '<div id="cn-net-subdom-slot"></div>' +
                 '<div class="cn-sub-summary">' +
                     '<div><div class="cn-sub-card-title">Network Allocations</div>' +
                     '<div class="cn-mc-sub">' + list.length + (allocLimit ? ' / ' + allocLimit + ' port slots used' : ' assigned port(s)') + '</div></div>' +
@@ -4268,41 +4248,6 @@
                     '<button type="button" class="cn-btn light" id="cn-al-new">+ Create Allocation</button>' +
                 '</div>' +
                 '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No network allocations assigned.</div></div>') + '</div>';
-
-            api('/api/client/servers/' + srvId + '/comet/subdomains').then(function (sd) {
-                var hostBar = slot.querySelector('#cn-net-subdom-slot');
-                if (!hostBar || !sd || !sd.enabled || sd.limit <= 0) return;
-                var recs = sd.records || [];
-                if (recs.length) {
-                    var primary = recs[0];
-                    var cAddr = primary.connect_address || primary.fqdn;
-                    hostBar.innerHTML =
-                        '<div class="cn-subdom-net-bar">' +
-                            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                                '<div class="cn-ver-ico">' + ICONS.subdomains + '</div>' +
-                                '<div style="min-width:0;"><div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Active Subdomain: <code style="color:#7dd3fc;">' + esc(cAddr) + '</code></div>' +
-                                '<div class="cn-mc-sub">' + esc(primary.record_type || 'DNS') + ' &bull; ' + recs.length + ' / ' + sd.limit + ' subdomain slot(s) used</div></div>' +
-                            '</div>' +
-                            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
-                                '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(cAddr) + '">Copy Address</button>' +
-                                '<button type="button" class="cn-btn" id="cn-net-go-subdom">Manage Subdomains &rarr;</button>' +
-                            '</div>' +
-                        '</div>';
-                    bindCopyMini(hostBar);
-                } else {
-                    hostBar.innerHTML =
-                        '<div class="cn-subdom-net-bar">' +
-                            '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                                '<div class="cn-ver-ico">' + ICONS.subdomains + '</div>' +
-                                '<div><div style="font-size:13.5px;font-weight:700;color:#f8fafc;">Custom Server Subdomain Available</div>' +
-                                '<div class="cn-mc-sub">Create a custom address (' + esc(String(sd.limit)) + ' slot included)' + (sd.uses_srv ? ' &bull; Automatic Minecraft SRV (no port needed)' : '') + '</div></div>' +
-                            '</div>' +
-                            '<button type="button" class="cn-btn light" id="cn-net-go-subdom">Create Subdomain &rarr;</button>' +
-                        '</div>';
-                }
-                var goBtn = hostBar.querySelector('#cn-net-go-subdom');
-                if (goBtn) goBtn.onclick = function () { navigateSpa('/server/' + srvId + '/subdomains'); };
-            }).catch(function () {});
 
             bindCopyMini(slot);
 
@@ -4334,195 +4279,6 @@
                         api('/api/client/servers/' + srvId + '/network/allocations/' + id, { method: 'DELETE' })
                             .then(function () { toast('Allocation removed.', 'success'); renderNativeNetwork(srvId, slot); })
                             .catch(function (e) { toast(e.message, 'error'); });
-                    }, true);
-                };
-            });
-        }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
-    }
-
-    function renderNativeSubdomains(srvId, slot) {
-        api('/api/client/servers/' + srvId + '/comet/subdomains').then(function (data) {
-            var enabled = !!data.enabled;
-            var configured = !!data.configured;
-            var limit = Number(data.limit || 0);
-            var records = data.records || [];
-            var domains = data.domains || [];
-            var allocs = data.allocations || [];
-            var used = records.length;
-            var pct = limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 0;
-
-            if (currentServerMeta && currentServerUuid === srvId) {
-                currentServerMeta.primarySubdomain = data.primary_subdomain || null;
-                updateServerHeroAndTelemetry();
-            }
-
-            var selDomain = domains[0] ? domains[0].domain : '';
-            var defAlloc = allocs.find(function (a) { return a.is_default; }) || allocs[0];
-            var selAllocId = defAlloc ? String(defAlloc.id) : '';
-            var availTimer = null;
-
-            var cardsHtml = records.map(function (rec) {
-                var cAddr = rec.connect_address || rec.fqdn;
-                var createdStr = rec.created_at ? new Date(rec.created_at * 1000).toLocaleDateString() : 'Active';
-                return '<div class="cn-sub-card">' +
-                    '<div class="cn-sub-card-head">' +
-                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
-                            '<div class="cn-ver-ico">' + ICONS.subdomains + '</div>' +
-                            '<div style="min-width:0;"><div class="cn-sub-card-title" style="font-family:monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(cAddr) + '</div>' +
-                            '<div class="cn-mc-sub">' + (rec.record_type && rec.record_type.indexOf('SRV') !== -1 ? 'Direct Connect (SRV enabled &mdash; no port needed)' : 'Direct Hostname DNS Record') + '</div></div>' +
-                        '</div>' +
-                        '<div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">' +
-                            '<span class="cn-badge green">' + esc(rec.record_type || 'DNS') + '</span>' +
-                            '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(cAddr) + '">Copy</button>' +
-                        '</div>' +
-                    '</div>' +
-                    '<div class="cn-kv-grid">' +
-                        '<div class="cn-kv-item"><span class="cn-kv-k">Subdomain</span><span class="cn-kv-v">' + esc(rec.fqdn) + '</span></div>' +
-                        '<div class="cn-kv-item"><span class="cn-kv-k">Target Endpoint</span><span class="cn-kv-v">' + esc(rec.target_host + ':' + rec.target_port) + '</span></div>' +
-                        '<div class="cn-kv-item"><span class="cn-kv-k">DNS Record</span><span class="cn-kv-v">' + esc(rec.record_type || 'A') + '</span></div>' +
-                        '<div class="cn-kv-item"><span class="cn-kv-k">Created</span><span class="cn-kv-v">' + esc(createdStr) + '</span></div>' +
-                    '</div>' +
-                    '<div class="cn-mc-foot">' +
-                        '<button type="button" class="cn-btn" data-copy-txt="' + esc(cAddr) + '">Copy Address</button>' +
-                        '<button type="button" class="cn-btn danger cn-subdom-del" data-sub-id="' + esc(rec.id) + '" data-sub-fqdn="' + esc(rec.fqdn) + '">Delete</button>' +
-                    '</div>' +
-                '</div>';
-            }).join('');
-
-            var creatorHtml = '';
-            if (!enabled || limit <= 0) {
-                creatorHtml = '<div class="cn-sub-card" style="margin-bottom:14px;"><div class="cn-mc-title">Subdomains Disabled</div><div class="cn-mc-sub">Subdomain limit is currently 0 for this server. Contact an administrator if you need custom subdomains enabled.</div></div>';
-            } else if (!configured || !domains.length) {
-                creatorHtml = '<div class="cn-sub-card" style="margin-bottom:14px;"><div class="cn-mc-title">Cloudflare Setup Pending</div><div class="cn-mc-sub">Administrator has not configured a Cloudflare API token &amp; root domain yet under Admin &rarr; Comet Theme &rarr; Subdomain Manager.</div></div>';
-            } else if (used >= limit) {
-                creatorHtml = '<div class="cn-sub-card" style="margin-bottom:14px;"><div class="cn-mc-title">Subdomain Limit Reached (' + used + ' / ' + limit + ')</div><div class="cn-mc-sub">Delete an existing subdomain below if you want to create a different one.</div></div>';
-            } else {
-                var domOpts = domains.map(function (d) { return { value: d.domain, label: '.' + d.domain + (d.srv_mode === 'auto' && data.uses_srv ? ' (SRV)' : '') }; });
-                var allocOpts = allocs.map(function (a) { return { value: String(a.id), label: a.label + (a.is_default ? ' (Primary)' : '') }; });
-                creatorHtml =
-                    '<div class="cn-sub-card" style="margin-bottom:14px;">' +
-                        '<div class="cn-sub-card-head">' +
-                            '<div><div class="cn-sub-card-title">Create Subdomain</div>' +
-                            '<div class="cn-mc-sub">' + (data.uses_srv ? 'Automatic DNS A + Minecraft SRV (no port required to connect)' : 'Automatic unproxied DNS record mapped to this server') + '</div></div>' +
-                            '<span class="cn-badge cyan">' + esc(String(limit - used)) + ' Slot Left</span>' +
-                        '</div>' +
-                        '<div class="cn-subdom-grid">' +
-                            '<div>' +
-                                '<label class="cn-field-lbl" for="cn-subdom-label">Subdomain Prefix</label>' +
-                                '<input type="text" id="cn-subdom-label" class="cn-field-input" style="font-family:ui-monospace,monospace;" maxlength="32" placeholder="play, smp, lobby..." autocomplete="off" />' +
-                            '</div>' +
-                            '<div>' +
-                                '<label class="cn-field-lbl">Domain</label>' +
-                                buildCustomSelectHtml('cn-subdom-dom', domOpts, selDomain, '') +
-                            '</div>' +
-                        '</div>' +
-                        (allocOpts.length > 1
-                            ? '<div><label class="cn-field-lbl">Target Port Allocation</label>' + buildCustomSelectHtml('cn-subdom-alloc', allocOpts, selAllocId, '') + '</div>'
-                            : '') +
-                        '<div class="cn-subdom-footer">' +
-                            '<div class="cn-subdom-preview-wrap">' +
-                                '<div class="cn-subdom-preview"><span style="width:6px;height:6px;border-radius:50%;background:#38bdf8;flex-shrink:0;"></span><span id="cn-subdom-prev-txt">yourname.' + esc(selDomain) + '</span></div>' +
-                                '<span class="cn-subdom-avail wait" id="cn-subdom-avail">Type at least 2 characters</span>' +
-                            '</div>' +
-                            '<button type="button" class="cn-btn light" id="cn-subdom-create-btn">Create Subdomain</button>' +
-                        '</div>' +
-                    '</div>';
-            }
-
-            slot.innerHTML =
-                '<div class="cn-sub-summary">' +
-                    '<div><div class="cn-sub-card-title">Subdomains</div>' +
-                    '<div class="cn-mc-sub">' + used + (limit ? ' / ' + limit + ' subdomain slot(s) used' : ' active subdomains') + '</div></div>' +
-                    (limit > 0 ? '<div class="cn-prog-wrap"><div class="cn-prog-meta"><span>Subdomain Quota</span><span>' + used + ' / ' + limit + '</span></div><div class="cn-prog-bar"><div class="cn-prog-fill" style="width:' + pct + '%;"></div></div></div>' : '') +
-                '</div>' +
-                creatorHtml +
-                (cardsHtml ? '<div class="cn-mc-card-grid">' + cardsHtml + '</div>' : '');
-
-            bindCopyMini(slot);
-            bindCustomSelects(slot, function (sid, val) {
-                if (sid === 'cn-subdom-dom') { selDomain = val; syncPreviewAndCheck(); }
-                if (sid === 'cn-subdom-alloc') { selAllocId = val; }
-            });
-
-            var lblInp = slot.querySelector('#cn-subdom-label');
-            var prevTxt = slot.querySelector('#cn-subdom-prev-txt');
-            var availEl = slot.querySelector('#cn-subdom-avail');
-            var createBtn = slot.querySelector('#cn-subdom-create-btn');
-
-            function syncPreviewAndCheck() {
-                if (!lblInp || !prevTxt || !availEl) return;
-                var raw = lblInp.value.toLowerCase().replace(/[^a-z0-9-]/g, '');
-                if (lblInp.value !== raw) lblInp.value = raw;
-                prevTxt.textContent = (raw || 'yourname') + '.' + selDomain;
-                if (availTimer) clearTimeout(availTimer);
-                if (raw.length < 2) {
-                    availEl.className = 'cn-subdom-avail wait';
-                    availEl.textContent = 'Enter at least 2 characters to check availability.';
-                    return;
-                }
-                availEl.className = 'cn-subdom-avail wait';
-                availEl.textContent = 'Checking ' + raw + '.' + selDomain + '...';
-                availTimer = setTimeout(function () {
-                    var targetFqdn = raw + '.' + selDomain;
-                    api('/api/client/servers/' + srvId + '/comet/subdomains/check?label=' + encodeURIComponent(raw) + '&domain=' + encodeURIComponent(selDomain)).then(function (chk) {
-                        if (!lblInp || (lblInp.value.toLowerCase() + '.' + selDomain) !== targetFqdn) return;
-                        if (chk && chk.available) {
-                            availEl.className = 'cn-subdom-avail ok';
-                            availEl.textContent = targetFqdn + ' is available!';
-                        } else {
-                            availEl.className = 'cn-subdom-avail bad';
-                            availEl.textContent = (chk && chk.reason) || 'Unavailable';
-                        }
-                    }).catch(function () {});
-                }, 380);
-            }
-
-            if (lblInp) {
-                lblInp.oninput = syncPreviewAndCheck;
-                lblInp.onkeydown = function (e) { if (e.key === 'Enter' && createBtn) createBtn.click(); };
-            }
-
-            if (createBtn) {
-                createBtn.onclick = function () {
-                    var raw = lblInp ? lblInp.value.trim().toLowerCase() : '';
-                    if (raw.length < 2) { toast('Enter at least 2 characters for subdomain prefix.', 'error'); return; }
-                    createBtn.disabled = true;
-                    createBtn.textContent = 'Creating DNS...';
-                    api('/api/client/servers/' + srvId + '/comet/subdomains', {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            label: raw,
-                            domain: selDomain,
-                            allocation_id: selAllocId ? Number(selAllocId) : null
-                        })
-                    }).then(function (res) {
-                        toast('Created ' + ((res && res.record && res.record.connect_address) || (raw + '.' + selDomain)) + '!', 'success');
-                        if (currentServerMeta && currentServerUuid === srvId) {
-                            currentServerMeta.primarySubdomain = (res && res.primary_subdomain) || null;
-                            updateServerHeroAndTelemetry();
-                        }
-                        renderNativeSubdomains(srvId, slot);
-                    }).catch(function (err) {
-                        createBtn.disabled = false;
-                        createBtn.textContent = 'Create Subdomain';
-                        toast(err.message || 'Failed to create subdomain', 'error');
-                    });
-                };
-            }
-
-            slot.querySelectorAll('.cn-subdom-del').forEach(function (b) {
-                b.onclick = function () {
-                    var recId = b.getAttribute('data-sub-id');
-                    var fqdn = b.getAttribute('data-sub-fqdn');
-                    openConfirm('Delete Subdomain', 'Remove DNS records for ' + fqdn + ' from Cloudflare?', 'Delete Subdomain', function () {
-                        api('/api/client/servers/' + srvId + '/comet/subdomains/' + encodeURIComponent(recId), { method: 'DELETE' }).then(function (res) {
-                            toast('Subdomain ' + fqdn + ' deleted from Cloudflare.', 'success');
-                            if (currentServerMeta && currentServerUuid === srvId) {
-                                currentServerMeta.primarySubdomain = (res && res.primary_subdomain) || null;
-                                updateServerHeroAndTelemetry();
-                            }
-                            renderNativeSubdomains(srvId, slot);
-                        }).catch(function (err) { toast(err.message || 'Delete failed', 'error'); });
                     }, true);
                 };
             });
@@ -5338,7 +5094,6 @@
                     dockerImage: sAttr.docker_image || '',
                     sftp: sAttr.sftp_details || {},
                     ip: ip,
-                    primarySubdomain: cStat.primary_subdomain || null,
                     eggType: cStat.egg_type || 'generic',
                     eggName: cStat.egg_name || 'Server',
                     mcPlatform: cStat.mc_platform || null,
