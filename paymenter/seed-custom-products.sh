@@ -24,30 +24,87 @@ echo "==> Seeding Custom Build products & interactive sliders across categories 
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan tinker --execute="
 use App\Models\Category;
 use App\Models\Product;
-use App\Models\Plan;
-use App\Models\Price;
 use App\Models\ConfigOption;
 use App\Models\Server;
+use Illuminate\Support\Facades\Http;
 
-\$pteroServerId = Server::where('extension', 'Pterodactyl')->orWhere('name', 'like', '%Pterodactyl%')->value('id') ?? Server::first()?->id;
+\$pteroServer = Server::where('extension', 'Pterodactyl')
+    ->orWhere('name', 'like', '%Pterodactyl%')
+    ->first() ?? Server::first();
+\$pteroServerId = \$pteroServer?->id;
+
+// Optionally pull real Pterodactyl Locations & Eggs so customer choices map 1:1
+\$pteroLocations = [];
+\$pteroEggsByNest = [];
+if (\$pteroServer) {
+    try {
+        \$cfg = \$pteroServer->settings()->get()->pluck('value', 'key')->toArray();
+        if (!empty(\$cfg['host']) && !empty(\$cfg['api_key'])) {
+            \$base = rtrim(\$cfg['host'], '/');
+            \$hdrs = ['Authorization' => 'Bearer ' . \$cfg['api_key'], 'Accept' => 'application/json'];
+            \$locRes = Http::timeout(6)->withHeaders(\$hdrs)->get(\$base . '/api/application/locations');
+            if (\$locRes->successful()) {
+                foreach (\$locRes->json('data', []) as \$loc) {
+                    \$pteroLocations[] = [
+                        'id' => (string) (\$loc['attributes']['id'] ?? ''),
+                        'name' => (string) (\$loc['attributes']['long'] ?: (\$loc['attributes']['short'] ?? 'Primary Node')),
+                    ];
+                }
+            }
+            \$nestRes = Http::timeout(6)->withHeaders(\$hdrs)->get(\$base . '/api/application/nests');
+            if (\$nestRes->successful()) {
+                foreach (\$nestRes->json('data', []) as \$nest) {
+                    \$nid = \$nest['attributes']['id'] ?? null;
+                    \$nname = strtolower((string) (\$nest['attributes']['name'] ?? ''));
+                    if (!\$nid) continue;
+                    \$eggRes = Http::timeout(6)->withHeaders(\$hdrs)->get(\$base . '/api/application/nests/' . \$nid . '/eggs');
+                    if (\$eggRes->successful()) {
+                        foreach (\$eggRes->json('data', []) as \$egg) {
+                            \$pteroEggsByNest[] = [
+                                'nest_id' => (string) \$nid,
+                                'nest_name' => \$nname,
+                                'id' => (string) (\$egg['attributes']['id'] ?? ''),
+                                'name' => (string) (\$egg['attributes']['name'] ?? ''),
+                            ];
+                        }
+                    }
+                }
+            }
+        }
+    } catch (\Throwable \$e) {
+    }
+}
 
 \$makePlans = function (\$priceable, \$monthlyInr, \$quarterlyInr) {
-    \$planM = Plan::updateOrCreate(
-        ['priceable_type' => get_class(\$priceable), 'priceable_id' => \$priceable->id, 'billing_period' => 1, 'billing_unit' => 'month'],
+    \$planM = \$priceable->plans()->updateOrCreate(
+        ['billing_period' => 1, 'billing_unit' => 'month'],
         ['name' => 'Monthly', 'type' => 'recurring', 'sort' => 1]
     );
-    Price::updateOrCreate(
-        ['plan_id' => \$planM->id, 'currency_code' => 'INR'],
+    \$planM->prices()->updateOrCreate(
+        ['currency_code' => 'INR'],
         ['price' => \$monthlyInr, 'setup_fee' => 0]
     );
-    \$planQ = Plan::updateOrCreate(
-        ['priceable_type' => get_class(\$priceable), 'priceable_id' => \$priceable->id, 'billing_period' => 3, 'billing_unit' => 'month'],
+
+    \$planQ = \$priceable->plans()->updateOrCreate(
+        ['billing_period' => 3, 'billing_unit' => 'month'],
         ['name' => 'Quarterly (3 Mo)', 'type' => 'recurring', 'sort' => 2]
     );
-    Price::updateOrCreate(
-        ['plan_id' => \$planQ->id, 'currency_code' => 'INR'],
+    \$planQ->prices()->updateOrCreate(
+        ['currency_code' => 'INR'],
         ['price' => \$quarterlyInr, 'setup_fee' => 0]
     );
+};
+
+// Filter discovered Pterodactyl eggs by category keywords when available
+\$mcEggs = array_values(array_filter(\$pteroEggsByNest, fn(\$e) => str_contains(\$e['nest_name'], 'minecraft') || str_contains(strtolower(\$e['name']), 'paper') || str_contains(strtolower(\$e['name']), 'vanilla') || str_contains(strtolower(\$e['name']), 'purpur') || str_contains(strtolower(\$e['name']), 'fabric')));
+\$botEggs = array_values(array_filter(\$pteroEggsByNest, fn(\$e) => str_contains(\$e['nest_name'], 'bot') || str_contains(\$e['nest_name'], 'discord') || str_contains(strtolower(\$e['name']), 'node') || str_contains(strtolower(\$e['name']), 'python')));
+\$dbEggs = array_values(array_filter(\$pteroEggsByNest, fn(\$e) => str_contains(\$e['nest_name'], 'data') || str_contains(strtolower(\$e['name']), 'maria') || str_contains(strtolower(\$e['name']), 'mysql') || str_contains(strtolower(\$e['name']), 'postgres') || str_contains(strtolower(\$e['name']), 'redis')));
+
+\$toOpts = function (\$discovered, \$fallback) {
+    if (count(\$discovered) > 0) {
+        return array_map(fn(\$e) => ['name' => \$e['name'], 'env' => \$e['id'], 'm' => 0, 'q' => 0], \$discovered);
+    }
+    return \$fallback;
 };
 
 \$productsSpec = [
@@ -55,17 +112,16 @@ use App\Models\Server;
         'cat_slug' => 'minecraft-hosting',
         'slug' => 'custom-build-minecraft-java',
         'name' => 'Custom Build Minecraft Java',
-        'description' => '<p><strong>Custom Build Minecraft Java (NVMe Tier)</strong></p><ul><li>High-Frequency Ryzen &amp; EPYC Compute Cores</li><li>Enterprise Gen4 NVMe SSD Storage &amp; Low-Latency Routing</li><li>One-click Paper / Purpur / Fabric / Vanilla Installer</li><li>Customize RAM, vCPU &amp; Disk in real time below</li></ul>',
+        'description' => '<p><strong>Custom Build Minecraft Java (NVMe Tier)</strong></p><ul><li>High-Frequency Ryzen &amp; EPYC Compute Cores</li><li>Enterprise Gen4 NVMe SSD Storage &amp; Low-Latency Routing</li><li>One-click Paper / Purpur / Fabric / Vanilla Installer</li><li>Customize RAM, vCPU, Storage &amp; Software in real time below</li></ul>',
         'base_m' => 60,
         'base_q' => 170,
         'software_label' => 'Server Type',
-        'software_env' => 'egg_id',
-        'software_opts' => [
+        'software_opts' => \$toOpts(\$mcEggs, [
             ['name' => 'Paper (Recommended)', 'env' => '1', 'm' => 0, 'q' => 0],
             ['name' => 'Vanilla', 'env' => '2', 'm' => 0, 'q' => 0],
             ['name' => 'Purpur', 'env' => '3', 'm' => 0, 'q' => 0],
             ['name' => 'Fabric', 'env' => '4', 'm' => 0, 'q' => 0],
-        ],
+        ]),
     ],
     [
         'cat_slug' => 'discord-bots',
@@ -75,11 +131,10 @@ use App\Models\Server;
         'base_m' => 39,
         'base_q' => 110,
         'software_label' => 'Bot Runtime',
-        'software_env' => 'egg_id',
-        'software_opts' => [
+        'software_opts' => \$toOpts(\$botEggs, [
             ['name' => 'Node.js (Discord.js)', 'env' => '15', 'm' => 0, 'q' => 0],
             ['name' => 'Python (discord.py / Pycord)', 'env' => '16', 'm' => 0, 'q' => 0],
-        ],
+        ]),
     ],
     [
         'cat_slug' => 'database-hosting',
@@ -89,18 +144,17 @@ use App\Models\Server;
         'base_m' => 49,
         'base_q' => 139,
         'software_label' => 'Database Engine',
-        'software_env' => 'egg_id',
-        'software_opts' => [
+        'software_opts' => \$toOpts(\$dbEggs, [
             ['name' => 'MariaDB / MySQL', 'env' => '17', 'm' => 0, 'q' => 0],
             ['name' => 'PostgreSQL', 'env' => '18', 'm' => 0, 'q' => 0],
             ['name' => 'Redis Cache', 'env' => '19', 'm' => 0, 'q' => 0],
-        ],
+        ]),
     ],
 ];
 
 \$productIds = [];
 
-foreach (\$productsSpec as \$idx => \$spec) {
+foreach (\$productsSpec as \$spec) {
     \$cat = Category::where('slug', \$spec['cat_slug'])->first();
     if (!\$cat) continue;
 
@@ -118,12 +172,12 @@ foreach (\$productsSpec as \$idx => \$spec) {
     \$makePlans(\$product, \$spec['base_m'], \$spec['base_q']);
     \$productIds[] = \$product->id;
 
-    // Software / Runtime dropdown specific to this product
+    // Customer-selectable Server Software / Egg dropdown
     \$softOpt = ConfigOption::updateOrCreate(
         ['name' => \$spec['software_label'] . ' (' . \$cat->name . ')', 'parent_id' => null],
         [
             'description' => 'Choose your preferred ' . strtolower(\$spec['software_label']),
-            'env_variable' => \$spec['software_env'],
+            'env_variable' => 'egg_id',
             'type' => 'select',
             'sort' => 4,
             'hidden' => false,
@@ -132,15 +186,23 @@ foreach (\$productsSpec as \$idx => \$spec) {
     );
     \$softOpt->products()->syncWithoutDetaching([\$product->id]);
     foreach (\$spec['software_opts'] as \$sIdx => \$so) {
-        \$c = ConfigOption::updateOrCreate(
-            ['parent_id' => \$softOpt->id, 'name' => \$so['name']],
+        \$c = \$softOpt->children()->updateOrCreate(
+            ['name' => \$so['name']],
             ['env_variable' => \$so['env'], 'type' => 'select', 'sort' => \$sIdx + 1, 'hidden' => false]
         );
         \$makePlans(\$c, \$so['m'], \$so['q']);
     }
 }
 
-// Shared Hardware Sliders + Cloud Backup Addon attached to all Custom Build products
+if (count(\$productIds) === 0) {
+    throw new \RuntimeException('No categories found! Run seed-categories.sh first.');
+}
+
+// Location options (auto-synced from Pterodactyl or fallback)
+\$locChildren = count(\$pteroLocations) > 0
+    ? array_map(fn(\$l) => ['name' => \$l['name'], 'env' => \$l['id'], 'm' => 0, 'q' => 0], \$pteroLocations)
+    : [['name' => 'India (Default Node)', 'env' => '1', 'm' => 0, 'q' => 0]];
+
 \$sharedConfigs = [
     [
         'name' => 'Memory (RAM)',
@@ -186,10 +248,19 @@ foreach (\$productsSpec as \$idx => \$spec) {
         ],
     ],
     [
+        'name' => 'Server Location',
+        'env_variable' => 'location',
+        'type' => 'select',
+        'sort' => 5,
+        'upgradable' => false,
+        'description' => 'Choose your preferred deployment node location',
+        'children' => \$locChildren,
+    ],
+    [
         'name' => 'Server Name',
         'env_variable' => 'servername',
         'type' => 'text',
-        'sort' => 4,
+        'sort' => 6,
         'upgradable' => false,
         'description' => 'Display name for your server on the control panel',
         'children' => [],
@@ -198,7 +269,7 @@ foreach (\$productsSpec as \$idx => \$spec) {
         'name' => 'Automated Cloud Backup',
         'env_variable' => 'backups',
         'type' => 'checkbox',
-        'sort' => 5,
+        'sort' => 7,
         'upgradable' => false,
         'description' => 'Includes 3 automated off-site backup slots',
         'children' => [
@@ -221,19 +292,19 @@ foreach (\$sharedConfigs as \$cfg) {
     );
     \$opt->products()->syncWithoutDetaching(\$productIds);
     foreach (\$cfg['children'] as \$cIdx => \$ch) {
-        \$c = ConfigOption::updateOrCreate(
-            ['parent_id' => \$opt->id, 'name' => \$ch['name']],
+        \$c = \$opt->children()->updateOrCreate(
+            ['name' => \$ch['name']],
             ['env_variable' => \$ch['env'], 'type' => \$cfg['type'], 'sort' => \$cIdx + 1, 'hidden' => false]
         );
         \$makePlans(\$c, \$ch['m'], \$ch['q']);
     }
 }
 
-echo 'SEEDED_CUSTOM_PRODUCTS_OK';
+echo 'SEEDED_CUSTOM_PRODUCTS_OK (synced ' . count(\$pteroEggsByNest) . ' Pterodactyl eggs, ' . count(\$pteroLocations) . ' locations)';
 ")
 
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan cache:clear && "${PHP_BIN}" artisan view:clear)
 
 echo ""
-echo "[DONE] Custom Build products with RAM/CPU/Disk sliders & addons added to all 3 categories!"
-echo "Check Admin -> Products -> Server tab to match your exact Pterodactyl Egg IDs / Node / Location."
+echo "[DONE] Custom Build products with RAM/CPU/Disk sliders, Software selector, Location & Backups addon ready!"
+echo "Open Admin -> Products -> Server tab on each Custom Build product once to select default Nest/Node settings."
