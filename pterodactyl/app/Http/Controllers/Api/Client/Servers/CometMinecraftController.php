@@ -84,11 +84,13 @@ class CometMinecraftController extends ClientApiController
     {
         $this->ensureMinecraft($server);
 
-        $props = $this->mc->readProperties($this->fileRepository, $server);
-        $whitelist = $this->mc->readJsonList($this->fileRepository, $server, '/whitelist.json');
-        $ops = $this->mc->readJsonList($this->fileRepository, $server, '/ops.json');
-        $banned = $this->mc->readJsonList($this->fileRepository, $server, '/banned-players.json');
-        $bannedIps = $this->mc->readJsonList($this->fileRepository, $server, '/banned-ips.json');
+        $fileRepo = $this->fileRepository->setServer($server);
+        $props = $this->mc->readProperties($fileRepo, $server);
+        $whitelist = $this->mc->readJsonList($fileRepo, $server, '/whitelist.json');
+        $ops = $this->mc->readJsonList($fileRepo, $server, '/ops.json');
+        $banned = $this->mc->readJsonList($fileRepo, $server, '/banned-players.json');
+        $bannedIps = $this->mc->readJsonList($fileRepo, $server, '/banned-ips.json');
+        $usercache = $this->mc->readJsonList($fileRepo, $server, '/usercache.json');
 
         $server->loadMissing(['allocation', 'node']);
         $ping = ['online' => false, 'players_online' => 0, 'players_max' => (int) ($props['max-players'] ?? 20), 'sample' => []];
@@ -97,11 +99,117 @@ class CometMinecraftController extends ClientApiController
             $ping = $this->mc->queryMinecraftPing($host, (int) $server->allocation->port);
         }
 
+        // Map last-seen timestamps from /<world>/playerdata/<uuid>.dat
+        $defaultWorld = preg_replace('/[^a-zA-Z0-9._-]/', '', (string) ($props['level-name'] ?? 'world')) ?: 'world';
+        $lastSeenByUuid = [];
+        try {
+            $pdata = $fileRepo->getDirectory('/' . $defaultWorld . '/playerdata');
+            if (is_array($pdata)) {
+                foreach ($pdata as $entry) {
+                    $fn = (string) ($entry['name'] ?? '');
+                    if (!empty($entry['file']) && str_ends_with(strtolower($fn), '.dat')) {
+                        $uNorm = strtolower(str_replace(['-', '.dat'], '', $fn));
+                        $lastSeenByUuid[$uNorm] = $entry['modified_at'] ?? null;
+                    }
+                }
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        $opNames = [];
+        foreach ($ops as $row) {
+            if (!empty($row['name'])) {
+                $opNames[strtolower((string) $row['name'])] = $row;
+            }
+        }
+        $wlNames = [];
+        foreach ($whitelist as $row) {
+            if (!empty($row['name'])) {
+                $wlNames[strtolower((string) $row['name'])] = $row;
+            }
+        }
+        $banNames = [];
+        foreach ($banned as $row) {
+            if (!empty($row['name'])) {
+                $banNames[strtolower((string) $row['name'])] = $row;
+            }
+        }
+
+        $onlineSet = [];
+        $onlinePlayers = [];
+        foreach ($ping['sample'] as $sp) {
+            $nm = (string) ($sp['name'] ?? '');
+            if ($nm === '') {
+                continue;
+            }
+            $lk = strtolower($nm);
+            $onlineSet[$lk] = true;
+            $rawUuid = (string) ($sp['uuid'] ?? '');
+            $uNorm = strtolower(str_replace('-', '', $rawUuid));
+            $onlinePlayers[] = [
+                'name' => $nm,
+                'uuid' => $rawUuid,
+                'online' => true,
+                'is_op' => isset($opNames[$lk]),
+                'is_whitelisted' => isset($wlNames[$lk]),
+                'is_banned' => isset($banNames[$lk]),
+                'last_seen' => $lastSeenByUuid[$uNorm] ?? null,
+            ];
+        }
+
+        $seenKnown = [];
+        $offlinePlayers = [];
+        $registerOffline = function ($name, $uuid = '', $fallbackTs = null) use (&$seenKnown, &$offlinePlayers, $onlineSet, $opNames, $wlNames, $banNames, $lastSeenByUuid) {
+            $nm = trim((string) $name);
+            if ($nm === '') {
+                return;
+            }
+            $lk = strtolower($nm);
+            if (isset($onlineSet[$lk]) || isset($seenKnown[$lk])) {
+                return;
+            }
+            $seenKnown[$lk] = true;
+            $uNorm = strtolower(str_replace('-', '', (string) $uuid));
+            $offlinePlayers[] = [
+                'name' => $nm,
+                'uuid' => (string) $uuid,
+                'online' => false,
+                'is_op' => isset($opNames[$lk]),
+                'is_whitelisted' => isset($wlNames[$lk]),
+                'is_banned' => isset($banNames[$lk]),
+                'last_seen' => ($uNorm !== '' && isset($lastSeenByUuid[$uNorm])) ? $lastSeenByUuid[$uNorm] : $fallbackTs,
+            ];
+        };
+
+        foreach ($usercache as $uc) {
+            $registerOffline($uc['name'] ?? '', $uc['uuid'] ?? '', null);
+        }
+        foreach ($ops as $row) {
+            $registerOffline($row['name'] ?? '', $row['uuid'] ?? '');
+        }
+        foreach ($whitelist as $row) {
+            $registerOffline($row['name'] ?? '', $row['uuid'] ?? '');
+        }
+        foreach ($banned as $row) {
+            $registerOffline($row['name'] ?? '', $row['uuid'] ?? '', $row['created'] ?? null);
+        }
+
+        usort($offlinePlayers, function ($a, $b) {
+            $ta = $a['last_seen'] ? strtotime((string) $a['last_seen']) : 0;
+            $tb = $b['last_seen'] ? strtotime((string) $b['last_seen']) : 0;
+            if ($ta !== $tb) {
+                return $tb <=> $ta;
+            }
+            return strcasecmp($a['name'], $b['name']);
+        });
+
         return new JsonResponse([
+            'server_online' => (bool) $ping['online'],
             'whitelist_enabled' => (($props['white-list'] ?? 'false') === 'true'),
             'online_count' => $ping['players_online'],
             'max_players' => $ping['players_max'] ?: (int) ($props['max-players'] ?? 20),
-            'online_players' => $ping['sample'],
+            'online_players' => $onlinePlayers,
+            'offline_players' => $offlinePlayers,
             'whitelist' => $whitelist,
             'ops' => $ops,
             'banned' => $banned,

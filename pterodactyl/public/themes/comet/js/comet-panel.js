@@ -1656,13 +1656,13 @@
     }
 
     function renderPlayersModule(uuid, container) {
-        var subTab = 'online';
+        var subTab = 'all';
         var query = '';
         var data = null;
 
         function postAction(payload, onDone) {
             api('/api/client/servers/' + uuid + '/comet/players/action', { method: 'POST', body: JSON.stringify(payload) })
-                .then(function () { toast('Action executed.', 'success'); loadData(onDone); })
+                .then(function () { toast('Command executed.', 'success'); loadData(onDone); })
                 .catch(function (err) { toast(err.message, 'error'); });
         }
 
@@ -1674,66 +1674,150 @@
             });
         }
 
+        function buildPlayerCard(p) {
+            var isOnline = !!p.online;
+            var skin = encodeURIComponent(p.name || 'MHF_Steve');
+            var lastSeenTxt = p.last_seen ? ('Last seen ' + new Date(p.last_seen).toLocaleDateString()) : (isOnline ? 'Connected now' : 'Offline player');
+            var pUuid = p.uuid || p.id || '';
+
+            return '<div class="cn-sub-card">' +
+                '<div class="cn-sub-card-head">' +
+                    '<div class="cn-mc-id">' +
+                        '<div class="cn-mc-avatar" style="position:relative;">' +
+                            '<img src="https://mc-heads.net/avatar/' + skin + '/64" alt="' + esc(p.name) + '" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/64\'" />' +
+                        '</div>' +
+                        '<div class="cn-mc-meta">' +
+                            '<div class="cn-mc-title">' + esc(p.name) + '</div>' +
+                            '<div class="cn-mc-sub">' + esc(lastSeenTxt) + '</div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                        '<span class="cn-badge ' + (isOnline ? 'green' : '') + '">' + (isOnline ? 'Online' : 'Offline') + '</span>' +
+                        (p.is_op ? '<span class="cn-badge cyan">OP</span>' : '') +
+                        (p.is_whitelisted ? '<span class="cn-badge">WL</span>' : '') +
+                        (p.is_banned ? '<span class="cn-badge red">Banned</span>' : '') +
+                    '</div>' +
+                '</div>' +
+                (pUuid ? '<div class="cn-kv-grid"><div class="cn-kv-item" style="flex-direction:row;align-items:center;justify-content:space-between;gap:8px;">' +
+                    '<div style="min-width:0;"><div class="cn-kv-k">Player UUID</div><div class="cn-kv-v">' + esc(pUuid) + '</div></div>' +
+                    '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(pUuid) + '">Copy</button>' +
+                '</div></div>' : '') +
+                (isOnline ? '<div class="cn-gm-row">' + ['survival', 'creative', 'adventure', 'spectator'].map(function (gm) {
+                    return '<button type="button" class="cn-gm-pill" data-pa="gamemode" data-pname="' + esc(p.name) + '" data-gm="' + gm + '">' + gm.charAt(0).toUpperCase() + gm.slice(1) + '</button>';
+                }).join('') + '</div>' : '') +
+                '<div class="cn-mc-foot">' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                        (isOnline ? '<button type="button" class="cn-btn" data-pa="heal" data-pname="' + esc(p.name) + '">Heal</button>' : '') +
+                        '<button type="button" class="cn-btn" data-pa="' + (p.is_op ? 'deop' : 'op') + '" data-pname="' + esc(p.name) + '">' + (p.is_op ? 'De-OP' : 'Make OP') + '</button>' +
+                        '<button type="button" class="cn-btn" data-pa="' + (p.is_whitelisted ? 'whitelist-remove' : 'whitelist-add') + '" data-pname="' + esc(p.name) + '">' + (p.is_whitelisted ? 'Un-WL' : 'Whitelist') + '</button>' +
+                    '</div>' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                        (isOnline ? '<button type="button" class="cn-btn" data-pa="kick" data-pname="' + esc(p.name) + '">Kick</button>' : '') +
+                        '<button type="button" class="cn-btn ' + (p.is_banned ? 'light' : 'danger') + '" data-pa="' + (p.is_banned ? 'pardon' : 'ban') + '" data-pname="' + esc(p.name) + '">' + (p.is_banned ? 'Unban' : 'Ban') + '</button>' +
+                    '</div>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function renderCardsOnly() {
+            var gridEl = container.querySelector('#cn-mc-pgrid');
+            if (!gridEl || !data) return;
+            var q = query.trim().toLowerCase();
+            var onlineArr = data.online_players || [];
+            var offlineArr = data.offline_players || [];
+            var cardsHtml = '';
+
+            if (subTab === 'all' || subTab === 'online' || subTab === 'offline') {
+                var pool = subTab === 'online' ? onlineArr : (subTab === 'offline' ? offlineArr : onlineArr.concat(offlineArr));
+                var list = pool.filter(function (p) {
+                    if (!q) return true;
+                    return String(p.name || '').toLowerCase().indexOf(q) !== -1 || String(p.uuid || '').toLowerCase().indexOf(q) !== -1;
+                });
+                cardsHtml = list.length ? list.map(buildPlayerCard).join('') : '<div class="cn-sub-card"><div class="cn-mc-sub">' +
+                    (subTab === 'online'
+                        ? ('No online players right now (' + esc(data.online_count || 0) + '/' + esc(data.max_players || 20) + '). ' + (offlineArr.length ? 'Check the Offline tab for ' + offlineArr.length + ' known player(s).' : ''))
+                        : 'No players matched "' + esc(query) + '".') +
+                    '</div></div>';
+            } else {
+                var arr = (data[subTab] || []).filter(function (row) {
+                    if (!q) return true;
+                    return String(row.name || row.ip || '').toLowerCase().indexOf(q) !== -1 || String(row.uuid || '').toLowerCase().indexOf(q) !== -1;
+                });
+                cardsHtml = arr.length ? arr.map(function (row) {
+                    var targetName = row.name || row.ip || 'Unknown';
+                    var actKey = subTab === 'whitelist' ? 'whitelist-remove' : (subTab === 'ops' ? 'deop' : (subTab === 'banned' ? 'pardon' : 'pardon-ip'));
+                    var showAvatar = subTab !== 'banned_ips';
+                    return '<div class="cn-sub-card"><div class="cn-sub-card-head">' +
+                        '<div class="cn-mc-id">' +
+                            (showAvatar ? '<div class="cn-mc-avatar"><img src="https://mc-heads.net/avatar/' + encodeURIComponent(targetName) + '/64" alt="" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/64\'" /></div>' : '<div class="cn-ver-ico">' + ICONS.network + '</div>') +
+                            '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(targetName) + '</div>' +
+                            '<div class="cn-mc-sub">' + esc(row.reason || row.uuid || (row.level ? 'OP Level ' + row.level : 'Saved entry')) + '</div></div>' +
+                        '</div>' +
+                        '<button type="button" class="cn-btn danger" data-pa="' + actKey + '" data-pname="' + esc(targetName) + '">Remove</button>' +
+                    '</div></div>';
+                }).join('') : '<div class="cn-sub-card"><div class="cn-mc-sub">No entries found in ' + esc(subTab.replace('_', ' ')) + '.</div></div>';
+            }
+
+            gridEl.innerHTML = cardsHtml;
+            bindCopyMini(gridEl);
+            gridEl.querySelectorAll('[data-pa]').forEach(function (b) {
+                b.onclick = function () { postAction({ action: b.getAttribute('data-pa'), player: b.getAttribute('data-pname'), value: b.getAttribute('data-gm') || '' }); };
+            });
+        }
+
         function render() {
             if (!data) return;
-            var q = query.toLowerCase();
-            var onlineArr = data.online_players || data.online || [];
+            var onlineArr = data.online_players || [];
+            var offlineArr = data.offline_players || [];
+            var maxP = Number(data.max_players || 20);
+            var onC = Number(data.online_count || onlineArr.length);
+            var pct = maxP > 0 ? Math.min(100, Math.round((onC / maxP) * 100)) : 0;
+
             var counts = {
+                all: onlineArr.length + offlineArr.length,
                 online: onlineArr.length,
+                offline: offlineArr.length,
                 whitelist: (data.whitelist || []).length,
                 ops: (data.ops || []).length,
                 banned: (data.banned || []).length,
                 banned_ips: (data.banned_ips || []).length
             };
+            var tabs = [
+                { k: 'all', l: 'All Players' },
+                { k: 'online', l: 'Online' },
+                { k: 'offline', l: 'Offline' },
+                { k: 'whitelist', l: 'Whitelist' },
+                { k: 'ops', l: 'Operators' },
+                { k: 'banned', l: 'Banned' },
+                { k: 'banned_ips', l: 'Banned IPs' }
+            ];
 
-            var toolbar =
-                '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<input type="text" id="cn-mc-psearch" value="' + esc(query) + '" placeholder="Search player, UUID, or IP..." class="cn-field-input" style="flex:1;min-width:200px;" />' +
+            container.innerHTML =
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Players &amp; Moderation ' +
+                        '<span class="cn-badge ' + (data.server_online ? 'green' : '') + '">' + (data.server_online ? 'SLP Online' : 'SLP Offline') + '</span></div>' +
+                    '<div class="cn-mc-sub">' + onC + ' online now &bull; ' + offlineArr.length + ' offline known player(s)</div></div>' +
+                    '<div class="cn-prog-wrap"><div class="cn-prog-meta"><span>Player Slots</span><span>' + onC + ' / ' + maxP + '</span></div><div class="cn-prog-bar"><div class="cn-prog-fill" style="width:' + pct + '%;"></div></div></div>' +
                     '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                        '<button type="button" class="cn-btn" id="cn-mc-wl-toggle">Whitelist: <strong style="color:' + (data.whitelist_enabled ? '#34d399' : '#38bdf8') + '">' + (data.whitelist_enabled ? 'ON' : 'OFF') + '</strong></button>' +
-                        '<button type="button" class="cn-btn light" id="cn-mc-padd">Add Entry</button>' +
+                        '<button type="button" class="cn-btn" id="cn-mc-wl-toggle">Whitelist: <strong style="color:' + (data.whitelist_enabled ? '#34d399' : '#7dd3fc') + '">' + (data.whitelist_enabled ? 'ON' : 'OFF') + '</strong></button>' +
+                        '<button type="button" class="cn-btn" id="cn-mc-prefresh">Refresh</button>' +
+                        '<button type="button" class="cn-btn light" id="cn-mc-padd">+ Add Entry</button>' +
                     '</div>' +
                 '</div>' +
-                '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">' +
-                    ['online', 'whitelist', 'ops', 'banned', 'banned_ips'].map(function (k) {
-                        var labels = { online: 'Online', whitelist: 'Whitelist', ops: 'Operators', banned: 'Banned', banned_ips: 'Banned IPs' };
-                        return '<button type="button" class="cn-mc-nav-pill' + (subTab === k ? ' active' : '') + '" data-st="' + k + '">' + labels[k] + ' (' + counts[k] + ')</button>';
-                    }).join('') +
-                '</div>';
+                '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:12px;">' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                        tabs.map(function (t) {
+                            return '<button type="button" class="cn-mc-nav-pill' + (subTab === t.k ? ' active' : '') + '" data-st="' + t.k + '">' + t.l + ' (' + counts[t.k] + ')</button>';
+                        }).join('') +
+                    '</div>' +
+                    '<input type="text" id="cn-mc-psearch" value="' + esc(query) + '" placeholder="Search player name or UUID..." class="cn-field-input" style="max-width:250px;" />' +
+                '</div>' +
+                '<div class="cn-mc-card-grid" id="cn-mc-pgrid"></div>';
 
-            var cardsHtml = '';
-            if (subTab === 'online') {
-                var list = onlineArr.filter(function (p) { return !q || (p.name || '').toLowerCase().indexOf(q) !== -1; });
-                cardsHtml = list.length ? list.map(function (p) {
-                    var skin = encodeURIComponent(p.name || 'MHF_Steve');
-                    return '<div class="cn-mc-card">' +
-                        '<div class="cn-mc-card-top"><div class="cn-mc-id">' +
-                            '<div class="cn-mc-avatar"><img src="https://mc-heads.net/avatar/' + skin + '/64" alt="' + esc(p.name) + '" onerror="this.src=\'https://mc-heads.net/avatar/MHF_Steve/64\'" /></div>' +
-                            '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(p.name) + (p.is_op ? ' <span class="cn-badge cyan">OP</span>' : '') + '</div><div class="cn-mc-sub">' + esc(p.id || 'Online') + '</div></div>' +
-                        '</div></div>' +
-                        '<div class="cn-gm-row">' + ['survival', 'creative', 'adventure', 'spectator'].map(function (gm) {
-                            return '<button type="button" class="cn-gm-pill" data-pa="gamemode" data-pname="' + esc(p.name) + '" data-gm="' + gm + '">' + gm.charAt(0).toUpperCase() + gm.slice(1) + '</button>';
-                        }).join('') + '</div>' +
-                        '<div class="cn-mc-foot">' +
-                            '<button type="button" class="cn-btn" data-pa="' + (p.is_op ? 'deop' : 'op') + '" data-pname="' + esc(p.name) + '">' + (p.is_op ? 'De-OP' : 'Make OP') + '</button>' +
-                            '<button type="button" class="cn-btn" data-pa="kick" data-pname="' + esc(p.name) + '">Kick</button>' +
-                            '<button type="button" class="cn-btn danger" data-pa="ban" data-pname="' + esc(p.name) + '">Ban</button>' +
-                        '</div></div>';
-                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No online players reported by SLP query (' + esc(data.online_count || 0) + '/' + esc(data.max_players || 20) + ').</div></div>';
-            } else {
-                var arr = data[subTab] || [];
-                cardsHtml = arr.length ? arr.map(function (row) {
-                    var targetName = row.name || row.ip || 'Unknown';
-                    var actKey = subTab === 'whitelist' ? 'whitelist-remove' : (subTab === 'ops' ? 'deop' : (subTab === 'banned' ? 'pardon' : 'pardon-ip'));
-                    return '<div class="cn-mc-card"><div class="cn-mc-card-top">' +
-                        '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(targetName) + '</div><div class="cn-mc-sub">' + esc(row.reason || row.uuid || (row.level ? 'OP Level ' + row.level : 'Saved entry')) + '</div></div>' +
-                        '<button type="button" class="cn-btn danger" data-pa="' + actKey + '" data-pname="' + esc(targetName) + '">Remove</button>' +
-                    '</div></div>';
-                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No entries found in ' + esc(subTab) + '.</div></div>';
-            }
+            renderCardsOnly();
 
-            container.innerHTML = toolbar + '<div class="cn-mc-card-grid">' + cardsHtml + '</div>';
-            container.querySelector('#cn-mc-psearch').oninput = function (e) { query = e.target.value; render(); };
+            container.querySelector('#cn-mc-psearch').oninput = function (e) { query = e.target.value; renderCardsOnly(); };
+            container.querySelector('#cn-mc-prefresh').onclick = function () { loadData(); };
             container.querySelector('#cn-mc-wl-toggle').onclick = function () { postAction({ action: 'whitelist-toggle', value: data.whitelist_enabled ? 'off' : 'on' }); };
             container.querySelector('#cn-mc-padd').onclick = function () {
                 openModal('Add Player / IP Entry',
@@ -1756,9 +1840,6 @@
                 );
             };
             container.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { subTab = b.getAttribute('data-st'); render(); }; });
-            container.querySelectorAll('[data-pa]').forEach(function (b) {
-                b.onclick = function () { postAction({ action: b.getAttribute('data-pa'), player: b.getAttribute('data-pname'), value: b.getAttribute('data-gm') || '' }); };
-            });
         }
         loadData();
     }
