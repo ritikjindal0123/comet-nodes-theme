@@ -149,21 +149,16 @@ if os.path.exists(admin_tpl):
     if "admin.comet" not in ah and "layouts.comet-admin-nav" not in ah:
         if "@include('layouts.comet-admin-nav')" not in ah:
             ah = re.sub(r"(<ul class=\"sidebar-menu\"[^>]*>)", r"\1\n                @include('layouts.comet-admin-nav')", ah, count=1)
-    if "partials.comet-head" in ah or "__cometFav" in ah:
-        # Refresh existing admin favicon block in-place while stripping legacy /favicons/* tags
-        ah = re.sub(r'@php \$__cometFav[\s\S]*?@endif', """@php $__cometFav = app(\\Pterodactyl\\Http\\Controllers\\Admin\\CometThemeController::class)->getConfigArray()['favicon_url'] ?? ''; @endphp
-        @if(!empty($__cometFav))
-            <link rel="icon" sizes="any" href="{{ $__cometFav }}" data-comet-fav="1" />
-            <link rel="shortcut icon" href="{{ $__cometFav }}" data-comet-fav="1" />
-            <link rel="apple-touch-icon" href="{{ $__cometFav }}" data-comet-fav="1" />
-        @endif""", ah, count=1)
-    else:
-        fav_snippet = """@php $__cometFav = app(\\Pterodactyl\\Http\\Controllers\\Admin\\CometThemeController::class)->getConfigArray()['favicon_url'] ?? ''; @endphp
+    fav_snippet = """@php $__cometFav = app(\\Pterodactyl\\Http\\Controllers\\Admin\\CometThemeController::class)->getConfigArray()['favicon_url'] ?? ''; @endphp
         @if(!empty($__cometFav))
             <link rel="icon" sizes="any" href="{{ $__cometFav }}" data-comet-fav="1" />
             <link rel="shortcut icon" href="{{ $__cometFav }}" data-comet-fav="1" />
             <link rel="apple-touch-icon" href="{{ $__cometFav }}" data-comet-fav="1" />
         @endif"""
+    if "__cometFav" in ah:
+        # Refresh existing admin favicon block in-place while stripping legacy /favicons/* tags
+        ah = re.sub(r'@php \$__cometFav[\s\S]*?@endif', lambda _m: fav_snippet, ah, count=1)
+    else:
         ah = ah.replace("</head>", fav_snippet + "\n    </head>", 1)
     with open(admin_tpl, "w") as f:
         f.write(ah)
