@@ -177,9 +177,11 @@ fi
 chown -R "${WEB_USER}:${WEB_USER}" \
     "${PTERO_DIR}/public/themes/comet" \
     "${PTERO_DIR}/app/Services/CometMinecraftHelper.php" \
+    "${PTERO_DIR}/app/Services/CometSubdomainService.php" \
     "${PTERO_DIR}/app/Http/Controllers/Admin/CometThemeController.php" \
     "${PTERO_DIR}/app/Http/Controllers/Auth/CometOAuthController.php" \
     "${PTERO_DIR}/app/Http/Controllers/Api/Client/Servers/CometMinecraftController.php" \
+    "${PTERO_DIR}/app/Http/Controllers/Api/Client/Servers/CometSubdomainController.php" \
     "${PTERO_DIR}/routes/comet-admin.php" \
     "${PTERO_DIR}/routes/comet-client.php" \
     "${PTERO_DIR}/routes/comet-oauth.php" \

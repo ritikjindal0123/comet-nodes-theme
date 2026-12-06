@@ -4400,33 +4400,43 @@
                 var domOpts = domains.map(function (d) { return { value: d.domain, label: '.' + d.domain + (d.srv_mode === 'auto' && data.uses_srv ? ' (SRV)' : '') }; });
                 var allocOpts = allocs.map(function (a) { return { value: String(a.id), label: a.label + (a.is_default ? ' (Primary)' : '') }; });
                 creatorHtml =
-                    '<div class="cn-subdom-compose">' +
-                        '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
-                            '<div><div class="cn-sub-card-title">Create Custom Subdomain</div>' +
-                            '<div class="cn-mc-sub">' + (data.uses_srv ? 'Automatically provisions DNS A/CNAME + Minecraft SRV record so players connect without typing a port.' : 'Automatically provisions unproxied Cloudflare DNS record pointing to your server.') + '</div></div>' +
-                            '<div class="cn-subdom-preview"><span style="width:6px;height:6px;border-radius:50%;background:#38bdf8;"></span><span id="cn-subdom-prev-txt">yourname.' + esc(selDomain) + '</span></div>' +
+                    '<div class="cn-sub-card" style="margin-bottom:14px;">' +
+                        '<div class="cn-sub-card-head">' +
+                            '<div><div class="cn-sub-card-title">Create Subdomain</div>' +
+                            '<div class="cn-mc-sub">' + (data.uses_srv ? 'Automatic DNS A + Minecraft SRV (no port required to connect)' : 'Automatic unproxied DNS record mapped to this server') + '</div></div>' +
+                            '<span class="cn-badge cyan">' + esc(String(limit - used)) + ' Slot Left</span>' +
                         '</div>' +
-                        '<div class="cn-subdom-row">' +
-                            '<div class="cn-subdom-host-box">' +
-                                '<input type="text" id="cn-subdom-label" class="cn-subdom-prefix" maxlength="32" placeholder="e.g. play, smp, lobby" autocomplete="off" />' +
-                                '<span class="cn-subdom-dot">.</span>' +
-                                buildCustomSelectHtml('cn-subdom-dom', domOpts, selDomain, 'width:auto;min-width:170px;') +
+                        '<div class="cn-subdom-grid">' +
+                            '<div>' +
+                                '<label class="cn-field-lbl" for="cn-subdom-label">Subdomain Prefix</label>' +
+                                '<input type="text" id="cn-subdom-label" class="cn-field-input" style="font-family:ui-monospace,monospace;" maxlength="32" placeholder="play, smp, lobby..." autocomplete="off" />' +
                             '</div>' +
-                            (allocOpts.length > 1 ? buildCustomSelectHtml('cn-subdom-alloc', allocOpts, selAllocId, 'width:auto;min-width:190px;') : '') +
+                            '<div>' +
+                                '<label class="cn-field-lbl">Domain</label>' +
+                                buildCustomSelectHtml('cn-subdom-dom', domOpts, selDomain, '') +
+                            '</div>' +
+                        '</div>' +
+                        (allocOpts.length > 1
+                            ? '<div><label class="cn-field-lbl">Target Port Allocation</label>' + buildCustomSelectHtml('cn-subdom-alloc', allocOpts, selAllocId, '') + '</div>'
+                            : '') +
+                        '<div class="cn-subdom-footer">' +
+                            '<div class="cn-subdom-preview-wrap">' +
+                                '<div class="cn-subdom-preview"><span style="width:6px;height:6px;border-radius:50%;background:#38bdf8;flex-shrink:0;"></span><span id="cn-subdom-prev-txt">yourname.' + esc(selDomain) + '</span></div>' +
+                                '<span class="cn-subdom-avail wait" id="cn-subdom-avail">Type at least 2 characters</span>' +
+                            '</div>' +
                             '<button type="button" class="cn-btn light" id="cn-subdom-create-btn">Create Subdomain</button>' +
                         '</div>' +
-                        '<div class="cn-subdom-avail wait" id="cn-subdom-avail">Enter a subdomain prefix (2&ndash;32 lowercase letters, numbers, or hyphens).</div>' +
                     '</div>';
             }
 
             slot.innerHTML =
                 '<div class="cn-sub-summary">' +
-                    '<div><div class="cn-sub-card-title">Subdomain Manager</div>' +
-                    '<div class="cn-mc-sub">Cloudflare DNS &bull; ' + used + (limit ? ' / ' + limit + ' subdomain slot(s) used' : ' active subdomains') + '</div></div>' +
+                    '<div><div class="cn-sub-card-title">Subdomains</div>' +
+                    '<div class="cn-mc-sub">' + used + (limit ? ' / ' + limit + ' subdomain slot(s) used' : ' active subdomains') + '</div></div>' +
                     (limit > 0 ? '<div class="cn-prog-wrap"><div class="cn-prog-meta"><span>Subdomain Quota</span><span>' + used + ' / ' + limit + '</span></div><div class="cn-prog-bar"><div class="cn-prog-fill" style="width:' + pct + '%;"></div></div></div>' : '') +
                 '</div>' +
                 creatorHtml +
-                '<div class="cn-mc-card-grid">' + (cardsHtml || '<div class="cn-sub-card"><div class="cn-mc-sub">No custom subdomains created on this server yet.</div></div>') + '</div>';
+                (cardsHtml ? '<div class="cn-mc-card-grid">' + cardsHtml + '</div>' : '');
 
             bindCopyMini(slot);
             bindCustomSelects(slot, function (sid, val) {

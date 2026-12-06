@@ -362,19 +362,58 @@
                 }
                 if (testBtn && msgEl) {
                     testBtn.onclick = function () {
-                        msgEl.textContent = 'Checking saved Cloudflare token...';
+                        var tokInp = document.getElementById('subdomain_cf_token');
+                        var emlInp = document.getElementById('subdomain_cf_email');
+                        msgEl.textContent = 'Testing Cloudflare API credentials...';
                         fetch('{{ route('admin.comet.cf.test') }}', {
                             method: 'POST',
-                            headers: { 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' }
+                            headers: {
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                cf_token: tokInp ? tokInp.value.trim() : '',
+                                cf_email: emlInp ? emlInp.value.trim() : ''
+                            })
                         }).then(function (r) { return r.json(); }).then(function (d) {
                             if (d && d.ok) {
-                                var names = Object.keys(d.zones || {});
-                                msgEl.innerHTML = '<span style="color:#00a65a;font-weight:600;">Connected!</span> Active Cloudflare zones found: ' + (names.length ? names.join(', ') : 'none');
+                                var zones = d.zones || {};
+                                var names = Object.keys(zones);
+                                if (!names.length) {
+                                    msgEl.innerHTML = '<span style="color:#f39c12;font-weight:600;">Connected, but 0 active zones found on this Cloudflare account/token.</span>';
+                                    return;
+                                }
+                                msgEl.innerHTML = '<span style="color:#00a65a;font-weight:600;">Connected!</span> Click a domain to auto-fill: ' +
+                                    names.map(function (dom) {
+                                        return '<button type="button" class="btn btn-xs btn-info cn-pick-zone" data-dom="' + dom + '" data-zid="' + zones[dom] + '" style="margin:2px 4px 2px 0;">+ ' + dom + '</button>';
+                                    }).join('');
+                                msgEl.querySelectorAll('.cn-pick-zone').forEach(function (zb) {
+                                    zb.onclick = function () {
+                                        var dName = zb.getAttribute('data-dom');
+                                        var zId = zb.getAttribute('data-zid');
+                                        var rows = list.querySelectorAll('.cn-dom-row');
+                                        var emptyRow = null;
+                                        rows.forEach(function (r) {
+                                            var di = r.querySelector('input[name*="[domain]"]');
+                                            if (di && !di.value.trim() && !emptyRow) emptyRow = r;
+                                        });
+                                        if (!emptyRow && addBtn) {
+                                            addBtn.click();
+                                            rows = list.querySelectorAll('.cn-dom-row');
+                                            emptyRow = rows[rows.length - 1];
+                                        }
+                                        if (emptyRow) {
+                                            emptyRow.querySelector('input[name*="[domain]"]').value = dName;
+                                            emptyRow.querySelector('input[name*="[zone_id]"]').value = zId;
+                                        }
+                                    };
+                                });
                             } else {
                                 msgEl.innerHTML = '<span style="color:#dd4b39;">' + ((d && d.error) || 'Connection failed') + '</span>';
                             }
                         }).catch(function () {
-                            msgEl.innerHTML = '<span style="color:#dd4b39;">Request failed. Save settings first.</span>';
+                            msgEl.innerHTML = '<span style="color:#dd4b39;">Request failed. Check panel logs/network.</span>';
                         });
                     };
                 }

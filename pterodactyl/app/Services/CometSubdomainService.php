@@ -4,6 +4,7 @@ namespace Pterodactyl\Services;
 
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Models\Allocation;
@@ -231,7 +232,15 @@ class CometSubdomainService
         }
 
         $targetHost = $this->resolveAllocationTarget($server, $alloc);
-        $isIpv4 = filter_var($targetHost, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false;
+        $needsSrv = $this->shouldCreateMinecraftSrv($server, $domainRow);
+        $isIpv4 = $this->isPublicIpv4($targetHost);
+        if ($needsSrv && !$isIpv4) {
+            $resolvedTarget = @gethostbyname($targetHost);
+            if ($resolvedTarget !== $targetHost && $this->isPublicIpv4($resolvedTarget) && !$this->isCloudflareProxyIp($resolvedTarget)) {
+                $targetHost = $resolvedTarget;
+                $isIpv4 = true;
+            }
+        }
         $fqdn = $cleanLabel . '.' . $domainRow['domain'];
 
         foreach ($this->getAllRecords() as $rec) {
@@ -253,16 +262,14 @@ class CometSubdomainService
             'type' => $hostType,
             'name' => $fqdn,
             'content' => $targetHost,
-            'ttl' => 120,
+            'ttl' => 1,
             'proxied' => false,
-            'comment' => 'Comet Nodes server ' . $server->uuidShort,
         ]);
         $hostRecordId = (string) ($hostRes['result']['id'] ?? '');
         if ($hostRecordId === '') {
             throw new \RuntimeException('Cloudflare created the host record without returning a record ID.');
         }
 
-        $needsSrv = $this->shouldCreateMinecraftSrv($server, $domainRow);
         $srvRecordId = '';
         $srvService = '_minecraft';
         $srvProto = '_tcp';
@@ -272,8 +279,11 @@ class CometSubdomainService
                 $srvRes = $this->cfRequest('POST', "/zones/{$zoneId}/dns_records", [], [
                     'type' => 'SRV',
                     'name' => "{$srvService}.{$srvProto}.{$fqdn}",
-                    'ttl' => 120,
+                    'ttl' => 1,
                     'data' => [
+                        'service' => $srvService,
+                        'proto' => $srvProto,
+                        'name' => $fqdn,
                         'priority' => 0,
                         'weight' => 5,
                         'port' => (int) $alloc->port,
@@ -359,14 +369,24 @@ class CometSubdomainService
     }
 
     /**
-     * Test Cloudflare credentials and look up available Zone IDs for configured domains.
+     * Test Cloudflare credentials (optional unsaved token/email) and list active zones.
      */
-    public function verifyCloudflareSetup(): array
+    public function verifyCloudflareSetup(?string $overrideToken = null, ?string $overrideEmail = null): array
     {
-        if ($this->getDecryptedToken() === '') {
+        $tok = trim((string) ($overrideToken ?? ''));
+        $eml = $overrideEmail !== null ? trim($overrideEmail) : null;
+        if ($tok === '' && $this->getDecryptedToken() === '') {
             throw new \RuntimeException('Cloudflare API token is empty.');
         }
-        $zonesRes = $this->cfRequest('GET', '/zones', ['per_page' => 50, 'status' => 'active']);
+        $zonesRes = $this->cfRequest(
+            'GET',
+            '/zones',
+            ['per_page' => 50, 'status' => 'active'],
+            null,
+            false,
+            $tok !== '' ? $tok : null,
+            $eml
+        );
         $zones = [];
         foreach (($zonesRes['result'] ?? []) as $z) {
             if (!empty($z['name']) && !empty($z['id'])) {
@@ -387,6 +407,33 @@ class CometSubdomainService
         return $server->allocation ?: $server->allocations->first();
     }
 
+    private function isPublicIpv4(string $ip): bool
+    {
+        return $ip !== '0.0.0.0'
+            && filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+    }
+
+    private function isCloudflareProxyIp(string $ip): bool
+    {
+        $long = ip2long($ip);
+        if ($long === false) {
+            return false;
+        }
+        $cfCidrs = [
+            ['104.16.0.0', '104.31.255.255'],
+            ['172.64.0.0', '172.71.255.255'],
+            ['162.158.0.0', '162.159.255.255'],
+            ['188.114.96.0', '188.114.111.255'],
+            ['198.41.128.0', '198.41.255.255'],
+        ];
+        foreach ($cfCidrs as [$start, $end]) {
+            if ($long >= ip2long($start) && $long <= ip2long($end)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Resolve a public IPv4 or external hostname for DNS A/CNAME targeting (handling private NAT/EC2 IPs).
      */
@@ -402,19 +449,18 @@ class CometSubdomainService
         }
 
         $rawIp = trim((string) ($alloc->ip ?? ''));
-        $isPublicIp = filter_var($rawIp, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-        if ($isPublicIp && $rawIp !== '0.0.0.0') {
+        if ($this->isPublicIpv4($rawIp)) {
             return $rawIp;
         }
 
         $alias = trim((string) ($alloc->ip_alias ?? ''));
         if ($alias !== '' && $alias !== '0.0.0.0') {
-            if (filter_var($alias, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            if ($this->isPublicIpv4($alias)) {
                 return $alias;
             }
             if (str_contains($alias, '.')) {
                 $resolved = @gethostbyname($alias);
-                if ($resolved !== $alias && filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+                if ($resolved !== $alias && $this->isPublicIpv4($resolved) && !$this->isCloudflareProxyIp($resolved)) {
                     return $resolved;
                 }
                 return $alias;
@@ -423,10 +469,29 @@ class CometSubdomainService
 
         $nodeFqdn = trim((string) ($node ? $node->fqdn : ''));
         if ($nodeFqdn !== '') {
+            if ($this->isPublicIpv4($nodeFqdn)) {
+                return $nodeFqdn;
+            }
             $resolved = @gethostbyname($nodeFqdn);
-            if ($resolved !== $nodeFqdn && filter_var($resolved, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
+            if ($resolved !== $nodeFqdn && $this->isPublicIpv4($resolved) && !$this->isCloudflareProxyIp($resolved)) {
                 return $resolved;
             }
+        }
+
+        // Single-VPS NAT fallback (e.g. EC2 172.31.x.x where node FQDN is Cloudflare-proxied or unresolvable)
+        try {
+            $panelIp = Cache::remember('comet_subdomain_panel_pub_ip', 1800, function () {
+                $r = Http::timeout(4)->get('https://api.ipify.org');
+                $cand = trim((string) $r->body());
+                return $this->isPublicIpv4($cand) ? $cand : '';
+            });
+            if (is_string($panelIp) && $this->isPublicIpv4($panelIp)) {
+                return $panelIp;
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        if ($nodeFqdn !== '') {
             return $nodeFqdn;
         }
 
@@ -483,10 +548,17 @@ class CometSubdomainService
         return $zoneId;
     }
 
-    private function cfRequest(string $method, string $path, array $query = [], ?array $body = null, bool $allowNotFound = false): array
-    {
-        $token = $this->getDecryptedToken();
-        $email = trim((string) $this->settings->get(self::KEY_CF_EMAIL, ''));
+    private function cfRequest(
+        string $method,
+        string $path,
+        array $query = [],
+        ?array $body = null,
+        bool $allowNotFound = false,
+        ?string $overrideToken = null,
+        ?string $overrideEmail = null
+    ): array {
+        $token = ($overrideToken !== null && trim($overrideToken) !== '') ? trim($overrideToken) : $this->getDecryptedToken();
+        $email = $overrideEmail !== null ? trim($overrideEmail) : trim((string) $this->settings->get(self::KEY_CF_EMAIL, ''));
         if ($token === '') {
             throw new \RuntimeException('Cloudflare credentials are not configured.');
         }
@@ -518,7 +590,8 @@ class CometSubdomainService
 
         $json = $res->json() ?: [];
         if (!$res->successful() || empty($json['success'])) {
-            $msg = $json['errors'][0]['message'] ?? ('Cloudflare API HTTP ' . $res->status());
+            $err = $json['errors'][0] ?? [];
+            $msg = $err['error_chain'][0]['message'] ?? $err['message'] ?? ('Cloudflare API HTTP ' . $res->status());
             if ($allowNotFound && Str::contains(Str::lower((string) $msg), ['record does not exist', 'not found'])) {
                 return ['success' => true, 'result' => null];
             }

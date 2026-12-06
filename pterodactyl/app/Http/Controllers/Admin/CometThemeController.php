@@ -239,10 +239,15 @@ class CometThemeController extends Controller
         return redirect()->route('admin.comet')->with('success', 'Comet Nodes branding, favicon, OAuth & Subdomain settings updated across the panel.');
     }
 
-    public function testCloudflare(): JsonResponse
+    public function testCloudflare(Request $request): JsonResponse
     {
         try {
-            $zones = $this->subdomains->verifyCloudflareSetup();
+            $tok = $request->input('cf_token');
+            $eml = $request->input('cf_email');
+            $zones = $this->subdomains->verifyCloudflareSetup(
+                is_string($tok) ? $tok : null,
+                is_string($eml) && trim((string) $tok) !== '' ? $eml : null
+            );
             return new JsonResponse(['ok' => true, 'zones' => $zones]);
         } catch (\Throwable $e) {
             return new JsonResponse(['ok' => false, 'error' => $e->getMessage()], 422);
