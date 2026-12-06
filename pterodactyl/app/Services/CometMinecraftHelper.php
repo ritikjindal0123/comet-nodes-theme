@@ -95,6 +95,95 @@ class CometMinecraftHelper
     }
 
     /**
+     * Detect exact Minecraft server engine/egg platform and compatible Modrinth loaders.
+     */
+    public function detectEggPlatform(Server $server): array
+    {
+        $server->loadMissing(['egg', 'nest', 'variables']);
+        $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
+        $jarName = Str::lower((string) (($jarVar ? $jarVar->server_value : null) ?: ''));
+
+        $haystack = Str::lower(
+            ($server->egg ? $server->egg->name : '') . ' ' .
+            ($server->nest ? $server->nest->name : '') . ' ' .
+            ($server->startup ?? '') . ' ' .
+            $jarName
+        );
+        if ($server->egg && is_array($server->egg->docker_images)) {
+            $haystack .= ' ' . Str::lower(implode(' ', array_values($server->egg->docker_images)));
+        }
+
+        $platform = 'paper';
+        $family = 'plugins';
+        $pluginLoaders = ['paper', 'purpur', 'spigot', 'bukkit', 'folia'];
+        $modLoaders = [];
+
+        if (Str::contains($haystack, ['velocity'])) {
+            $platform = 'velocity';
+            $family = 'proxy';
+            $pluginLoaders = ['velocity'];
+        } elseif (Str::contains($haystack, ['waterfall', 'bungeecord', 'bungee'])) {
+            $platform = Str::contains($haystack, 'waterfall') ? 'waterfall' : 'bungeecord';
+            $family = 'proxy';
+            $pluginLoaders = ['bungeecord', 'waterfall'];
+        } elseif (Str::contains($haystack, ['neoforge'])) {
+            $platform = 'neoforge';
+            $family = 'mods';
+            $pluginLoaders = [];
+            $modLoaders = ['neoforge'];
+        } elseif (Str::contains($haystack, ['forge', 'mohist', 'arclight'])) {
+            $isHybrid = Str::contains($haystack, ['mohist', 'arclight']);
+            $platform = $isHybrid ? (Str::contains($haystack, 'arclight') ? 'arclight' : 'mohist') : 'forge';
+            $family = $isHybrid ? 'hybrid' : 'mods';
+            $pluginLoaders = $isHybrid ? ['paper', 'spigot', 'bukkit'] : [];
+            $modLoaders = ['forge'];
+        } elseif (Str::contains($haystack, ['quilt'])) {
+            $platform = 'quilt';
+            $family = 'mods';
+            $pluginLoaders = [];
+            $modLoaders = ['quilt', 'fabric'];
+        } elseif (Str::contains($haystack, ['fabric'])) {
+            $platform = 'fabric';
+            $family = 'mods';
+            $pluginLoaders = [];
+            $modLoaders = ['fabric'];
+        } elseif (Str::contains($haystack, ['folia'])) {
+            $platform = 'folia';
+            $family = 'plugins';
+            $pluginLoaders = ['folia', 'paper'];
+        } elseif (Str::contains($haystack, ['purpur'])) {
+            $platform = 'purpur';
+            $family = 'plugins';
+            $pluginLoaders = ['purpur', 'paper', 'spigot', 'bukkit'];
+        } elseif (Str::contains($haystack, ['pufferfish'])) {
+            $platform = 'pufferfish';
+            $family = 'plugins';
+            $pluginLoaders = ['paper', 'spigot', 'bukkit'];
+        } elseif (Str::contains($haystack, ['spigot', 'bukkit', 'craftbukkit'])) {
+            $platform = 'spigot';
+            $family = 'plugins';
+            $pluginLoaders = ['spigot', 'bukkit', 'paper'];
+        } elseif (Str::contains($haystack, ['bedrock', 'pocketmine', 'nukkit'])) {
+            $platform = 'bedrock';
+            $family = 'bedrock';
+            $pluginLoaders = [];
+        } elseif (Str::contains($haystack, ['vanilla']) && !Str::contains($haystack, ['paper', 'purpur', 'spigot', 'fabric', 'forge'])) {
+            $platform = 'vanilla';
+            $family = 'vanilla';
+            $pluginLoaders = [];
+        }
+
+        return [
+            'platform' => $platform,
+            'family' => $family,
+            'supports_plugins' => count($pluginLoaders) > 0,
+            'supports_mods' => count($modLoaders) > 0,
+            'plugin_loaders' => $pluginLoaders,
+            'mod_loaders' => $modLoaders,
+        ];
+    }
+
+    /**
      * Parse raw server.properties into associative key => value array.
      */
     public function parseProperties(string $raw): array

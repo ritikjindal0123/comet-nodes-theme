@@ -43,4 +43,9 @@ Route::group(['prefix' => 'comet'], function () {
     // Server Properties Quick Editor (Minecraft server.properties)
     Route::get('/properties', [CometMinecraftController::class, 'getProperties']);
     Route::post('/properties', [CometMinecraftController::class, 'saveProperties']);
+
+    // Server Icon (Minecraft server-icon.png)
+    Route::get('/icon', [CometMinecraftController::class, 'getIcon']);
+    Route::post('/icon', [CometMinecraftController::class, 'saveIcon']);
+    Route::delete('/icon', [CometMinecraftController::class, 'deleteIcon']);
 });

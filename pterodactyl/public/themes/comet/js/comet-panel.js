@@ -243,16 +243,32 @@
         ),
         generic: 'data:image/svg+xml;utf8,' + encodeURIComponent(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice">' +
-            '<defs><radialGradient id="genG" cx="76%" cy="35%" r="58%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.18"/><stop offset="100%" stop-color="#090d16"/></radialGradient></defs>' +
-            '<rect width="800" height="320" fill="#090d16"/><rect width="800" height="320" fill="url(#genG)"/>' +
-            '<polygon points="0,0 240,0 130,320 0,320" fill="#0c121e" opacity="0.72"/>' +
-            '<polygon points="500,0 800,0 800,260 610,190" fill="#111a2b" opacity="0.45"/>' +
-            '</svg>'
+            '<defs>' +
+            '<linearGradient id="genBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0b101b"/><stop offset="100%" stop-color="#131c2e"/></linearGradient>' +
+            '<radialGradient id="genG" cx="76%" cy="38%" r="54%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/><stop offset="100%" stop-color="#0b101b" stop-opacity="0"/></radialGradient>' +
+            '</defs>' +
+            '<rect width="800" height="320" fill="url(#genBg)"/><rect width="800" height="320" fill="url(#genG)"/>' +
+            '<polygon points="0,0 240,0 130,320 0,320" fill="#0d1422" opacity="0.68"/>' +
+            '<polygon points="500,0 800,0 800,260 610,190" fill="#17243b" opacity="0.55"/>' +
+            '<g transform="translate(530,86)" opacity="0.28" stroke="#38bdf8" stroke-width="6" fill="none">' +
+            '<rect x="0" y="0" width="160" height="128" rx="18"/>' +
+            '<polyline points="34,42 62,64 34,86"/><line x1="78" y1="86" x2="124" y2="86"/>' +
+            '</g></svg>'
         )
     };
 
-    function getEggBadgeSvg(eggType) {
-        if (eggType === 'minecraft') {
+    function resolveEffectiveEggType(eggType, eggName, srvName) {
+        if (eggType && eggType !== 'generic') return eggType;
+        var txt = ((eggName || '') + ' ' + (srvName || '')).toLowerCase();
+        if (/\b(mc|minecraft|paper|purpur|spigot|bukkit|forge|neoforge|fabric|quilt|folia|velocity|waterfall|bungeecord|bedrock|pocketmine)\b/.test(txt)) return 'minecraft';
+        if (/\b(py|python|pycord|nextcord|django|flask|fastapi)\b/.test(txt)) return 'python';
+        if (/\b(js|node|nodejs|node\.js|discord|bot|ts|typescript)\b/.test(txt)) return 'nodejs';
+        return 'generic';
+    }
+
+    function getEggBadgeSvg(eggType, eggName, srvName) {
+        var eff = resolveEffectiveEggType(eggType, eggName, srvName);
+        if (eff === 'minecraft') {
             return '<svg viewBox="0 0 32 32" fill="none">' +
                 '<polygon points="16,3 29,9 16,15 3,9" fill="#59b842"/>' +
                 '<polygon points="3,9 16,15 16,29 3,23" fill="#7c5438"/>' +
@@ -260,14 +276,14 @@
                 '<polygon points="3,9 16,15 16,18 3,12" fill="#469933"/>' +
                 '<polygon points="16,15 29,9 29,12 16,18" fill="#377828"/></svg>';
         }
-        if (eggType === 'python') {
+        if (eff === 'python') {
             return '<svg viewBox="0 0 100 100" fill="none">' +
                 '<path d="M50 8 C35 8 29 13 29 22 L29 31 L50 31 L50 35 L22 35 C13 35 8 41 8 52 C8 63 13 69 22 69 L24 69 L24 58 C24 50 30 47 39 47 L61 47 C67 47 71 43 71 36 L71 22 C71 13 65 8 50 8 Z" fill="#38bdf8"/>' +
                 '<circle cx="38.5" cy="19.5" r="4" fill="#09101d"/>' +
                 '<path d="M50 92 C65 92 71 87 71 78 L71 69 L50 69 L50 65 L78 65 C87 65 92 59 92 48 C92 37 87 31 78 31 L76 31 L76 42 C76 50 70 53 61 53 L39 53 C33 53 29 57 29 64 L29 78 C29 87 35 92 50 92 Z" fill="#fbbf24"/>' +
                 '<circle cx="61.5" cy="80.5" r="4" fill="#09101d"/></svg>';
         }
-        if (eggType === 'nodejs') {
+        if (eff === 'nodejs') {
             return '<svg viewBox="0 0 28 28" fill="none">' +
                 '<polygon points="14,2 25,8 25,20 14,26 3,20 3,8" fill="rgba(52,211,153,0.12)" stroke="#4ade80" stroke-width="2"/>' +
                 '<text x="14" y="17.5" text-anchor="middle" fill="#4ade80" font-family="sans-serif" font-weight="800" font-size="10">JS</text></svg>';
@@ -741,13 +757,15 @@
     var dashServers = [];
     var dashResCache = {};
     var dashEggsCache = {};
+    var dashIconsCache = {};
 
     function loadDashboardData() {
         if (window.location.pathname !== '/' || !user) return;
-        var clientUrl = dashShowOthers && user.root_admin ? '/api/client?type=admin' : '/api/client';
+        var adminSuffix = dashShowOthers && user.root_admin ? '?type=admin' : '';
+        var clientUrl = '/api/client' + adminSuffix;
         Promise.all([
             api(clientUrl),
-            api('/api/client/comet/eggs').catch(function () { return { servers: {} }; })
+            api('/api/client/comet/eggs' + adminSuffix).catch(function () { return { servers: {} }; })
         ]).then(function (pair) {
             if (window.location.pathname !== '/') return;
             var list = (pair[0] && pair[0].data) || [];
@@ -777,6 +795,15 @@
                         if (window.location.pathname === '/') renderDashboardCards();
                     }
                 }).catch(function () {});
+                if ((srv.isMc || resolveEffectiveEggType(srv.eggType, srv.eggName, srv.name) === 'minecraft') && dashIconsCache[srv.id] === undefined) {
+                    dashIconsCache[srv.id] = '';
+                    api('/api/client/servers/' + srv.id + '/comet/icon').then(function (ir) {
+                        if (ir && ir.has_icon && ir.data_url) {
+                            dashIconsCache[srv.id] = ir.data_url;
+                            if (window.location.pathname === '/') renderDashboardCards();
+                        }
+                    }).catch(function () {});
+                }
             });
         }).catch(function () {});
     }
@@ -832,7 +859,7 @@
                 adminBtn.onclick = function () {
                     dashShowOthers = !dashShowOthers;
                     adminBtn.classList.toggle('on', dashShowOthers);
-                    host.querySelector('#cn-toggle-others-lbl').textContent = dashShowOthers ? "Showing all servers" : "Showing your servers";
+                    host.querySelector('#cn-toggle-others-lbl').textContent = dashShowOthers ? "Showing others server" : "Showing your servers";
                     loadDashboardData();
                 };
             }
@@ -873,7 +900,8 @@
             var ramVal = fmtBytes(rs.memory_bytes || 0);
             var diskVal = fmtBytes(rs.disk_bytes || 0);
             var bannerUrl = resolveBannerForEgg(srv.eggType, srv.eggName, srv.name);
-            var badgeSvg = getEggBadgeSvg(srv.eggType);
+            var customIco = dashIconsCache[srv.id];
+            var badgeHtml = customIco ? ('<img src="' + esc(customIco) + '" alt="" />') : getEggBadgeSvg(srv.eggType, srv.eggName, srv.name);
             var isOffline = rawSt !== 'running';
 
             return '<article class="cn-srv-card ' + stClass + '" data-srv-id="' + esc(srv.id) + '">' +
@@ -885,7 +913,7 @@
                 '<div class="cn-srv-inner">' +
                     '<div class="cn-srv-head">' +
                         '<div class="cn-srv-id">' +
-                            '<div class="cn-egg-badge">' + badgeSvg + '</div>' +
+                            '<div class="cn-egg-badge">' + badgeHtml + '</div>' +
                             '<div style="min-width:0;flex:1;">' +
                                 '<div class="cn-srv-title">' + esc(srv.name) + ' <span class="cn-srv-hash">#' + esc(srv.id) + '</span></div>' +
                                 '<div class="cn-srv-sub"><span>' + esc(srv.eggName) + '</span><span><span class="cn-state-dot"></span>' + stText + '</span></div>' +
@@ -1468,14 +1496,15 @@
         var diskLimitBytes = meta.limits && meta.limits.disk ? meta.limits.disk * 1048576 : 0;
 
         var heroSlot = stage.querySelector('#cn-hero-slot');
-        var heroSig = srvRoute.id + '|' + (isConsoleOverview ? 'full' : 'compact') + '|' + rawSt + '|' + meta.name + '|' + meta.ip;
+        var heroBadgeHtml = meta.iconDataUrl ? ('<img src="' + esc(meta.iconDataUrl) + '" alt="" />') : getEggBadgeSvg(meta.eggType, meta.eggName, meta.name);
+        var heroSig = srvRoute.id + '|' + (isConsoleOverview ? 'full' : 'compact') + '|' + rawSt + '|' + meta.name + '|' + meta.ip + '|' + (meta.iconDataUrl ? meta.iconDataUrl.slice(-16) : '0');
         if (heroSlot.getAttribute('data-hero-sig') !== heroSig) {
             heroSlot.setAttribute('data-hero-sig', heroSig);
             if (!isConsoleOverview) {
                 heroSlot.innerHTML =
                     '<div class="cn-compact-strip">' +
                         '<div class="cn-compact-left">' +
-                            '<div class="cn-compact-ico">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                            '<div class="cn-compact-ico">' + heroBadgeHtml + '</div>' +
                             '<span class="cn-compact-name">' + esc(meta.name) + '</span>' +
                             '<span class="cn-status-pill ' + stClass + '"><span class="cn-state-dot" style="background:currentColor;"></span>' + stText + '</span>' +
                         '</div>' +
@@ -1496,7 +1525,7 @@
                         '<div class="cn-hero-scrim"></div>' +
                         '<div class="cn-hero-inner">' +
                             '<div class="cn-hero-id">' +
-                                '<div class="cn-hero-egg-badge">' + getEggBadgeSvg(meta.eggType) + '</div>' +
+                                '<div class="cn-hero-egg-badge">' + heroBadgeHtml + '</div>' +
                                 '<div style="min-width:0;flex:1;">' +
                                     '<div class="cn-hero-name-line">' +
                                         '<h1 class="cn-hero-title">' + esc(meta.name) + '</h1>' +
@@ -1812,11 +1841,150 @@
         }).catch(function (err) { container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
     }
 
+    function buildMcIconCardHtml() {
+        var ico = (currentServerMeta && currentServerMeta.iconDataUrl)
+            ? ('<img src="' + esc(currentServerMeta.iconDataUrl) + '" alt="server-icon.png" />')
+            : getEggBadgeSvg('minecraft');
+        var hasIco = !!(currentServerMeta && currentServerMeta.iconDataUrl);
+        return '<div class="cn-sub-card" id="cn-mc-icon-card">' +
+            '<div class="cn-sub-card-head">' +
+                '<div><div class="cn-sub-card-title">Minecraft Server Logo</div>' +
+                '<div class="cn-mc-sub">Auto-resized to 64&times;64 PNG (<code>/server-icon.png</code>) shown in Minecraft multiplayer</div></div>' +
+                (hasIco ? '<span class="cn-badge green">Custom Icon Active</span>' : '<span class="cn-badge">Default Icon</span>') +
+            '</div>' +
+            '<div class="cn-mc-icon-row">' +
+                '<div class="cn-mc-icon-preview" id="cn-mc-icon-prev">' + ico + '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                    '<button type="button" class="cn-btn light" id="cn-mc-icon-pick">Upload Logo</button>' +
+                    '<input type="file" id="cn-mc-icon-inp" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;" />' +
+                    (hasIco ? '<button type="button" class="cn-btn danger" id="cn-mc-icon-del">Remove Icon</button>' : '') +
+                '</div>' +
+            '</div>' +
+        '</div>';
+    }
+
+    function bindMcIconCard(srvId, rootEl, onChanged) {
+        var pickBtn = rootEl.querySelector('#cn-mc-icon-pick');
+        var inp = rootEl.querySelector('#cn-mc-icon-inp');
+        var delBtn = rootEl.querySelector('#cn-mc-icon-del');
+        if (!pickBtn || !inp) return;
+
+        pickBtn.onclick = function () { inp.click(); };
+        inp.onchange = function () {
+            var file = inp.files && inp.files[0];
+            if (!file) return;
+            pickBtn.disabled = true; pickBtn.textContent = 'Resizing...';
+            var reader = new FileReader();
+            reader.onload = function () {
+                var img = new Image();
+                img.onload = function () {
+                    var canvas = document.createElement('canvas');
+                    canvas.width = 64;
+                    canvas.height = 64;
+                    var ctx = canvas.getContext('2d');
+                    var sz = Math.min(img.width, img.height);
+                    var sx = Math.floor((img.width - sz) / 2);
+                    var sy = Math.floor((img.height - sz) / 2);
+                    ctx.drawImage(img, sx, sy, sz, sz, 0, 0, 64, 64);
+                    var dataUrl = canvas.toDataURL('image/png');
+                    pickBtn.textContent = 'Uploading...';
+                    api('/api/client/servers/' + srvId + '/comet/icon', {
+                        method: 'POST',
+                        body: JSON.stringify({ icon_base64: dataUrl })
+                    }).then(function (r) {
+                        var finalUrl = (r && r.data_url) || dataUrl;
+                        if (currentServerMeta) currentServerMeta.iconDataUrl = finalUrl;
+                        updateServerHeroAndTelemetry();
+                        toast('Server logo (/server-icon.png) updated!', 'success');
+                        if (onChanged) onChanged();
+                    }).catch(function (e) {
+                        toast(e.message || 'Upload failed', 'error');
+                        pickBtn.disabled = false; pickBtn.textContent = 'Upload Logo';
+                    });
+                };
+                img.onerror = function () {
+                    toast('Could not decode selected image.', 'error');
+                    pickBtn.disabled = false; pickBtn.textContent = 'Upload Logo';
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        };
+        if (delBtn) {
+            delBtn.onclick = function () {
+                openConfirm('Remove Server Logo', 'Delete /server-icon.png from server root?', 'Remove Icon', function () {
+                    api('/api/client/servers/' + srvId + '/comet/icon', { method: 'DELETE' })
+                        .then(function () {
+                            if (currentServerMeta) currentServerMeta.iconDataUrl = null;
+                            updateServerHeroAndTelemetry();
+                            toast('Server logo removed.', 'success');
+                            if (onChanged) onChanged();
+                        }).catch(function (e) { toast(e.message, 'error'); });
+                }, true);
+            };
+        }
+    }
+
+    var MC_SOFTWARE_CATALOG = [
+        {
+            id: 'paper', name: 'Paper', category: 'Plugins', badge: 'green',
+            desc: 'High-performance Spigot fork with full Bukkit/Paper plugin support.',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+        },
+        {
+            id: 'purpur', name: 'Purpur', category: 'Plugins', badge: 'purple',
+            desc: 'Drop-in Paper fork packed with gameplay tweaks & optimization.',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+        },
+        {
+            id: 'folia', name: 'Folia', category: 'Plugins', badge: 'cyan',
+            desc: 'Regionized multithreaded Paper server for massive player counts.',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66L12 14l4-2 2-6z"/><path d="M2 22c3-5 7-8 15-10"/></svg>'
+        },
+        {
+            id: 'fabric', name: 'Fabric', category: 'Mods', badge: 'amber',
+            desc: 'Lightweight modular modding toolchain with fast MC release support.',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>'
+        },
+        {
+            id: 'vanilla', name: 'Vanilla', category: 'Vanilla', badge: '',
+            desc: 'Official unmodified Mojang dedicated server JAR.',
+            icon: '<svg viewBox="0 0 32 32" fill="none"><polygon points="16,4 28,10 16,16 4,10" fill="#59b842"/><polygon points="4,10 16,16 16,28 4,22" fill="#7c5438"/><polygon points="16,16 28,10 28,22 16,28" fill="#5a3b26"/></svg>'
+        },
+        {
+            id: 'velocity', name: 'Velocity', category: 'Proxy', badge: 'cyan',
+            desc: 'Modern high-throughput PaperMC proxy network forwarding server.',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+        },
+        {
+            id: 'waterfall', name: 'Waterfall', category: 'Proxy', badge: '',
+            desc: 'Legacy BungeeCord-compatible proxy fork for older networks.',
+            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>'
+        }
+    ];
+
     function renderModrinthSuiteModule(uuid, container, itemType, opts) {
         var mode = 'browse';
         var query = '';
-        var loader = opts.hasLoaders ? 'fabric' : '';
+        var mcPlat = (currentServerMeta && currentServerMeta.mcPlatform) || null;
+        var eggModLoaders = (mcPlat && mcPlat.mod_loaders && mcPlat.mod_loaders.length) ? mcPlat.mod_loaders : ['fabric', 'forge', 'neoforge', 'quilt'];
+        var loader = opts.hasLoaders ? eggModLoaders[0] : '';
         var subkind = opts.hasSubkind ? 'datapack' : '';
+
+        function buildCompatPill() {
+            if (!mcPlat || !mcPlat.platform) return '';
+            if (itemType === 'plugins') {
+                return mcPlat.supports_plugins
+                    ? '<span class="cn-badge cyan">Egg Match: ' + esc(mcPlat.platform.toUpperCase()) + ' (' + esc((mcPlat.plugin_loaders || []).join(', ')) + ')</span>'
+                    : '<span class="cn-badge red">Egg: ' + esc(mcPlat.platform.toUpperCase()) + ' (Not a plugin egg)</span>';
+            }
+            if (itemType === 'mods' || itemType === 'modpacks') {
+                return mcPlat.supports_mods
+                    ? '<span class="cn-badge cyan">Egg Match: ' + esc(eggModLoaders.map(function (x) { return x.charAt(0).toUpperCase() + x.slice(1); }).join(' / ')) + '</span>'
+                    : '<span class="cn-badge red">Egg: ' + esc(mcPlat.platform.toUpperCase()) + ' (Mods unsupported)</span>';
+            }
+            return '';
+        }
 
         function renderInstalled() {
             var endpoint = itemType === 'plugins'
@@ -1826,7 +1994,7 @@
             api(endpoint).then(function (data) {
                 var list = (itemType === 'plugins' ? data.plugins : data.items) || [];
                 var head = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<div><div style="font-size:15px;font-weight:700;">Installed ' + esc(opts.title) + ' (' + list.length + ')</div>' +
+                    '<div><div style="font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">Installed ' + esc(opts.title) + ' (' + list.length + ') ' + buildCompatPill() + '</div>' +
                     '<div class="cn-mc-sub">' + esc(opts.sublabel) + '</div></div>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<button type="button" class="cn-mc-nav-pill" data-plm="browse">Browse Modrinth</button>' +
@@ -1882,12 +2050,11 @@
         function renderBrowser() {
             var filterSelect = '';
             if (opts.hasLoaders) {
-                filterSelect = buildCustomSelectHtml('cn-modrinth-loader', [
-                    { value: 'fabric', label: 'Fabric' },
-                    { value: 'forge', label: 'Forge' },
-                    { value: 'neoforge', label: 'NeoForge' },
-                    { value: 'quilt', label: 'Quilt' }
-                ], loader, 'width:auto;min-width:130px;');
+                var loaderOpts = eggModLoaders.map(function (ld) {
+                    var lblMap = { fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge', quilt: 'Quilt' };
+                    return { value: ld, label: lblMap[ld] || ld };
+                });
+                filterSelect = buildCustomSelectHtml('cn-modrinth-loader', loaderOpts, loader, 'width:auto;min-width:130px;');
             } else if (opts.hasSubkind) {
                 filterSelect = buildCustomSelectHtml('cn-modrinth-subkind', [
                     { value: 'datapack', label: 'Datapacks' },
@@ -1896,17 +2063,21 @@
             }
 
             container.innerHTML =
-                '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                    '<div style="display:flex;gap:8px;align-items:center;flex:1;min-width:230px;">' +
-                        filterSelect +
-                        '<input type="text" id="cn-modrinth-q" value="' + esc(query) + '" placeholder="Search Modrinth ' + esc(opts.title.toLowerCase()) + '..." class="cn-field-input" style="flex:1;" />' +
-                        '<button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button>' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">' +
+                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+                        '<strong style="font-size:15px;">' + esc(opts.title) + '</strong>' + buildCompatPill() +
                     '</div>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<button type="button" class="cn-mc-nav-pill active" data-plm="browse">Browse Modrinth</button>' +
                         '<button type="button" class="cn-mc-nav-pill" data-plm="installed">Installed</button>' +
-                    '</div></div>' +
-                '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching ' + esc(opts.title.toLowerCase()) + ' from Modrinth...</div></div></div>';
+                    '</div>' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">' +
+                    filterSelect +
+                    '<input type="text" id="cn-modrinth-q" value="' + esc(query) + '" placeholder="Search compatible Modrinth ' + esc(opts.title.toLowerCase()) + '..." class="cn-field-input" style="flex:1;min-width:200px;" />' +
+                    '<button type="button" class="cn-btn light" id="cn-modrinth-go">Search</button>' +
+                '</div>' +
+                '<div id="cn-modrinth-results"><div class="cn-mc-card"><div class="cn-mc-sub">Fetching egg-compatible ' + esc(opts.title.toLowerCase()) + ' from Modrinth...</div></div></div>';
 
             container.querySelector('[data-plm="installed"]').onclick = function () { mode = 'installed'; renderInstalled(); };
             container.querySelector('#cn-modrinth-go').onclick = function () {
@@ -1929,14 +2100,20 @@
                 var hits = (itemType === 'plugins' ? data.plugins : data.items) || [];
                 var resEl = container.querySelector('#cn-modrinth-results');
                 if (!resEl) return;
+                if (data.incompatible_reason) {
+                    resEl.className = '';
+                    resEl.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-title" style="color:#fda4af;">Incompatible Server Egg</div>' +
+                        '<div class="cn-mc-sub">' + esc(data.incompatible_reason) + '</div></div>';
+                    return;
+                }
                 resEl.className = 'cn-mc-card-grid';
                 resEl.innerHTML = hits.length ? hits.map(function (h) {
                     return '<div class="cn-mc-card"><div class="cn-mc-card-top"><div class="cn-mc-id">' +
                         (h.icon_url ? '<div class="cn-mc-avatar"><img src="' + esc(h.icon_url) + '" alt="" /></div>' : '') +
-                        '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(h.name) + ' <span class="cn-badge cyan">Modrinth</span></div><div class="cn-mc-sub">' + esc(h.author) + ' &bull; ' + (h.downloads || 0).toLocaleString() + ' downloads</div></div></div></div>' +
+                        '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(h.name) + ' <span class="cn-badge cyan">Compatible</span></div><div class="cn-mc-sub">' + esc(h.author) + ' &bull; ' + (h.downloads || 0).toLocaleString() + ' downloads</div></div></div></div>' +
                         '<div style="font-size:12.5px;color:var(--cn-secondary);line-height:1.45;">' + esc(h.description) + '</div>' +
                         '<div class="cn-mc-foot"><span class="cn-mc-sub">' + esc((h.categories || []).slice(0, 3).join(', ')) + '</span><button type="button" class="cn-btn light act-inst" data-pid="' + esc(h.id) + '">' + (itemType === 'modpacks' ? 'Install Pack' : 'Install') + '</button></div></div>';
-                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No Modrinth results matched your filter.</div></div>';
+                }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No compatible Modrinth results matched your filter.</div></div>';
 
                 resEl.querySelectorAll('.act-inst').forEach(function (b) {
                     b.onclick = function () {
@@ -1965,61 +2142,115 @@
     }
 
     function renderVersionsModule(uuid, container) {
-        var software = 'paper';
+        var viewMode = 'eggs';
+        var selectedSw = (currentServerMeta && currentServerMeta.mcPlatform && currentServerMeta.mcPlatform.platform) || 'paper';
+        if (!MC_SOFTWARE_CATALOG.some(function (x) { return x.id === selectedSw; })) selectedSw = 'paper';
+        var verQuery = '';
 
-        function load() {
-            container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Fetching ' + esc(software.toUpperCase()) + ' versions...</div></div>';
-            api('/api/client/servers/' + uuid + '/comet/versions?software=' + encodeURIComponent(software)).then(function (data) {
-                var list = data.versions || [];
-                var swTabs = ['paper', 'purpur', 'fabric', 'vanilla', 'velocity'].map(function (sw) {
-                    return '<button type="button" class="cn-mc-nav-pill' + (software === sw ? ' active' : '') + '" data-sw="' + sw + '">' + sw.charAt(0).toUpperCase() + sw.slice(1) + '</button>';
-                }).join('');
+        function renderEggsGrid() {
+            var platName = (currentServerMeta && currentServerMeta.mcPlatform && currentServerMeta.mcPlatform.platform) || '';
+            var eggTitle = (currentServerMeta && currentServerMeta.eggName) || 'Minecraft';
 
-                container.innerHTML =
-                    '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;">' +
-                        '<div><div style="font-size:15px;font-weight:700;">Server Versions Installer</div>' +
-                        '<div class="cn-mc-sub">Target JAR: ' + esc(data.current_jar || 'server.jar') + ' &bull; Egg: ' + esc(data.egg_name || 'Minecraft') + '</div></div>' +
-                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' + swTabs + '</div>' +
-                    '</div>' +
-                    '<div class="cn-mc-card-grid">' +
-                        (list.length ? list.map(function (v) {
-                            return '<div class="cn-mc-card"><div class="cn-mc-card-top">' +
-                                '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(v.label) + ' <span class="cn-badge cyan">' + esc(v.channel || 'release') + '</span></div>' +
-                                '<div class="cn-mc-sub">Overwrites /' + esc(data.current_jar || 'server.jar') + '</div></div>' +
-                                '<button type="button" class="cn-btn light act-ver" data-ver="' + esc(v.version) + '" data-meta="' + esc(v.meta_url || '') + '">Install JAR</button>' +
-                            '</div></div>';
-                        }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No versions available for this software.</div></div>') +
-                    '</div>';
+            container.innerHTML =
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Select Server Software / Egg</div>' +
+                    '<div class="cn-mc-sub">Active Egg: <strong>' + esc(eggTitle) + '</strong> &bull; Choose an engine below to view &amp; install versions</div></div>' +
+                    '<span class="cn-badge cyan">' + MC_SOFTWARE_CATALOG.length + ' Engines</span>' +
+                '</div>' +
+                '<div class="cn-sw-grid">' +
+                    MC_SOFTWARE_CATALOG.map(function (sw) {
+                        var isCur = sw.id === platName;
+                        return '<button type="button" class="cn-sw-card' + (isCur ? ' detected' : '') + '" data-pick-sw="' + sw.id + '">' +
+                            '<div class="cn-sw-top">' +
+                                '<div class="cn-sw-ico">' + sw.icon + '</div>' +
+                                '<div style="display:flex;gap:6px;align-items:center;">' +
+                                    (isCur ? '<span class="cn-badge green">Current</span>' : '') +
+                                    '<span class="cn-badge ' + sw.badge + '">' + esc(sw.category) + '</span>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div><div class="cn-mc-title" style="font-size:15px;">' + esc(sw.name) + '</div>' +
+                            '<div class="cn-mc-sub" style="margin-top:4px;line-height:1.45;">' + esc(sw.desc) + '</div></div>' +
+                            '<div class="cn-mc-foot" style="padding-top:8px;width:100%;"><span class="cn-mc-sub">View builds &amp; JARs</span><span style="color:#7dd3fc;font-weight:700;font-size:12px;">Open &rarr;</span></div>' +
+                        '</button>';
+                    }).join('') +
+                '</div>';
 
-                container.querySelectorAll('[data-sw]').forEach(function (b) {
-                    b.onclick = function () { software = b.getAttribute('data-sw'); load(); };
-                });
-                container.querySelectorAll('.act-ver').forEach(function (b) {
-                    b.onclick = function () {
-                        var ver = b.getAttribute('data-ver');
-                        var metaUrl = b.getAttribute('data-meta') || '';
-                        openConfirm('Install ' + software.toUpperCase() + ' ' + ver,
-                            'Download and overwrite /' + (data.current_jar || 'server.jar') + ' with ' + software.toUpperCase() + ' ' + ver + '?',
-                            'Install JAR',
-                            function () {
-                                b.disabled = true; b.textContent = 'Downloading...';
-                                api('/api/client/servers/' + uuid + '/comet/versions/install', {
-                                    method: 'POST',
-                                    body: JSON.stringify({ software: software, version: ver, meta_url: metaUrl })
-                                }).then(function (r) {
-                                    b.textContent = 'Installed (' + (r.file || 'server.jar') + ')';
-                                    toast('Installed ' + software.toUpperCase() + ' ' + ver + '!', 'success');
-                                }).catch(function (e) {
-                                    b.textContent = 'Error'; b.disabled = false; toast(e.message, 'error');
-                                });
-                            }, false);
-                    };
-                });
-            }).catch(function (err) {
-                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>';
+            container.querySelectorAll('[data-pick-sw]').forEach(function (card) {
+                card.onclick = function () {
+                    selectedSw = card.getAttribute('data-pick-sw');
+                    verQuery = '';
+                    viewMode = 'versions';
+                    renderVersionsList();
+                };
             });
         }
-        load();
+
+        function renderVersionsList() {
+            var swObj = MC_SOFTWARE_CATALOG.find(function (x) { return x.id === selectedSw; }) || MC_SOFTWARE_CATALOG[0];
+            container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">Fetching ' + esc(swObj.name) + ' versions...</div></div>';
+            api('/api/client/servers/' + uuid + '/comet/versions?software=' + encodeURIComponent(swObj.id)).then(function (data) {
+                var list = data.versions || [];
+
+                function drawList() {
+                    var q = verQuery.trim().toLowerCase();
+                    var filtered = list.filter(function (v) { return !q || v.label.toLowerCase().indexOf(q) !== -1 || v.version.toLowerCase().indexOf(q) !== -1; });
+
+                    container.innerHTML =
+                        '<div class="cn-sub-summary">' +
+                            '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+                                '<button type="button" class="cn-btn" id="cn-ver-back">&larr; Eggs</button>' +
+                                '<div class="cn-ver-ico">' + swObj.icon + '</div>' +
+                                '<div><div class="cn-sub-card-title">' + esc(swObj.name) + ' Versions <span class="cn-badge ' + swObj.badge + '">' + esc(swObj.category) + '</span></div>' +
+                                '<div class="cn-mc-sub">Target JAR: <code>/' + esc(data.current_jar || 'server.jar') + '</code> &bull; ' + filtered.length + ' builds</div></div>' +
+                            '</div>' +
+                            '<input type="text" id="cn-ver-search" class="cn-field-input" style="max-width:220px;" value="' + esc(verQuery) + '" placeholder="Filter version (e.g. 1.21)..." />' +
+                        '</div>' +
+                        '<div class="cn-mc-card-grid">' +
+                            (filtered.length ? filtered.map(function (v) {
+                                return '<div class="cn-ver-card">' +
+                                    '<div class="cn-ver-left">' +
+                                        '<div class="cn-ver-ico">' + swObj.icon + '</div>' +
+                                        '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(v.label) + ' <span class="cn-badge cyan">' + esc(v.channel || 'release') + '</span></div>' +
+                                        '<div class="cn-mc-sub">Installs to /' + esc(data.current_jar || 'server.jar') + '</div></div>' +
+                                    '</div>' +
+                                    '<button type="button" class="cn-btn light act-ver" data-ver="' + esc(v.version) + '" data-meta="' + esc(v.meta_url || '') + '">Install</button>' +
+                                '</div>';
+                            }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No versions matched "' + esc(verQuery) + '".</div></div>') +
+                        '</div>';
+
+                    container.querySelector('#cn-ver-back').onclick = function () { viewMode = 'eggs'; renderEggsGrid(); };
+                    container.querySelector('#cn-ver-search').oninput = function (e) { verQuery = e.target.value; drawList(); };
+                    container.querySelectorAll('.act-ver').forEach(function (b) {
+                        b.onclick = function () {
+                            var ver = b.getAttribute('data-ver');
+                            var metaUrl = b.getAttribute('data-meta') || '';
+                            openConfirm('Install ' + swObj.name + ' ' + ver,
+                                'Download and overwrite /' + (data.current_jar || 'server.jar') + ' with ' + swObj.name + ' ' + ver + '?',
+                                'Install JAR',
+                                function () {
+                                    b.disabled = true; b.textContent = 'Downloading...';
+                                    api('/api/client/servers/' + uuid + '/comet/versions/install', {
+                                        method: 'POST',
+                                        body: JSON.stringify({ software: swObj.id, version: ver, meta_url: metaUrl })
+                                    }).then(function (r) {
+                                        b.textContent = 'Installed';
+                                        toast('Installed ' + swObj.name + ' ' + ver + ' to /' + (r.file || 'server.jar') + '!', 'success');
+                                    }).catch(function (e) {
+                                        b.textContent = 'Install'; b.disabled = false; toast(e.message, 'error');
+                                    });
+                                }, false);
+                        };
+                    });
+                }
+                drawList();
+            }).catch(function (err) {
+                container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div>' +
+                    '<div style="margin-top:10px;"><button type="button" class="cn-btn" id="cn-ver-back-err">&larr; Back to Server Software</button></div></div>';
+                container.querySelector('#cn-ver-back-err').onclick = function () { viewMode = 'eggs'; renderEggsGrid(); };
+            });
+        }
+
+        if (viewMode === 'eggs') renderEggsGrid(); else renderVersionsList();
     }
 
     function renderPropertiesModule(uuid, container) {
@@ -2033,39 +2264,43 @@
                     '<span class="cn-toggle-track"><span class="cn-toggle-thumb"></span></span></label>';
             }
             container.innerHTML =
-                '<div class="cn-mc-card" style="max-width:860px;">' +
-                    '<div class="cn-mc-card-top"><div><div class="cn-mc-title">server.properties Editor</div><div class="cn-mc-sub">Direct read &amp; write to /server.properties via Wings</div></div>' +
-                    '<button type="button" class="cn-btn light" id="cn-prop-save">Save Properties</button></div>' +
-                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' +
-                        '<div><label class="cn-field-lbl">Server MOTD</label><input class="cn-field-input cn-prop-val" data-pk="motd" value="' + esc(p['motd'] || 'A Minecraft Server') + '" /></div>' +
-                        '<div><label class="cn-field-lbl">Max Players</label><input class="cn-field-input cn-prop-val" type="number" data-pk="max-players" value="' + esc(p['max-players'] || '20') + '" /></div>' +
-                        '<div><label class="cn-field-lbl">Gamemode</label>' +
-                            buildCustomSelectHtml('cn-prop-gm', [
-                                { value: 'survival', label: 'Survival' },
-                                { value: 'creative', label: 'Creative' },
-                                { value: 'adventure', label: 'Adventure' },
-                                { value: 'spectator', label: 'Spectator' }
-                            ], p['gamemode'] || 'survival') + '</div>' +
-                        '<div><label class="cn-field-lbl">Difficulty</label>' +
-                            buildCustomSelectHtml('cn-prop-df', [
-                                { value: 'peaceful', label: 'Peaceful' },
-                                { value: 'easy', label: 'Easy' },
-                                { value: 'normal', label: 'Normal' },
-                                { value: 'hard', label: 'Hard' }
-                            ], p['difficulty'] || 'normal') + '</div>' +
-                        '<div><label class="cn-field-lbl">View Distance</label><input class="cn-field-input cn-prop-val" type="number" data-pk="view-distance" value="' + esc(p['view-distance'] || '10') + '" /></div>' +
-                        '<div><label class="cn-field-lbl">Spawn Protection</label><input class="cn-field-input cn-prop-val" type="number" data-pk="spawn-protection" value="' + esc(p['spawn-protection'] || '16') + '" /></div>' +
-                    '</div>' +
-                    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">' +
-                        boolChk('pvp', 'Allow PvP Combat') +
-                        boolChk('online-mode', 'Online Mode (Mojang Auth)') +
-                        boolChk('white-list', 'Enforce Whitelist') +
-                        boolChk('enable-command-block', 'Command Blocks') +
-                        boolChk('allow-nether', 'Allow Nether') +
-                        boolChk('allow-flight', 'Allow Flight') +
+                '<div style="display:flex;flex-direction:column;gap:14px;max-width:860px;">' +
+                    buildMcIconCardHtml() +
+                    '<div class="cn-mc-card">' +
+                        '<div class="cn-mc-card-top"><div><div class="cn-mc-title">server.properties Editor</div><div class="cn-mc-sub">Direct read &amp; write to /server.properties via Wings</div></div>' +
+                        '<button type="button" class="cn-btn light" id="cn-prop-save">Save Properties</button></div>' +
+                        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">' +
+                            '<div><label class="cn-field-lbl">Server MOTD</label><input class="cn-field-input cn-prop-val" data-pk="motd" value="' + esc(p['motd'] || 'A Minecraft Server') + '" /></div>' +
+                            '<div><label class="cn-field-lbl">Max Players</label><input class="cn-field-input cn-prop-val" type="number" data-pk="max-players" value="' + esc(p['max-players'] || '20') + '" /></div>' +
+                            '<div><label class="cn-field-lbl">Gamemode</label>' +
+                                buildCustomSelectHtml('cn-prop-gm', [
+                                    { value: 'survival', label: 'Survival' },
+                                    { value: 'creative', label: 'Creative' },
+                                    { value: 'adventure', label: 'Adventure' },
+                                    { value: 'spectator', label: 'Spectator' }
+                                ], p['gamemode'] || 'survival') + '</div>' +
+                            '<div><label class="cn-field-lbl">Difficulty</label>' +
+                                buildCustomSelectHtml('cn-prop-df', [
+                                    { value: 'peaceful', label: 'Peaceful' },
+                                    { value: 'easy', label: 'Easy' },
+                                    { value: 'normal', label: 'Normal' },
+                                    { value: 'hard', label: 'Hard' }
+                                ], p['difficulty'] || 'normal') + '</div>' +
+                            '<div><label class="cn-field-lbl">View Distance</label><input class="cn-field-input cn-prop-val" type="number" data-pk="view-distance" value="' + esc(p['view-distance'] || '10') + '" /></div>' +
+                            '<div><label class="cn-field-lbl">Spawn Protection</label><input class="cn-field-input cn-prop-val" type="number" data-pk="spawn-protection" value="' + esc(p['spawn-protection'] || '16') + '" /></div>' +
+                        '</div>' +
+                        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;">' +
+                            boolChk('pvp', 'Allow PvP Combat') +
+                            boolChk('online-mode', 'Online Mode (Mojang Auth)') +
+                            boolChk('white-list', 'Enforce Whitelist') +
+                            boolChk('enable-command-block', 'Command Blocks') +
+                            boolChk('allow-nether', 'Allow Nether') +
+                            boolChk('allow-flight', 'Allow Flight') +
+                        '</div>' +
                     '</div>' +
                 '</div>';
 
+            bindMcIconCard(uuid, container, function () { renderPropertiesModule(uuid, container); });
             bindCustomSelects(container);
             var saveBtn = container.querySelector('#cn-prop-save');
             saveBtn.onclick = function () {
@@ -2953,61 +3188,132 @@
         function openVisualMoveModal(filesList) {
             var singleName = filesList.length === 1 ? filesList[0] : (filesList.length + ' selected item(s)');
             var curDir = fmState.dir || '/';
-            var browseDir = curDir !== '/' ? ('/' + curDir.replace(/^\/+|\/+$/g, '').split('/').slice(0, -1).join('/')) : '/';
+            var browseDir = curDir;
             var targetDestDir = curDir;
 
             openModal('Move ' + singleName,
-                '<div><label class="cn-field-lbl">Destination Folder Path</label>' +
+                '<div class="cn-mv-crumbs" id="cn-fm-mv-crumbs"></div>' +
+                '<div class="cn-mv-list" id="cn-fm-mv-list"><div class="cn-mc-sub">Loading folders...</div></div>' +
+                '<div class="cn-mv-dest-bar">' +
+                    '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Destination: <strong id="cn-fm-mv-cur" style="color:#7dd3fc;font-family:monospace;"></strong></span>' +
+                    '<button type="button" class="cn-btn" id="cn-fm-mv-mkdir" style="padding:4px 9px;font-size:11.5px;flex-shrink:0;">+ New Folder</button>' +
+                '</div>' +
+                '<div><label class="cn-field-lbl">Or Edit Destination Path Manually</label>' +
                 '<input id="cn-fm-mv-path" class="cn-field-input" value="' + esc(curDir) + '" /></div>' +
-                '<div class="cn-move-helper" id="cn-fm-mv-helper"></div>' +
                 '<div style="display:flex;justify-content:flex-end;gap:8px;">' +
                     '<button type="button" class="cn-btn" id="cn-fm-mv-cancel">Cancel</button>' +
                     '<button type="button" class="cn-btn light" id="cn-fm-mv-go">Move Here</button>' +
                 '</div>',
                 function (mb) {
                     var pathInp = mb.querySelector('#cn-fm-mv-path');
-                    var helperEl = mb.querySelector('#cn-fm-mv-helper');
+                    var crumbsEl = mb.querySelector('#cn-fm-mv-crumbs');
+                    var listEl = mb.querySelector('#cn-fm-mv-list');
+                    var curLbl = mb.querySelector('#cn-fm-mv-cur');
+                    var newDirBtn = mb.querySelector('#cn-fm-mv-mkdir');
 
-                    function pickDest(d) {
+                    var folderSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>';
+                    var upSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>';
+                    var chevRight = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="9 18 15 12 9 6"/></svg>';
+
+                    function setDest(d) {
                         targetDestDir = d || '/';
                         pathInp.value = targetDestDir;
-                        helperEl.querySelectorAll('.cn-move-chip[data-dest]').forEach(function (c) {
-                            c.classList.toggle('active', c.getAttribute('data-dest') === targetDestDir);
-                        });
+                        if (curLbl) curLbl.textContent = targetDestDir;
                     }
+
+                    pathInp.oninput = function () {
+                        targetDestDir = pathInp.value.trim() || '/';
+                        if (curLbl) curLbl.textContent = targetDestDir;
+                    };
 
                     function loadMoveDir(dir) {
                         browseDir = dir || '/';
-                        var curParts = curDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
-                        var parentOfCur = curParts.length ? ('/' + curParts.slice(0, -1).join('/')) : '/';
-                        var bParts = browseDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
-                        var upBrowse = bParts.length ? ('/' + bParts.slice(0, -1).join('/')) : '/';
+                        setDest(browseDir);
+                        var parts = browseDir.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+                        var parentDir = parts.length ? ('/' + parts.slice(0, -1).join('/')) : '/';
 
-                        helperEl.innerHTML = '<div class="cn-move-title">Loading folders in ' + esc(browseDir) + '...</div>';
+                        var cHtml = '<button type="button" class="cn-mv-crumb' + (parts.length === 0 ? ' current' : '') + '" data-mvcd="/">/ root</button>';
+                        var walk = '';
+                        parts.forEach(function (seg, idx) {
+                            walk += '/' + seg;
+                            cHtml += '<span style="color:#4b5563;">/</span><button type="button" class="cn-mv-crumb' + (idx === parts.length - 1 ? ' current' : '') + '" data-mvcd="' + esc(walk) + '">' + esc(seg) + '</button>';
+                        });
+                        crumbsEl.innerHTML = cHtml;
+                        crumbsEl.querySelectorAll('[data-mvcd]').forEach(function (b) {
+                            b.onclick = function () { loadMoveDir(b.getAttribute('data-mvcd')); };
+                        });
+
+                        listEl.innerHTML = '<div class="cn-mc-sub" style="padding:8px;">Loading folders in ' + esc(browseDir) + '...</div>';
                         api('/api/client/servers/' + srvId + '/files/list?directory=' + encodeURIComponent(browseDir)).then(function (r) {
-                            var dirs = ((r && r.data) || []).filter(function (x) { return x.attributes && !x.attributes.is_file; }).map(function (x) { return x.attributes.name; });
-                            var quickHtml = (curDir !== '/' ? '<button type="button" class="cn-move-chip" data-dest="' + esc(parentOfCur) + '">&uarr; .. (Parent: ' + esc(parentOfCur) + ')</button>' : '') +
-                                '<button type="button" class="cn-move-chip" data-dest="/">/ (Root)</button>';
-                            var subHtml = (browseDir !== '/' ? '<button type="button" class="cn-move-chip" data-open="' + esc(upBrowse) + '">&larr; Back</button>' : '') +
-                                dirs.map(function (f) {
+                            var dirs = ((r && r.data) || [])
+                                .filter(function (x) { return x.attributes && !x.attributes.is_file; })
+                                .map(function (x) { return x.attributes.name; })
+                                .sort(function (a, b) { return a.localeCompare(b); });
+
+                            var rowsHtml = '';
+                            if (browseDir !== '/') {
+                                rowsHtml += '<button type="button" class="cn-mv-row parent" data-mvcd="' + esc(parentDir) + '">' +
+                                    '<span class="cn-mv-row-l">' + upSvg + '<span>.. (Back to ' + esc(parentDir) + ')</span></span>' +
+                                    '<span style="font-size:11px;opacity:0.8;">Up</span></button>';
+                            }
+                            if (dirs.length) {
+                                rowsHtml += dirs.map(function (f) {
                                     var full = (browseDir === '/' ? '' : browseDir) + '/' + f;
-                                    return '<button type="button" class="cn-move-chip" data-dest="' + esc(full) + '" data-dbl="' + esc(full) + '">/' + esc(f) + '</button>';
+                                    return '<button type="button" class="cn-mv-row" data-mvcd="' + esc(full) + '">' +
+                                        '<span class="cn-mv-row-l">' + folderSvg + '<span>' + esc(f) + '</span></span>' +
+                                        chevRight + '</button>';
                                 }).join('');
+                            } else if (browseDir === '/') {
+                                rowsHtml += '<div class="cn-mc-sub" style="padding:8px;">No folders in root.</div>';
+                            } else {
+                                rowsHtml += '<div class="cn-mc-sub" style="padding:8px;">No subfolders inside ' + esc(browseDir) + '. Tap Move Here below.</div>';
+                            }
 
-                            helperEl.innerHTML =
-                                '<div class="cn-move-title">Quick Shift (From: ' + esc(curDir) + ')</div>' +
-                                '<div class="cn-move-chips">' + quickHtml + '</div>' +
-                                '<div class="cn-move-title" style="color:var(--cn-secondary);margin-top:2px;">Browse: ' + esc(browseDir) + ' (Tap to select, Double-tap to open)</div>' +
-                                '<div class="cn-move-chips">' + (subHtml || '<span style="font-size:11.5px;color:var(--cn-muted);">No subfolders</span>') + '</div>';
+                            listEl.innerHTML = rowsHtml;
+                            listEl.querySelectorAll('[data-mvcd]').forEach(function (row) {
+                                row.onclick = function () { loadMoveDir(row.getAttribute('data-mvcd')); };
+                            });
+                        }).catch(function () {
+                            listEl.innerHTML = '<div class="cn-mc-sub" style="padding:8px;color:#fda4af;">Failed to list folder.</div>';
+                        });
+                    }
 
-                            helperEl.querySelectorAll('[data-dest]').forEach(function (c) {
-                                c.onclick = function () { pickDest(c.getAttribute('data-dest')); };
-                                c.ondblclick = function () { if (c.getAttribute('data-dbl')) loadMoveDir(c.getAttribute('data-dbl')); };
-                            });
-                            helperEl.querySelectorAll('[data-open]').forEach(function (c) {
-                                c.onclick = function () { loadMoveDir(c.getAttribute('data-open')); };
-                            });
-                        }).catch(function () {});
+                    newDirBtn.onclick = function () {
+                        var nm = promptFolderName();
+                        if (!nm) return;
+                        api('/api/client/servers/' + srvId + '/files/create-folder', {
+                            method: 'POST',
+                            body: JSON.stringify({ root: browseDir, name: nm })
+                        }).then(function () {
+                            var createdPath = (browseDir === '/' ? '' : browseDir) + '/' + nm;
+                            toast('Created folder ' + nm, 'success');
+                            loadMoveDir(createdPath);
+                        }).catch(function (e) { toast(e.message, 'error'); });
+                    };
+                    function promptFolderName() {
+                        // Inline quick toggle inside modal (avoids native window.prompt())
+                        var existing = mb.querySelector('#cn-fm-mv-mkbox');
+                        if (existing) { existing.remove(); return ''; }
+                        var box = document.createElement('div');
+                        box.id = 'cn-fm-mv-mkbox';
+                        box.className = 'cn-copy-field-row';
+                        box.innerHTML = '<input id="cn-fm-mv-mkname" class="cn-field-input" placeholder="New folder name..." />' +
+                            '<button type="button" class="cn-btn light" id="cn-fm-mv-mkgo">Create</button>';
+                        newDirBtn.closest('.cn-mv-dest-bar').insertAdjacentElement('afterend', box);
+                        box.querySelector('#cn-fm-mv-mkname').focus();
+                        box.querySelector('#cn-fm-mv-mkgo').onclick = function () {
+                            var nm = box.querySelector('#cn-fm-mv-mkname').value.trim();
+                            if (!nm) return;
+                            api('/api/client/servers/' + srvId + '/files/create-folder', {
+                                method: 'POST',
+                                body: JSON.stringify({ root: browseDir, name: nm })
+                            }).then(function () {
+                                box.remove();
+                                toast('Created folder ' + nm, 'success');
+                                loadMoveDir((browseDir === '/' ? '' : browseDir) + '/' + nm);
+                            }).catch(function (e) { toast(e.message, 'error'); });
+                        };
+                        return '';
                     }
 
                     loadMoveDir(browseDir);
@@ -3466,8 +3772,10 @@
                     '<div class="cn-sub-card-sub">Runs the egg install script again. Existing files may be modified or overwritten.</div>' +
                     '<div><button type="button" class="cn-btn danger" id="cn-set-reinstall">Reinstall Server</button></div>' +
                 '</div>' +
-            '</div>';
+            '</div>' +
+            (currentIsMinecraft ? buildMcIconCardHtml() : '');
 
+        if (currentIsMinecraft) bindMcIconCard(srvId, slot, function () { renderNativeSettings(srvId, slot); });
         bindCopyMini(slot);
         slot.querySelector('#cn-set-save').onclick = function () {
             var btn = slot.querySelector('#cn-set-save');
@@ -3496,32 +3804,49 @@
     function renderNativeBackups(srvId, slot) {
         api('/api/client/servers/' + srvId + '/backups').then(function (r) {
             var list = (r && r.data) || [];
-            var limit = (r && r.meta && r.meta.backup_count != null) ? r.meta.backup_count : ((currentServerMeta && currentServerMeta.limits && currentServerMeta.limits.backups) || list.length);
+            var limit = (r && r.meta && r.meta.backup_count != null) ? Number(r.meta.backup_count) : Number((currentServerMeta && currentServerMeta.limits && currentServerMeta.limits.backups) || 0);
+            var totalBytes = list.reduce(function (acc, it) { return acc + Number((it.attributes && it.attributes.bytes) || 0); }, 0);
+            var pct = limit > 0 ? Math.min(100, Math.round((list.length / limit) * 100)) : 0;
+
             var cards = list.map(function (item) {
                 var b = item.attributes || {};
-                var dt = b.created_at ? new Date(b.created_at).toLocaleString() : '';
-                return '<div class="cn-mc-card">' +
-                    '<div class="cn-mc-card-top"><div class="cn-mc-meta">' +
-                        '<div class="cn-mc-title">' + esc(b.name || b.uuid) +
-                            (b.is_locked ? ' <span class="cn-badge amber">Locked</span>' : '') +
-                            (b.is_successful === false ? ' <span class="cn-badge red">Failed</span>' : ' <span class="cn-badge green">' + fmtBytes(b.bytes || 0) + '</span>') +
+                var dt = b.created_at ? new Date(b.created_at).toLocaleString() : 'Unknown';
+                var stBadge = b.is_successful === false
+                    ? '<span class="cn-badge red">Failed</span>'
+                    : (b.completed_at ? '<span class="cn-badge green">Completed</span>' : '<span class="cn-badge amber">In Progress</span>');
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                            '<div class="cn-ver-ico">' + ICONS.backups + '</div>' +
+                            '<div style="min-width:0;"><div class="cn-sub-card-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(b.name || b.uuid) + '</div>' +
+                            '<div class="cn-mc-sub">' + esc(String(b.uuid || '').slice(0, 8)) + ' &bull; ' + esc(dt) + '</div></div>' +
                         '</div>' +
-                        '<div class="cn-mc-sub">' + esc(dt) + (b.checksum ? ' &bull; ' + esc(String(b.checksum).slice(0, 14)) : '') + '</div>' +
-                    '</div></div>' +
+                        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                            (b.is_locked ? '<span class="cn-badge amber">Locked</span>' : '') + stBadge +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-kv-grid">' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Archive Size</span><span class="cn-kv-v">' + esc(fmtBytes(b.bytes || 0)) + '</span></div>' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Checksum</span><span class="cn-kv-v">' + esc(b.checksum ? String(b.checksum).slice(0, 16) : 'Pending') + '</span></div>' +
+                    '</div>' +
                     '<div class="cn-mc-foot">' +
-                        '<button type="button" class="cn-btn" data-bkdl="' + esc(b.uuid) + '">Download</button>' +
-                        '<button type="button" class="cn-btn" data-bkrest="' + esc(b.uuid) + '">Restore</button>' +
-                        '<button type="button" class="cn-btn" data-bklk="' + esc(b.uuid) + '">' + (b.is_locked ? 'Unlock' : 'Lock') + '</button>' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                            '<button type="button" class="cn-btn light" data-bkdl="' + esc(b.uuid) + '">Download</button>' +
+                            '<button type="button" class="cn-btn" data-bkrest="' + esc(b.uuid) + '">Restore</button>' +
+                            '<button type="button" class="cn-btn" data-bklk="' + esc(b.uuid) + '">' + (b.is_locked ? 'Unlock' : 'Lock') + '</button>' +
+                        '</div>' +
                         (!b.is_locked ? '<button type="button" class="cn-btn danger" data-bkdel="' + esc(b.uuid) + '">Delete</button>' : '') +
                     '</div></div>';
             }).join('');
 
             slot.innerHTML =
-                '<div class="cn-section-head-row">' +
-                    '<div><div class="cn-sub-card-title">Backups</div><div class="cn-mc-sub">' + list.length + (limit ? ' / ' + limit : '') + ' backups stored</div></div>' +
-                    '<button type="button" class="cn-btn light" id="cn-bk-new">Create Backup</button>' +
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Backups</div>' +
+                    '<div class="cn-mc-sub">' + list.length + (limit ? ' / ' + limit + ' slots used' : ' snapshot(s)') + ' &bull; Total: ' + esc(fmtBytes(totalBytes)) + '</div></div>' +
+                    (limit > 0 ? '<div class="cn-prog-wrap"><div class="cn-prog-meta"><span>Storage Slots</span><span>' + list.length + ' / ' + limit + '</span></div><div class="cn-prog-bar"><div class="cn-prog-fill" style="width:' + pct + '%;"></div></div></div>' : '') +
+                    '<button type="button" class="cn-btn light" id="cn-bk-new">+ Create Backup</button>' +
                 '</div>' +
-                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No backups created yet.</div></div>') + '</div>';
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No backups created yet. Click "+ Create Backup" to snapshot server files.</div></div>') + '</div>';
 
             slot.querySelector('#cn-bk-new').onclick = function () {
                 openModal('Create Backup',
@@ -3645,27 +3970,53 @@
     function renderNativeDatabases(srvId, slot) {
         api('/api/client/servers/' + srvId + '/databases?include=password').then(function (r) {
             var list = (r && r.data) || [];
-            var cards = list.map(function (item) {
+            var dbLimit = Number((currentServerMeta && currentServerMeta.limits && currentServerMeta.limits.databases) || 0);
+            var pct = dbLimit > 0 ? Math.min(100, Math.round((list.length / dbLimit) * 100)) : 0;
+
+            var cards = list.map(function (item, idx) {
                 var db = item.attributes || {};
-                var host = db.host ? (db.host.address + ':' + db.host.port) : '';
+                var host = db.host ? (db.host.address + ':' + db.host.port) : 'Unavailable';
                 var pw = (db.relationships && db.relationships.password && db.relationships.password.attributes && db.relationships.password.attributes.password) || '';
+                var jdbcUrl = host !== 'Unavailable' ? ('mysql://' + (db.username || '') + ':' + pw + '@' + host + '/' + (db.name || '')) : '';
+                var pwInpId = 'cn-db-pw-' + idx;
                 return '<div class="cn-sub-card">' +
-                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">' + esc(db.name) + '</span><span class="cn-badge cyan">' + esc(host) + '</span></div>' +
-                    '<div class="cn-mc-sub">Username: <code>' + esc(db.username || '') + '</code> &bull; Connections From: <code>' + esc(db.connections_from || '%') + '</code></div>' +
-                    '<div class="cn-copy-field-row"><input class="cn-field-input" readonly value="' + esc(pw || 'Click Rotate to generate') + '" /><button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(pw) + '">Copy</button></div>' +
+                    '<div class="cn-sub-card-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                            '<div class="cn-ver-ico">' + ICONS.databases + '</div>' +
+                            '<div style="min-width:0;"><div class="cn-sub-card-title" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + esc(db.name) + '</div>' +
+                            '<div class="cn-mc-sub">MySQL / MariaDB Instance</div></div>' +
+                        '</div>' +
+                        '<span class="cn-badge cyan">' + esc(host) + '</span>' +
+                    '</div>' +
+                    '<div class="cn-kv-grid">' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Username</span><span class="cn-kv-v">' + esc(db.username || '') + '</span></div>' +
+                        '<div class="cn-kv-item"><span class="cn-kv-k">Connections From</span><span class="cn-kv-v">' + esc(db.connections_from || '%') + '</span></div>' +
+                    '</div>' +
+                    '<div><label class="cn-field-lbl">Password</label>' +
+                        '<div class="cn-copy-field-row">' +
+                            '<div class="cn-pw-wrap" style="flex:1;"><input class="cn-field-input" id="' + pwInpId + '" type="password" readonly value="' + esc(pw || 'Click Rotate to generate') + '" /><button type="button" class="cn-pw-eye" data-target="' + pwInpId + '">' + EYE_OPEN_SVG + '</button></div>' +
+                            '<button type="button" class="cn-copy-mini-btn" data-copy-txt="' + esc(pw) + '">Copy</button>' +
+                        '</div>' +
+                    '</div>' +
                     '<div class="cn-mc-foot">' +
-                        '<button type="button" class="cn-btn" data-dbrot="' + esc(db.id) + '">Rotate Password</button>' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                            (jdbcUrl ? '<button type="button" class="cn-btn" data-copy-txt="' + esc(jdbcUrl) + '">Copy URI</button>' : '') +
+                            '<button type="button" class="cn-btn" data-dbrot="' + esc(db.id) + '">Rotate Password</button>' +
+                        '</div>' +
                         '<button type="button" class="cn-btn danger" data-dbdel="' + esc(db.id) + '">Delete</button>' +
                     '</div></div>';
             }).join('');
 
             slot.innerHTML =
-                '<div class="cn-section-head-row">' +
-                    '<div><div class="cn-sub-card-title">Databases</div><div class="cn-mc-sub">' + list.length + ' active database(s)</div></div>' +
-                    '<button type="button" class="cn-btn light" id="cn-db-new">New Database</button>' +
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Databases</div>' +
+                    '<div class="cn-mc-sub">' + list.length + (dbLimit ? ' / ' + dbLimit + ' databases created' : ' active database(s)') + '</div></div>' +
+                    (dbLimit > 0 ? '<div class="cn-prog-wrap"><div class="cn-prog-meta"><span>Database Quota</span><span>' + list.length + ' / ' + dbLimit + '</span></div><div class="cn-prog-bar"><div class="cn-prog-fill" style="width:' + pct + '%;"></div></div></div>' : '') +
+                    '<button type="button" class="cn-btn light" id="cn-db-new">+ New Database</button>' +
                 '</div>' +
-                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No databases created yet.</div></div>') + '</div>';
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No databases created yet. Click "+ New Database" to create one.</div></div>') + '</div>';
 
+            bindPasswordEyes(slot);
             bindCopyMini(slot);
             slot.querySelector('#cn-db-new').onclick = function () {
                 openModal('Create Database',
@@ -3703,35 +4054,29 @@
         }).catch(function (err) { slot.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message) + '</div></div>'; });
     }
 
+    function describeCron(m, h, dm, mo, dw) {
+        var str = [m, h, dm, mo, dw].join(' ');
+        if (str === '* * * * *') return 'Every minute';
+        if (/^\*\/\d+$/.test(m) && h === '*' && dm === '*' && mo === '*' && dw === '*') return 'Every ' + m.slice(2) + ' minutes';
+        if (m === '0' && h === '*' && dm === '*' && mo === '*' && dw === '*') return 'Hourly (on the hour)';
+        if (m === '0' && /^\*\/\d+$/.test(h) && dm === '*' && mo === '*' && dw === '*') return 'Every ' + h.slice(2) + ' hours';
+        if (/^\d+$/.test(m) && /^\d+$/.test(h) && dm === '*' && mo === '*' && dw === '*') return 'Daily at ' + h.padStart(2, '0') + ':' + m.padStart(2, '0') + ' UTC';
+        if (/^\d+$/.test(m) && /^\d+$/.test(h) && dm === '*' && mo === '*' && dw === '0') return 'Weekly (Sundays ' + h.padStart(2, '0') + ':' + m.padStart(2, '0') + ')';
+        return 'Custom cron (' + str + ')';
+    }
+
     function renderNativeSchedules(srvId, slot) {
         api('/api/client/servers/' + srvId + '/schedules').then(function (r) {
             var list = (r && r.data) || [];
-            var cards = list.map(function (item) {
-                var s = item.attributes || {};
-                var cr = s.cron || {};
-                var cronExpr = [cr.minute || '*', cr.hour || '*', cr.day_of_month || '*', cr.month || '*', cr.day_of_week || '*'].join(' ');
-                var tasks = (s.relationships && s.relationships.tasks && s.relationships.tasks.data) || [];
-                return '<div class="cn-sub-card">' +
-                    '<div class="cn-sub-card-head"><span class="cn-sub-card-title">' + esc(s.name) + '</span>' +
-                    '<span class="cn-badge ' + (s.is_active ? 'green' : 'amber') + '">' + (s.is_active ? 'Active' : 'Inactive') + '</span></div>' +
-                    '<div class="cn-mc-sub">Cron: <code>' + esc(cronExpr) + '</code> &bull; Tasks: ' + tasks.length + ' &bull; ' + (s.only_when_online ? 'Online Only' : 'Always') + '</div>' +
-                    '<div class="cn-mc-foot">' +
-                        '<button type="button" class="cn-btn light" data-scrun="' + s.id + '">Run Now</button>' +
-                        '<button type="button" class="cn-btn" data-sctasks="' + s.id + '">Manage Tasks (' + tasks.length + ')</button>' +
-                        '<button type="button" class="cn-btn danger" data-scdel="' + s.id + '">Delete</button>' +
-                    '</div></div>';
-            }).join('');
+            var activeCount = list.filter(function (x) { return x.attributes && x.attributes.is_active; }).length;
 
-            slot.innerHTML =
-                '<div class="cn-section-head-row">' +
-                    '<div><div class="cn-sub-card-title">Schedules</div><div class="cn-mc-sub">Automate commands, restarts, and backups</div></div>' +
-                    '<button type="button" class="cn-btn light" id="cn-sc-new">Create Schedule</button>' +
-                '</div>' +
-                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No schedules created yet.</div></div>') + '</div>';
-
-            slot.querySelector('#cn-sc-new').onclick = function () {
-                openModal('Create Schedule',
-                    '<input id="cn-sc-name" class="cn-field-input" placeholder="Schedule name (e.g. Daily Restart)" required />' +
+            function openScheduleEditorModal(existingSched) {
+                var isEdit = !!existingSched;
+                var cr = (existingSched && existingSched.cron) || {};
+                var m0 = cr.minute || '0', h0 = cr.hour || '*/6', dm0 = cr.day_of_month || '*', mo0 = cr.month || '*', dw0 = cr.day_of_week || '*';
+                openModal(isEdit ? ('Edit Schedule — ' + existingSched.name) : 'Create Schedule',
+                    '<div><label class="cn-field-lbl">Schedule Name</label>' +
+                    '<input id="cn-sc-name" class="cn-field-input" value="' + esc(isEdit ? existingSched.name : '') + '" placeholder="e.g. Auto Restart & Backup" required /></div>' +
                     '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
                         '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="*/5 * * * *">Every 5m</button>' +
                         '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="0 * * * *">Hourly</button>' +
@@ -3740,16 +4085,28 @@
                         '<button type="button" class="cn-btn cn-sc-preset" style="padding:5px 9px;font-size:11.5px;" data-cron="0 0 * * 0">Weekly</button>' +
                     '</div>' +
                     '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">' +
-                        '<input id="cn-sc-m" class="cn-field-input" value="0" title="Minute" />' +
-                        '<input id="cn-sc-h" class="cn-field-input" value="*/6" title="Hour" />' +
-                        '<input id="cn-sc-dm" class="cn-field-input" value="*" title="Day of Month" />' +
-                        '<input id="cn-sc-mo" class="cn-field-input" value="*" title="Month" />' +
-                        '<input id="cn-sc-dw" class="cn-field-input" value="*" title="Day of Week" />' +
+                        '<div><label class="cn-field-lbl" style="font-size:10px;">Min</label><input id="cn-sc-m" class="cn-field-input cn-sc-cr" value="' + esc(m0) + '" /></div>' +
+                        '<div><label class="cn-field-lbl" style="font-size:10px;">Hour</label><input id="cn-sc-h" class="cn-field-input cn-sc-cr" value="' + esc(h0) + '" /></div>' +
+                        '<div><label class="cn-field-lbl" style="font-size:10px;">Day</label><input id="cn-sc-dm" class="cn-field-input cn-sc-cr" value="' + esc(dm0) + '" /></div>' +
+                        '<div><label class="cn-field-lbl" style="font-size:10px;">Month</label><input id="cn-sc-mo" class="cn-field-input cn-sc-cr" value="' + esc(mo0) + '" /></div>' +
+                        '<div><label class="cn-field-lbl" style="font-size:10px;">WkDay</label><input id="cn-sc-dw" class="cn-field-input cn-sc-cr" value="' + esc(dw0) + '" /></div>' +
                     '</div>' +
-                    toggleSwitchHtml('cn-sc-onl', 'Only when server is online', true) +
-                    toggleSwitchHtml('cn-sc-act', 'Schedule enabled', true) +
-                    '<button type="button" class="cn-btn light" id="cn-sc-go">Create Schedule</button>',
+                    '<div class="cn-mv-dest-bar"><span id="cn-sc-human">' + esc(describeCron(m0, h0, dm0, mo0, dw0)) + '</span></div>' +
+                    toggleSwitchHtml('cn-sc-onl', 'Only run when server is online', isEdit ? !!existingSched.only_when_online : true) +
+                    toggleSwitchHtml('cn-sc-act', 'Schedule enabled', isEdit ? !!existingSched.is_active : true) +
+                    '<button type="button" class="cn-btn light" id="cn-sc-go">' + (isEdit ? 'Save Changes' : 'Create Schedule') + '</button>',
                     function (mb) {
+                        function syncHuman() {
+                            var hEl = mb.querySelector('#cn-sc-human');
+                            if (hEl) hEl.textContent = describeCron(
+                                mb.querySelector('#cn-sc-m').value.trim() || '*',
+                                mb.querySelector('#cn-sc-h').value.trim() || '*',
+                                mb.querySelector('#cn-sc-dm').value.trim() || '*',
+                                mb.querySelector('#cn-sc-mo').value.trim() || '*',
+                                mb.querySelector('#cn-sc-dw').value.trim() || '*'
+                            );
+                        }
+                        mb.querySelectorAll('.cn-sc-cr').forEach(function (inp) { inp.oninput = syncHuman; });
                         mb.querySelectorAll('.cn-sc-preset').forEach(function (pb) {
                             pb.onclick = function () {
                                 var pts = pb.getAttribute('data-cron').split(' ');
@@ -3758,10 +4115,12 @@
                                 mb.querySelector('#cn-sc-dm').value = pts[2] || '*';
                                 mb.querySelector('#cn-sc-mo').value = pts[3] || '*';
                                 mb.querySelector('#cn-sc-dw').value = pts[4] || '*';
+                                syncHuman();
                             };
                         });
                         mb.querySelector('#cn-sc-go').onclick = function () {
-                            api('/api/client/servers/' + srvId + '/schedules', {
+                            var url = '/api/client/servers/' + srvId + '/schedules' + (isEdit ? ('/' + existingSched.id) : '');
+                            api(url, {
                                 method: 'POST',
                                 body: JSON.stringify({
                                     name: mb.querySelector('#cn-sc-name').value.trim(),
@@ -3773,12 +4132,69 @@
                                     only_when_online: mb.querySelector('#cn-sc-onl').checked,
                                     is_active: mb.querySelector('#cn-sc-act').checked
                                 })
-                            }).then(function () { closeModal(); toast('Schedule created.', 'success'); renderNativeSchedules(srvId, slot); })
+                            }).then(function () { closeModal(); toast(isEdit ? 'Schedule updated.' : 'Schedule created.', 'success'); renderNativeSchedules(srvId, slot); })
                               .catch(function (e) { toast(e.message, 'error'); });
                         };
                     }
                 );
-            };
+            }
+
+            var cards = list.map(function (item) {
+                var s = item.attributes || {};
+                var cr = s.cron || {};
+                var m = cr.minute || '*', h = cr.hour || '*', dm = cr.day_of_month || '*', mo = cr.month || '*', dw = cr.day_of_week || '*';
+                var tasks = (s.relationships && s.relationships.tasks && s.relationships.tasks.data) || [];
+                var nextTxt = s.next_run_at ? new Date(s.next_run_at).toLocaleString() : 'Disabled';
+                var lastTxt = s.last_run_at ? new Date(s.last_run_at).toLocaleString() : 'Never';
+                var taskPreview = tasks.slice(0, 3).map(function (t, i) {
+                    var ta = t.attributes || {};
+                    return '<div class="cn-task-preview-item"><span><strong>' + (i + 1) + '. ' + esc(String(ta.action || '').toUpperCase()) + '</strong> ' + esc(ta.payload || '(auto)') + '</span>' +
+                        '<span class="cn-badge">' + (ta.time_offset || 0) + 's</span></div>';
+                }).join('');
+
+                return '<div class="cn-sub-card">' +
+                    '<div class="cn-sub-card-head">' +
+                        '<div style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+                            '<div class="cn-ver-ico">' + ICONS.schedules + '</div>' +
+                            '<div style="min-width:0;"><div class="cn-sub-card-title">' + esc(s.name) + '</div>' +
+                            '<div class="cn-mc-sub">' + esc(describeCron(m, h, dm, mo, dw)) + '</div></div>' +
+                        '</div>' +
+                        '<div style="display:flex;gap:5px;flex-wrap:wrap;">' +
+                            '<span class="cn-badge ' + (s.only_when_online ? 'cyan' : '') + '">' + (s.only_when_online ? 'Online Only' : 'Always') + '</span>' +
+                            '<span class="cn-badge ' + (s.is_active ? 'green' : 'amber') + '">' + (s.is_active ? 'Active' : 'Paused') + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="cn-cron-badges">' +
+                        '<span class="cn-cron-chip">' + esc(m + ' ' + h + ' ' + dm + ' ' + mo + ' ' + dw) + '</span>' +
+                        '<span class="cn-mc-sub">Next: ' + esc(nextTxt) + ' &bull; Last: ' + esc(lastTxt) + '</span>' +
+                    '</div>' +
+                    (taskPreview ? '<div class="cn-task-preview-list">' + taskPreview + (tasks.length > 3 ? '<div class="cn-mc-sub">+' + (tasks.length - 3) + ' more task(s)</div>' : '') + '</div>' : '<div class="cn-mc-sub">No tasks queued in this schedule yet.</div>') +
+                    '<div class="cn-mc-foot">' +
+                        '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                            '<button type="button" class="cn-btn light" data-scrun="' + s.id + '">Run Now</button>' +
+                            '<button type="button" class="cn-btn" data-scedit="' + s.id + '">Edit</button>' +
+                            '<button type="button" class="cn-btn" data-sctasks="' + s.id + '">Tasks (' + tasks.length + ')</button>' +
+                        '</div>' +
+                        '<button type="button" class="cn-btn danger" data-scdel="' + s.id + '">Delete</button>' +
+                    '</div></div>';
+            }).join('');
+
+            slot.innerHTML =
+                '<div class="cn-sub-summary">' +
+                    '<div><div class="cn-sub-card-title">Schedules</div>' +
+                    '<div class="cn-mc-sub">' + activeCount + ' active of ' + list.length + ' total automation schedules</div></div>' +
+                    '<button type="button" class="cn-btn light" id="cn-sc-new">+ Create Schedule</button>' +
+                '</div>' +
+                '<div class="cn-mc-card-grid">' + (cards || '<div class="cn-sub-card"><div class="cn-mc-sub">No schedules created yet. Automate restarts, backups, and commands.</div></div>') + '</div>';
+
+            slot.querySelector('#cn-sc-new').onclick = function () { openScheduleEditorModal(null); };
+            slot.querySelectorAll('[data-scedit]').forEach(function (b) {
+                b.onclick = function () {
+                    var sid = b.getAttribute('data-scedit');
+                    var obj = list.find(function (x) { return String(x.attributes.id) === String(sid); });
+                    if (obj) openScheduleEditorModal(obj.attributes);
+                };
+            });
             slot.querySelectorAll('[data-scrun]').forEach(function (b) {
                 b.onclick = function () {
                     api('/api/client/servers/' + srvId + '/schedules/' + b.getAttribute('data-scrun') + '/execute', { method: 'POST', body: '{}' })
@@ -3801,23 +4217,25 @@
                     var sid = b.getAttribute('data-sctasks');
                     var schedObj = list.find(function (x) { return String(x.attributes.id) === String(sid); });
                     var tList = (schedObj && schedObj.attributes.relationships && schedObj.attributes.relationships.tasks && schedObj.attributes.relationships.tasks.data) || [];
-                    var tHtml = tList.map(function (t) {
+                    var tHtml = tList.map(function (t, idx) {
                         var ta = t.attributes || {};
-                        return '<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:8px;background:#0a0c10;border:1px solid #1e222b;">' +
-                            '<div><strong style="font-size:12.5px;">' + esc(ta.action) + '</strong> <span class="cn-mc-sub">' + esc(ta.payload || '') + ' (' + (ta.time_offset || 0) + 's)</span></div>' +
-                            '<button type="button" class="cn-btn danger" data-tdel="' + ta.id + '">Remove</button></div>';
+                        return '<div class="cn-task-preview-item" style="padding:9px 11px;">' +
+                            '<div><strong style="font-size:12.5px;">' + (idx + 1) + '. ' + esc(String(ta.action || '').toUpperCase()) + '</strong> ' +
+                            '<span class="cn-mc-sub">' + esc(ta.payload || '(backup/auto)') + ' &bull; +' + (ta.time_offset || 0) + 's</span></div>' +
+                            '<button type="button" class="cn-btn danger" style="padding:4px 9px;" data-tdel="' + ta.id + '">Remove</button></div>';
                     }).join('') || '<div class="cn-mc-sub">No tasks in this schedule yet.</div>';
 
-                    openModal('Schedule Tasks',
-                        tHtml +
-                        '<hr style="border-color:#1e222b;" />' +
+                    openModal('Schedule Tasks — ' + ((schedObj && schedObj.attributes.name) || 'Tasks'),
+                        '<div style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;">' + tHtml + '</div>' +
+                        '<hr style="border-color:#1e222b;width:100%;margin:4px 0;" />' +
                         buildCustomSelectHtml('cn-tk-act', [
                             { value: 'command', label: 'Send Command' },
                             { value: 'power', label: 'Send Power Action' },
                             { value: 'backup', label: 'Create Backup' }
                         ], 'command') +
-                        '<input id="cn-tk-pay" class="cn-field-input" placeholder="Command or power signal (start/restart/stop)" />' +
+                        '<input id="cn-tk-pay" class="cn-field-input" placeholder="Command (e.g. say Restarting) or start/restart/stop" />' +
                         '<input id="cn-tk-off" class="cn-field-input" type="number" value="0" placeholder="Time offset (seconds)" />' +
+                        toggleSwitchHtml('cn-tk-cof', 'Continue on failure', false) +
                         '<button type="button" class="cn-btn light" id="cn-tk-add">Add Task</button>',
                         function (mb) {
                             bindCustomSelects(mb);
@@ -3834,7 +4252,7 @@
                                         action: mb.querySelector('#cn-tk-act').getAttribute('data-val'),
                                         payload: mb.querySelector('#cn-tk-pay').value.trim(),
                                         time_offset: Number(mb.querySelector('#cn-tk-off').value) || 0,
-                                        continue_on_failure: false
+                                        continue_on_failure: mb.querySelector('#cn-tk-cof').checked
                                     })
                                 }).then(function () { closeModal(); toast('Task added.', 'success'); renderNativeSchedules(srvId, slot); })
                                   .catch(function (e) { toast(e.message, 'error'); });
@@ -4060,8 +4478,20 @@
                     ip: ip,
                     eggType: cStat.egg_type || 'generic',
                     eggName: cStat.egg_name || 'Server',
+                    mcPlatform: cStat.mc_platform || null,
+                    iconDataUrl: null,
                     limits: sAttr.limits || {}
                 };
+                if (currentIsMinecraft) {
+                    api('/api/client/servers/' + srvRoute.id + '/comet/icon').then(function (ir) {
+                        if (ir && ir.has_icon && ir.data_url && currentServerMeta && currentServerUuid === srvRoute.id) {
+                            currentServerMeta.iconDataUrl = ir.data_url;
+                            updateServerHeroAndTelemetry();
+                            var pre = document.getElementById('cn-mc-icon-prev');
+                            if (pre) pre.innerHTML = '<img src="' + esc(ir.data_url) + '" alt="Server Icon" />';
+                        }
+                    }).catch(function () {});
+                }
                 ensureTopbar();
                 ensureDrawer(srvRoute.id);
                 renderServerHeroAndTelemetry();

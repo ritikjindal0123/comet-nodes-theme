@@ -808,18 +808,18 @@ body.cn-route-server .cn-navbar-inner {
     inset: 0;
     background-size: cover;
     background-position: center;
-    opacity: 0.44;
+    opacity: 0.62;
     transition: transform 0.4s ease, opacity 0.25s ease;
 }
 
-.cn-srv-card:hover .cn-card-bg-art { transform: scale(1.03); opacity: 0.54; }
+.cn-srv-card:hover .cn-card-bg-art { transform: scale(1.03); opacity: 0.76; }
 
 .cn-card-bg-scrim {
     position: absolute;
     inset: 0;
     background:
-        linear-gradient(90deg, rgba(17, 19, 24, 0.96) 0%, rgba(17, 19, 24, 0.78) 58%, rgba(17, 19, 24, 0.56) 100%),
-        linear-gradient(180deg, rgba(17, 19, 24, 0.2) 0%, rgba(17, 19, 24, 0.92) 100%);
+        linear-gradient(90deg, rgba(14, 16, 21, 0.92) 0%, rgba(14, 16, 21, 0.64) 54%, rgba(14, 16, 21, 0.24) 100%),
+        linear-gradient(180deg, rgba(14, 16, 21, 0.16) 0%, rgba(14, 16, 21, 0.84) 100%);
 }
 
 .cn-srv-inner {
@@ -860,6 +860,15 @@ body.cn-route-server .cn-navbar-inner {
 }
 
 .cn-egg-badge svg { width: 26px; height: 26px; }
+.cn-egg-badge img,
+.cn-hero-egg-badge img,
+.cn-compact-ico img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+    image-rendering: pixelated;
+}
 
 .cn-srv-title {
     font-size: 16px;
@@ -2680,3 +2689,225 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
 }
 
 .cn-fm-editor-area:focus { border-color: #38bdf8; }
+
+/* Interactive File Move Folder Browser */
+.cn-mv-crumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: #090b0f;
+    border: 1px solid #1e222b;
+    font-size: 12px;
+}
+
+.cn-mv-crumb {
+    padding: 3px 8px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: #9ca3af;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.cn-mv-crumb:hover { background: #171b24; color: #f8fafc; }
+.cn-mv-crumb.current { background: rgba(125, 211, 252, 0.14); color: #7dd3fc; }
+
+.cn-mv-list {
+    max-height: 250px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 10px;
+    background: #090b0f;
+    border: 1px solid #1e222b;
+}
+
+.cn-mv-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 11px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: #111318;
+    color: #e5e7eb;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.cn-mv-row:hover { background: #171b24; border-color: #272d3b; }
+.cn-mv-row.parent { background: rgba(125, 211, 252, 0.06); color: #7dd3fc; font-weight: 600; }
+.cn-mv-row-l { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.cn-mv-row-l span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+.cn-mv-dest-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(125, 211, 252, 0.08);
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    font-size: 12px;
+    color: #cbd5e1;
+}
+
+/* Minecraft Server Icon Uploader Card */
+.cn-mc-icon-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.cn-mc-icon-preview {
+    width: 68px;
+    height: 68px;
+    border-radius: 14px;
+    background: #090b0f;
+    border: 1px solid #262b36;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+.cn-mc-icon-preview img { width: 64px; height: 64px; image-rendering: pixelated; border-radius: 10px; }
+
+/* Upgraded Summary Bars & Cards (Schedules, Backups, Databases) */
+.cn-sub-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding: 15px 18px;
+    border-radius: 13px;
+    background: #111318;
+    border: 1px solid #1e222b;
+    margin-bottom: 14px;
+}
+
+.cn-prog-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 190px; flex: 1; max-width: 340px; }
+.cn-prog-meta { display: flex; justify-content: space-between; font-size: 12px; color: #9ca3af; font-weight: 600; }
+.cn-prog-bar { height: 6px; border-radius: 999px; background: #191d26; overflow: hidden; }
+.cn-prog-fill { height: 100%; border-radius: 999px; background: #7dd3fc; transition: width 0.25s ease; }
+
+.cn-kv-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+    gap: 8px;
+}
+.cn-kv-item {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: #090b0f;
+    border: 1px solid #1a1e28;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+.cn-kv-k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b7280; font-weight: 700; }
+.cn-kv-v { font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #e5e7eb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cn-cron-badges { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.cn-cron-chip {
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: #090b0f;
+    border: 1px solid #1e222b;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    color: #7dd3fc;
+}
+
+.cn-task-preview-list { display: flex; flex-direction: column; gap: 5px; }
+.cn-task-preview-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: #090b0f;
+    border: 1px solid #1a1e28;
+    font-size: 11.5px;
+    color: #cbd5e1;
+}
+
+/* Minecraft Server Software (Eggs) & Versions Selector */
+.cn-sw-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+}
+
+.cn-sw-card {
+    background: #111318;
+    border: 1px solid #1e222b;
+    border-radius: 13px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.16s ease;
+}
+
+.cn-sw-card:hover { border-color: #323949; background: #14171f; transform: translateY(-2px); }
+.cn-sw-card.detected { border-color: rgba(125, 211, 252, 0.45); background: #131720; }
+
+.cn-sw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cn-sw-ico {
+    width: 44px;
+    height: 44px;
+    border-radius: 11px;
+    background: #090b0f;
+    border: 1px solid #222733;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.cn-sw-ico svg { width: 24px; height: 24px; }
+
+.cn-ver-card {
+    background: #111318;
+    border: 1px solid #1e222b;
+    border-radius: 12px;
+    padding: 13px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: border-color 0.15s ease;
+}
+.cn-ver-card:hover { border-color: #2f3747; }
+.cn-ver-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.cn-ver-ico {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #090b0f;
+    border: 1px solid #222733;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.cn-ver-ico svg { width: 20px; height: 20px; }

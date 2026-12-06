@@ -35,7 +35,11 @@ class CometMinecraftController extends ClientApiController
      */
     public function eggs(Request $request): JsonResponse
     {
-        $servers = $request->user()->accessibleServers()->with(['egg', 'nest'])->get();
+        if ((bool) $request->user()->root_admin && $request->query('type') === 'admin') {
+            $servers = Server::query()->with(['egg', 'nest', 'variables'])->get();
+        } else {
+            $servers = $request->user()->accessibleServers()->with(['egg', 'nest', 'variables'])->get();
+        }
         $out = [];
         foreach ($servers as $srv) {
             $isMc = $this->mc->isMinecraftServer($srv);
@@ -46,6 +50,7 @@ class CometMinecraftController extends ClientApiController
                 'egg_type' => $this->mc->detectEggType($srv),
                 'egg_name' => $srv->egg ? $srv->egg->name : 'Server',
                 'nest_name' => $srv->nest ? $srv->nest->name : '',
+                'mc_platform' => $isMc ? $this->mc->detectEggPlatform($srv) : null,
             ];
         }
 
@@ -58,7 +63,7 @@ class CometMinecraftController extends ClientApiController
      */
     public function status(Request $request, Server $server): JsonResponse
     {
-        $server->loadMissing(['egg', 'nest']);
+        $server->loadMissing(['egg', 'nest', 'variables']);
 
         $isMc = $this->mc->isMinecraftServer($server);
         $eggType = $this->mc->detectEggType($server);
@@ -68,6 +73,7 @@ class CometMinecraftController extends ClientApiController
             'egg_type' => $eggType,
             'egg_name' => $server->egg ? $server->egg->name : null,
             'nest_name' => $server->nest ? $server->nest->name : null,
+            'mc_platform' => $isMc ? $this->mc->detectEggPlatform($server) : null,
         ]);
     }
 
@@ -345,10 +351,21 @@ class CometMinecraftController extends ClientApiController
     {
         $this->ensureMinecraft($server);
 
+        $plat = $this->mc->detectEggPlatform($server);
+        if (empty($plat['supports_plugins']) || empty($plat['plugin_loaders'])) {
+            return new JsonResponse([
+                'plugins' => [],
+                'platform' => $plat,
+                'incompatible_reason' => 'This server runs ' . ucfirst($plat['platform']) . ' (' . $plat['family'] . '), which does not support Bukkit/Spigot/Paper or Proxy plugins.',
+            ]);
+        }
+
         $query = trim((string) $request->query('q', ''));
         $category = trim((string) $request->query('category', ''));
 
         $facets = [['project_type:plugin'], ['server_side:required', 'server_side:optional']];
+        $loaderOr = array_map(fn ($l) => 'categories:' . strtolower($l), $plat['plugin_loaders']);
+        $facets[] = $loaderOr;
         if ($category !== '' && strtolower($category) !== 'all') {
             $facets[] = ['categories:' . strtolower($category)];
         }
@@ -380,7 +397,7 @@ class CometMinecraftController extends ClientApiController
             'latest_version' => $h['latest_version'] ?? null,
         ], $hits);
 
-        return new JsonResponse(['plugins' => $items]);
+        return new JsonResponse(['plugins' => $items, 'platform' => $plat]);
     }
 
     /**
@@ -393,6 +410,13 @@ class CometMinecraftController extends ClientApiController
 
         if (!$request->user()->can('file.create', $server)) {
             throw new HttpException(403, 'Missing file.create permission.');
+        }
+
+        $plat = $this->mc->detectEggPlatform($server);
+        if (empty($plat['supports_plugins']) || empty($plat['plugin_loaders'])) {
+            return new JsonResponse([
+                'error' => 'This server egg (' . ucfirst($plat['platform']) . ') does not support plugins.',
+            ], 422);
         }
 
         $data = $request->validate([
@@ -414,30 +438,25 @@ class CometMinecraftController extends ClientApiController
             return new JsonResponse(['error' => 'No downloadable versions found for this plugin.'], 404);
         }
 
+        $allowedLoaders = array_map('strtolower', $plat['plugin_loaders']);
         $chosenFile = null;
         foreach ($versions as $ver) {
             $loaders = array_map('strtolower', $ver['loaders'] ?? []);
-            if (array_intersect($loaders, ['paper', 'purpur', 'spigot', 'bukkit', 'folia', 'velocity', 'waterfall', 'bungeecord']) || count($loaders) === 0) {
-                foreach ($ver['files'] ?? [] as $f) {
-                    if (!empty($f['url']) && str_ends_with(strtolower($f['filename'] ?? ''), '.jar')) {
-                        $chosenFile = $f;
-                        break 2;
-                    }
-                }
+            if (count($loaders) > 0 && !array_intersect($loaders, $allowedLoaders)) {
+                continue;
             }
-        }
-
-        if (!$chosenFile) {
-            foreach ($versions[0]['files'] ?? [] as $f) {
-                if (!empty($f['url'])) {
+            foreach ($ver['files'] ?? [] as $f) {
+                if (!empty($f['url']) && str_ends_with(strtolower($f['filename'] ?? ''), '.jar')) {
                     $chosenFile = $f;
-                    break;
+                    break 2;
                 }
             }
         }
 
         if (!$chosenFile) {
-            return new JsonResponse(['error' => 'No .jar artifact available for this plugin release.'], 422);
+            return new JsonResponse([
+                'error' => 'No release of this plugin is compatible with your server egg (' . implode(', ', $allowedLoaders) . ').',
+            ], 422);
         }
 
         try {
@@ -615,30 +634,43 @@ class CometMinecraftController extends ClientApiController
     {
         $this->ensureMinecraft($server);
 
+        $plat = $this->mc->detectEggPlatform($server);
         $type = $request->query('type', 'mods');
         $query = trim((string) $request->query('q', ''));
         $loader = strtolower(trim((string) $request->query('loader', '')));
         $subkind = strtolower(trim((string) $request->query('subkind', 'datapack')));
 
         $facets = [];
-        if ($type === 'mods') {
-            $facets[] = ['project_type:mod'];
-            $facets[] = ['server_side:required', 'server_side:optional'];
-            if (in_array($loader, ['fabric', 'forge', 'neoforge', 'quilt'], true)) {
-                $facets[] = ['categories:' . $loader];
+        if ($type === 'mods' || $type === 'modpacks') {
+            if (empty($plat['supports_mods']) || empty($plat['mod_loaders'])) {
+                return new JsonResponse([
+                    'items' => [],
+                    'platform' => $plat,
+                    'incompatible_reason' => 'This server runs ' . ucfirst($plat['platform']) . ' (' . $plat['family'] . '), which does not load Fabric/Forge/NeoForge/Quilt ' . $type . '.',
+                ]);
             }
-        } elseif ($type === 'modpacks') {
-            $facets[] = ['project_type:modpack'];
+            $facets[] = ['project_type:' . ($type === 'modpacks' ? 'modpack' : 'mod')];
             $facets[] = ['server_side:required', 'server_side:optional'];
-            if (in_array($loader, ['fabric', 'forge', 'neoforge', 'quilt'], true)) {
+            $allowedMods = array_map('strtolower', $plat['mod_loaders']);
+            if ($loader !== '' && in_array($loader, $allowedMods, true)) {
                 $facets[] = ['categories:' . $loader];
+            } else {
+                $facets[] = array_map(fn ($l) => 'categories:' . $l, $allowedMods);
             }
         } elseif ($type === 'addons') {
             $pt = $subkind === 'resourcepack' ? 'resourcepack' : 'datapack';
             $facets[] = ['project_type:' . $pt];
         } else {
+            if (empty($plat['supports_plugins']) || empty($plat['plugin_loaders'])) {
+                return new JsonResponse([
+                    'items' => [],
+                    'platform' => $plat,
+                    'incompatible_reason' => 'This server runs ' . ucfirst($plat['platform']) . ', which does not support plugins.',
+                ]);
+            }
             $facets[] = ['project_type:plugin'];
             $facets[] = ['server_side:required', 'server_side:optional'];
+            $facets[] = array_map(fn ($l) => 'categories:' . strtolower($l), $plat['plugin_loaders']);
         }
 
         $res = Http::timeout(10)
@@ -667,7 +699,7 @@ class CometMinecraftController extends ClientApiController
             'versions' => array_slice($h['versions'] ?? [], -4),
         ], $hits);
 
-        return new JsonResponse(['items' => $items]);
+        return new JsonResponse(['items' => $items, 'platform' => $plat]);
     }
 
     /**
@@ -687,9 +719,25 @@ class CometMinecraftController extends ClientApiController
             'subkind' => 'nullable|string|max:32',
         ]);
 
+        $plat = $this->mc->detectEggPlatform($server);
         $projectId = preg_replace('/[^a-zA-Z0-9_-]/', '', $data['project_id']);
         $type = $data['type'];
         $loaderPref = strtolower(trim((string) ($data['loader'] ?? '')));
+
+        $allowedLoaders = [];
+        if ($type === 'mods' || $type === 'modpacks') {
+            if (empty($plat['supports_mods']) || empty($plat['mod_loaders'])) {
+                return new JsonResponse(['error' => 'Your server egg (' . ucfirst($plat['platform']) . ') does not support ' . $type . '.'], 422);
+            }
+            $allowedLoaders = ($loaderPref !== '' && in_array($loaderPref, $plat['mod_loaders'], true))
+                ? [$loaderPref]
+                : $plat['mod_loaders'];
+        } elseif ($type === 'plugins') {
+            if (empty($plat['supports_plugins']) || empty($plat['plugin_loaders'])) {
+                return new JsonResponse(['error' => 'Your server egg (' . ucfirst($plat['platform']) . ') does not support plugins.'], 422);
+            }
+            $allowedLoaders = $plat['plugin_loaders'];
+        }
 
         $res = Http::timeout(12)
             ->withHeaders(['User-Agent' => 'CometNodes-Pterodactyl-Theme/1.0'])
@@ -704,7 +752,7 @@ class CometMinecraftController extends ClientApiController
 
         foreach ($versions as $ver) {
             $loaders = array_map('strtolower', $ver['loaders'] ?? []);
-            if ($loaderPref !== '' && count($loaders) > 0 && !in_array($loaderPref, $loaders, true)) {
+            if (count($allowedLoaders) > 0 && count($loaders) > 0 && !array_intersect($loaders, $allowedLoaders)) {
                 continue;
             }
             foreach ($ver['files'] ?? [] as $f) {
@@ -716,16 +764,10 @@ class CometMinecraftController extends ClientApiController
         }
 
         if (!$chosenFile) {
-            foreach ($versions[0]['files'] ?? [] as $f) {
-                if (!empty($f['url'])) {
-                    $chosenFile = $f;
-                    break;
-                }
-            }
-        }
-
-        if (!$chosenFile) {
-            return new JsonResponse(['error' => 'No downloadable file artifact in this release.'], 422);
+            $msg = count($allowedLoaders) > 0
+                ? ('No release compatible with your server egg (' . implode(', ', $allowedLoaders) . ').')
+                : 'No downloadable file artifact in this release.';
+            return new JsonResponse(['error' => $msg], 422);
         }
 
         $filename = basename($chosenFile['filename'] ?? ($projectId . '.jar'));
@@ -818,31 +860,33 @@ class CometMinecraftController extends ClientApiController
         $server->loadMissing(['variables', 'egg']);
         $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
         $currentJar = ($jarVar ? $jarVar->server_value : null) ?: 'server.jar';
+        $plat = $this->mc->detectEggPlatform($server);
 
         $versions = [];
         try {
-            if ($software === 'paper' || $software === 'velocity') {
+            if (in_array($software, ['paper', 'folia', 'velocity', 'waterfall'], true)) {
                 $res = Http::timeout(10)->get("https://api.papermc.io/v2/projects/{$software}");
                 $list = array_reverse($res->json('versions', []));
-                foreach (array_slice($list, 0, 24) as $v) {
-                    $versions[] = ['version' => (string) $v, 'label' => ucfirst($software) . ' ' . $v, 'channel' => 'release'];
+                $labelName = ucfirst($software);
+                foreach (array_slice($list, 0, 36) as $v) {
+                    $versions[] = ['version' => (string) $v, 'label' => $labelName . ' ' . $v, 'channel' => 'release'];
                 }
             } elseif ($software === 'purpur') {
                 $res = Http::timeout(10)->get('https://api.purpurmc.org/v2/purpur');
                 $list = array_reverse($res->json('versions', []));
-                foreach (array_slice($list, 0, 24) as $v) {
+                foreach (array_slice($list, 0, 36) as $v) {
                     $versions[] = ['version' => (string) $v, 'label' => 'Purpur ' . $v, 'channel' => 'release'];
                 }
             } elseif ($software === 'fabric') {
                 $res = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/game');
                 $list = array_values(array_filter($res->json() ?: [], fn ($x) => !empty($x['stable'])));
-                foreach (array_slice($list, 0, 24) as $x) {
+                foreach (array_slice($list, 0, 36) as $x) {
                     $versions[] = ['version' => (string) $x['version'], 'label' => 'Fabric ' . $x['version'], 'channel' => 'stable'];
                 }
             } else {
                 $res = Http::timeout(10)->get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
                 $list = array_values(array_filter($res->json('versions', []), fn ($x) => ($x['type'] ?? '') === 'release'));
-                foreach (array_slice($list, 0, 24) as $x) {
+                foreach (array_slice($list, 0, 36) as $x) {
                     $versions[] = ['version' => (string) $x['id'], 'label' => 'Vanilla ' . $x['id'], 'channel' => 'release', 'meta_url' => $x['url'] ?? ''];
                 }
             }
@@ -854,6 +898,7 @@ class CometMinecraftController extends ClientApiController
             'software' => $software,
             'current_jar' => $currentJar,
             'egg_name' => $server->egg ? $server->egg->name : 'Minecraft',
+            'platform' => $plat,
             'versions' => $versions,
         ]);
     }
@@ -869,7 +914,7 @@ class CometMinecraftController extends ClientApiController
         }
 
         $data = $request->validate([
-            'software' => 'required|string|in:paper,purpur,velocity,fabric,vanilla',
+            'software' => 'required|string|in:paper,purpur,folia,velocity,waterfall,fabric,vanilla',
             'version' => 'required|string|max:48',
             'meta_url' => 'nullable|string|max:400',
         ]);
@@ -878,7 +923,7 @@ class CometMinecraftController extends ClientApiController
         $version = $data['version'];
         $jarUrl = null;
 
-        if ($software === 'paper' || $software === 'velocity') {
+        if (in_array($software, ['paper', 'folia', 'velocity', 'waterfall'], true)) {
             $bRes = Http::timeout(10)->get("https://api.papermc.io/v2/projects/{$software}/versions/{$version}");
             $builds = $bRes->json('builds', []);
             if (empty($builds)) {
@@ -988,5 +1033,81 @@ class CometMinecraftController extends ClientApiController
         $this->fileRepository->setServer($server)->putContent('/server.properties', $updated);
 
         return new JsonResponse(['ok' => true, 'properties' => $this->mc->parseProperties($updated)]);
+    }
+
+    /**
+     * GET /api/client/servers/{server}/comet/icon
+     * Returns base64 PNG data URI for /server-icon.png if it exists.
+     */
+    public function getIcon(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.read', $server)) {
+            throw new HttpException(403, 'Missing file.read permission.');
+        }
+
+        try {
+            $raw = $this->fileRepository->setServer($server)->getContent('/server-icon.png');
+            if ($raw !== '' && str_starts_with($raw, "\x89PNG")) {
+                return new JsonResponse([
+                    'has_icon' => true,
+                    'data_url' => 'data:image/png;base64,' . base64_encode($raw),
+                ]);
+            }
+        } catch (\Throwable $ignored) {
+        }
+
+        return new JsonResponse(['has_icon' => false, 'data_url' => null]);
+    }
+
+    /**
+     * POST /api/client/servers/{server}/comet/icon
+     * Writes uploaded 64x64 PNG bytes directly to /server-icon.png.
+     */
+    public function saveIcon(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.create', $server) && !$request->user()->can('file.update', $server)) {
+            throw new HttpException(403, 'Missing file write permission.');
+        }
+
+        $data = $request->validate([
+            'icon_base64' => 'required|string|max:700000',
+        ]);
+
+        $raw = (string) $data['icon_base64'];
+        if (str_contains($raw, ',')) {
+            $raw = explode(',', $raw, 2)[1];
+        }
+        $bin = base64_decode($raw, true);
+        if ($bin === false || strlen($bin) < 24 || !str_starts_with($bin, "\x89PNG\r\n\x1a\n")) {
+            return new JsonResponse(['error' => 'Invalid PNG payload. Icon must be encoded as PNG.'], 422);
+        }
+
+        $this->fileRepository->setServer($server)->putContent('/server-icon.png', $bin);
+
+        return new JsonResponse([
+            'ok' => true,
+            'has_icon' => true,
+            'data_url' => 'data:image/png;base64,' . base64_encode($bin),
+        ]);
+    }
+
+    /**
+     * DELETE /api/client/servers/{server}/comet/icon
+     */
+    public function deleteIcon(Request $request, Server $server): JsonResponse
+    {
+        $this->ensureMinecraft($server);
+        if (!$request->user()->can('file.delete', $server)) {
+            throw new HttpException(403, 'Missing file.delete permission.');
+        }
+
+        try {
+            $this->fileRepository->setServer($server)->deleteFiles('/', ['server-icon.png']);
+        } catch (\Throwable $ignored) {
+        }
+
+        return new JsonResponse(['ok' => true, 'has_icon' => false, 'data_url' => null]);
     }
 }
