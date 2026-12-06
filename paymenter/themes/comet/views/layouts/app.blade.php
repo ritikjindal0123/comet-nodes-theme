@@ -17,7 +17,7 @@
     @livewireStyles
     @vite(['themes/default/js/app.js', 'themes/default/css/app.css'], 'default')
     @include('layouts.colors')
-    <link rel="stylesheet" href="/themes/comet/css/comet-paymenter.css?v=1.0.0">
+    <link rel="stylesheet" href="/themes/comet/css/comet-paymenter.css?v=1.1.0">
 
     @if (config('settings.favicon'))
     <link rel="icon" href="{{ Storage::url(config('settings.favicon')) }}">
@@ -68,14 +68,14 @@
     <canvas id="cm-pay-space" aria-hidden="true"></canvas>
 
     {!! hook('body') !!}
-    <x-navigation />
+    <x-navigation :sidebar="$sidebar ?? false" />
 
     <div class="w-full flex flex-grow relative z-10">
         @if (isset($sidebar) && $sidebar)
         <x-navigation.sidebar :title="$title ?? ''" />
         @endif
         <div class="{{ (isset($sidebar) && $sidebar) ? 'lg:ml-64 rtl:ml-0 rtl:lg:mr-64' : '' }} flex flex-col flex-grow min-w-0">
-            <main class="cm-pay-main {{ (isset($sidebar) && $sidebar) ? 'pt-20' : 'pt-24' }} grow">
+            <main class="cm-pay-main {{ (isset($sidebar) && $sidebar) ? 'cm-has-aside pt-20' : 'pt-24' }} grow">
                 {{ $slot }}
             </main>
             <x-notification />
@@ -88,7 +88,7 @@
     </div>
 
     @livewireScriptConfig
-    <script src="/themes/comet/js/comet-paymenter.js?v=1.0.0" defer></script>
+    <script src="/themes/comet/js/comet-paymenter.js?v=1.1.0" defer></script>
     {!! hook('footer') !!}
 </body>
 

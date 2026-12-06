@@ -1,19 +1,19 @@
+@props(['sidebar' => false])
 @php
     $hasClientLogo = !empty(config('settings.logo')) || !empty(config('settings.logo_dark'));
+    $hasSidebar = (bool) $sidebar || request()->routeIs('dashboard', 'services*', 'invoices*', 'tickets*', 'account*', 'client.account*');
 @endphp
 <nav class="cm-nav-wrap fixed top-0 left-0 right-0 z-40 px-3 sm:px-6 pt-3 pointer-events-none">
     <div
         x-data="{
-            slideOverOpen: false,
-            hasAside: !!document.getElementById('main-aside')
+            slideOverOpen: false
         }"
         x-init="$watch('slideOverOpen', value => { document.documentElement.style.overflow = value ? 'hidden' : '' })"
-        class="cm-nav-pill pointer-events-auto mx-auto transition-all duration-200"
-        :class="hasAside ? 'cm-nav-with-aside lg:ml-64' : 'max-w-[1380px]'"
+        class="cm-nav-pill pointer-events-auto mx-auto transition-all duration-200 {{ $hasSidebar ? 'cm-nav-with-aside lg:ml-64' : 'max-w-[1380px]' }}"
     >
         <div class="flex flex-row items-center justify-between h-14 px-4 sm:px-5">
             <div class="flex flex-row items-center gap-3 min-w-0">
-                @if(request()->routeIs('dashboard', 'services*', 'invoices*', 'tickets*', 'account*', 'client.account*'))
+                @if($hasSidebar)
                 <button
                     @click="slideOverOpen = !slideOverOpen"
                     class="w-9 h-9 flex lg:hidden items-center justify-center rounded-xl border border-[#1e222b] bg-[#141821] text-slate-200 hover:border-sky-400/50 transition shrink-0"
@@ -123,7 +123,7 @@
                     </div>
                 @endif
 
-                @if(!request()->routeIs('dashboard', 'services*', 'invoices*', 'tickets*', 'client.account*'))
+                @if(!$hasSidebar)
                 <button
                     @click="slideOverOpen = !slideOverOpen"
                     class="relative w-9 h-9 flex lg:hidden items-center justify-center rounded-xl border border-[#1e222b] bg-[#141821] text-slate-200 hover:border-sky-400/50 transition"

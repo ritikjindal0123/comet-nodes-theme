@@ -187,8 +187,10 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             @foreach($techItems as $tech)
             <div class="cm-tech-tile">
-                <span class="cm-tech-dot" style="background: {{ $tech['color'] }}; box-shadow: 0 0 12px {{ $tech['color'] }}55;"></span>
-                <span class="text-xs font-bold text-white mt-2">{{ $tech['label'] }}</span>
+                <span class="cm-tech-halo" style="border-color: {{ $tech['color'] }}38;">
+                    <span class="cm-tech-dot" style="background: {{ $tech['color'] }}; box-shadow: 0 0 12px {{ $tech['color'] }}77;"></span>
+                </span>
+                <span class="text-xs font-bold text-white mt-2.5">{{ $tech['label'] }}</span>
                 <span class="text-[10.5px] text-slate-500 mt-0.5">{{ $tech['sub'] }}</span>
             </div>
             @endforeach
