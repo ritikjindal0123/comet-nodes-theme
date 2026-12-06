@@ -6,9 +6,9 @@
     try {
         $paidInvoices = $user->invoices()->where('status', 'paid')->with(['items', 'currency'])->get();
         $cur = $paidInvoices->first()?->currency ?? \App\Models\Currency::first();
-        $sumTotal = $paidInvoices->sum(fn ($inv) => (float) ($inv->formattedItemsTotal->total ?? 0));
+        $sumTotal = $paidInvoices->sum(fn ($inv) => (float) ($inv->total ?? 0));
         if ($cur) {
-            $totalSpentFormatted = (new \App\Classes\Price(['price' => $sumTotal, 'currency' => $cur]))->format();
+            $totalSpentFormatted = (string) (new \App\Classes\Price(['price' => $sumTotal, 'currency' => $cur]));
         }
     } catch (\Throwable $ignored) {
     }

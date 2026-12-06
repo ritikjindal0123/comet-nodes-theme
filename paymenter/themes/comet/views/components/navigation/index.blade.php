@@ -13,7 +13,7 @@
     >
         <div class="flex flex-row items-center justify-between h-14 px-4 sm:px-5">
             <div class="flex flex-row items-center gap-3 min-w-0">
-                @if(request()->routeIs('dashboard', 'services*', 'invoices*', 'tickets*', 'client.account*'))
+                @if(request()->routeIs('dashboard', 'services*', 'invoices*', 'tickets*', 'account*', 'client.account*'))
                 <button
                     @click="slideOverOpen = !slideOverOpen"
                     class="w-9 h-9 flex lg:hidden items-center justify-center rounded-xl border border-[#1e222b] bg-[#141821] text-slate-200 hover:border-sky-400/50 transition shrink-0"

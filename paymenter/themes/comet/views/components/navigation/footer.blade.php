@@ -1,5 +1,17 @@
 @php
-    $footerCats = \App\Models\Category::whereNull('category_id')->take(4)->get();
+    try {
+        $footerCats = \App\Models\Category::whereNull('parent_id')
+            ->where(function ($query) {
+                $query->whereHas('children')->orWhereHas('products', function ($q) {
+                    $q->where('hidden', false);
+                });
+            })
+            ->orderBy('sort')
+            ->take(4)
+            ->get();
+    } catch (\Throwable $e) {
+        $footerCats = collect();
+    }
 @endphp
 <footer class="w-full mt-20 border-t border-[#1e222b] bg-[#0a0c10]/90 backdrop-blur-md">
     <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
