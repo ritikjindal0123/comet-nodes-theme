@@ -12,5 +12,6 @@ use Pterodactyl\Http\Controllers\Admin\CometThemeController;
 Route::group(['prefix' => 'comet'], function () {
     Route::get('/', [CometThemeController::class, 'index'])->name('admin.comet');
     Route::post('/', [CometThemeController::class, 'update'])->name('admin.comet.update');
+    Route::post('/cloudflare-test', [CometThemeController::class, 'testCloudflare'])->name('admin.comet.cf.test');
     Route::post('/reset', [CometThemeController::class, 'reset'])->name('admin.comet.reset');
 });

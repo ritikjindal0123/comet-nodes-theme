@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Pterodactyl\Http\Controllers\Api\Client\Servers\CometMinecraftController;
+use Pterodactyl\Http\Controllers\Api\Client\Servers\CometSubdomainController;
 
 /*
 |--------------------------------------------------------------------------
@@ -50,4 +51,10 @@ Route::group(['prefix' => 'comet'], function () {
     Route::get('/icon', [CometMinecraftController::class, 'getIcon']);
     Route::post('/icon', [CometMinecraftController::class, 'saveIcon']);
     Route::delete('/icon', [CometMinecraftController::class, 'deleteIcon']);
+
+    // Subdomain Manager (All servers — Cloudflare A/CNAME + automatic Game SRV)
+    Route::get('/subdomains', [CometSubdomainController::class, 'index']);
+    Route::get('/subdomains/check', [CometSubdomainController::class, 'check']);
+    Route::post('/subdomains', [CometSubdomainController::class, 'store']);
+    Route::delete('/subdomains/{recordId}', [CometSubdomainController::class, 'destroy']);
 });

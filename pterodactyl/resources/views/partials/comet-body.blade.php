@@ -67,4 +67,4 @@
 @endif
 
 <canvas id="cn-space-bg" aria-hidden="true"></canvas>
-<script src="/themes/comet/js/comet-panel.js?v=3.9.0" defer></script>
+<script src="/themes/comet/js/comet-panel.js?v=4.0.0" defer></script>
