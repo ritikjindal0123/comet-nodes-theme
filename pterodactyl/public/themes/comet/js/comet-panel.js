@@ -521,6 +521,14 @@
         return MC_FEATURE_KEYS.indexOf(k) !== -1 ? k : null;
     }
 
+    function getServerStageRoute() {
+        var s = parseServerRoute();
+        if (s) return s;
+        var mc = parseMcRootRoute();
+        if (mc && currentServerUuid) return { id: currentServerUuid, sub: mc };
+        return null;
+    }
+
     function navigateMcFeature(key, srvId) {
         if (srvId) {
             try { localStorage.setItem('cn_last_mc_srv', srvId); } catch (e) {}
@@ -1123,7 +1131,7 @@
             ws.onclose = function () {
                 if (activeWs === ws) {
                     activeWs = null;
-                    if (activeWsSrv === srvId && parseServerRoute() && parseServerRoute().id === srvId) {
+                    if (activeWsSrv === srvId && getServerStageRoute() && getServerStageRoute().id === srvId) {
                         setTimeout(function () { connectServerWebSocket(srvId); }, 2500);
                     }
                 }
@@ -1426,9 +1434,10 @@
     }
 
     function renderServerHeroAndTelemetry() {
-        var srvRoute = parseServerRoute();
+        var srvRoute = getServerStageRoute();
         if (!srvRoute || !user) return;
 
+        var topbar = document.getElementById('cn-live-topbar');
         var stage = document.getElementById('cn-server-stage');
         if (!stage) {
             stage = document.createElement('div');
@@ -1436,10 +1445,12 @@
             stage.className = 'cn-server-stage';
             stage.innerHTML = '<div id="cn-hero-slot"></div><div id="cn-metrics-slot"></div><div id="cn-console-slot"></div><div id="cn-charts-slot"></div>';
             var appEl = document.getElementById('app');
-            document.body.insertBefore(stage, appEl || null);
+            document.body.insertBefore(stage, (topbar && topbar.nextSibling) || appEl || null);
+        } else if (topbar && stage.previousElementSibling !== topbar) {
+            document.body.insertBefore(stage, topbar.nextSibling);
         }
 
-        var isConsoleOverview = (srvRoute.sub === 'console' && !activeMcTab);
+        var isConsoleOverview = (!parseMcRootRoute() && srvRoute.sub === 'console' && !activeMcTab);
         var conSlot = stage.querySelector('#cn-console-slot');
         if (isConsoleOverview && !conSlot.querySelector('.cn-console-card')) {
             conSlot.innerHTML =
@@ -1518,7 +1529,7 @@
     }
 
     function updateServerHeroAndTelemetry() {
-        var srvRoute = parseServerRoute();
+        var srvRoute = getServerStageRoute();
         var stage = document.getElementById('cn-server-stage');
         if (!srvRoute || !stage || !user) return;
 
@@ -1529,7 +1540,7 @@
         var stText = rawSt === 'running' ? 'Online' : (rawSt === 'starting' ? 'Starting' : (rawSt === 'stopping' ? 'Stopping' : 'Offline'));
         var rs = res.resources || {};
         var heroUrl = resolveBannerForEgg(meta.eggType, meta.eggName, meta.name);
-        var isConsoleOverview = (srvRoute.sub === 'console' && !activeMcTab);
+        var isConsoleOverview = (!parseMcRootRoute() && srvRoute.sub === 'console' && !activeMcTab);
 
         var cpuPct = rs.cpu_absolute != null ? Number(rs.cpu_absolute).toFixed(1) : '0.0';
         var cpuLimitNum = meta.limits && meta.limits.cpu ? Number(meta.limits.cpu) : 100;
@@ -1661,12 +1672,12 @@
     }
 
     function fetchServerLiveState() {
-        var srvRoute = parseServerRoute();
+        var srvRoute = getServerStageRoute();
         if (!srvRoute) return;
         // Avoid overwriting real-time 1s WebSocket telemetry with Redis-cached (20s stale) REST stats
         if (activeWs && activeWs.readyState === 1 && currentServerRes) return;
         api('/api/client/servers/' + srvRoute.id + '/resources').then(function (r) {
-            if (parseServerRoute() && parseServerRoute().id === srvRoute.id && r && r.attributes) {
+            if (getServerStageRoute() && getServerStageRoute().id === srvRoute.id && r && r.attributes) {
                 currentServerRes = r.attributes;
                 if (r.attributes.resources) pushTelemetryPoint(r.attributes.resources, false);
                 updateServerHeroAndTelemetry();
@@ -1695,13 +1706,15 @@
         activeSubpageKey = '';
         renderServerHeroAndTelemetry();
 
+        var stage = document.getElementById('cn-server-stage');
         var container = document.getElementById('cn-mc-drawer-panel');
         if (!container) {
             container = document.createElement('div');
             container.id = 'cn-mc-drawer-panel';
             container.className = 'cn-mc-drawer-panel';
-            var stage = document.getElementById('cn-server-stage');
             document.body.insertBefore(container, stage ? stage.nextSibling : null);
+        } else if (stage && container.previousElementSibling !== stage) {
+            document.body.insertBefore(container, stage.nextSibling);
         }
         mountMcFeatureInto(uuid, tab, container);
     }
@@ -4762,25 +4775,38 @@
 
     var uptimeTicker = null;
     var lastObservedPath = window.location.pathname;
-    var standaloneFeatureLoaded = '';
+    var mcFeatureLoaded = '';
 
-    function mountStandaloneMcPage(featureKey) {
+    function startServerPollingTimers() {
+        fetchServerLiveState();
+        if (serverResTimer) clearInterval(serverResTimer);
+        serverResTimer = setInterval(fetchServerLiveState, 2000);
+        if (uptimeTicker) clearInterval(uptimeTicker);
+        uptimeTicker = setInterval(function () {
+            var upEl = document.getElementById('cn-hero-uptime-val');
+            if (!upEl) return;
+            upEl.textContent = (currentServerRes && currentServerRes.current_state === 'running')
+                ? fmtUptime(getComputedUptimeMs())
+                : '0s';
+        }, 1000);
+    }
+
+    function mountMcRouteShell(featureKey) {
         if (!user) return;
-        document.body.classList.add('cn-mc-standalone');
+        activeMcTab = featureKey;
+        document.body.classList.add('cn-route-server', 'cn-mc-active');
+        document.body.classList.remove('cn-tab-console');
         hideStockServerClutter();
 
-        var stage = document.getElementById('cn-standalone-stage');
-        var alreadyMounted = !!stage && standaloneFeatureLoaded === (featureKey + '|' + (currentServerUuid || ''));
-        if (alreadyMounted) return;
-
-        if (!stage) {
-            stage = document.createElement('main');
-            stage.id = 'cn-standalone-stage';
-            stage.className = 'cn-standalone-stage';
-            var topbar = ensureTopbar();
-            document.body.insertBefore(stage, topbar ? topbar.nextSibling : document.body.firstChild);
+        if (currentServerUuid && currentIsMinecraft && currentServerMeta) {
+            var key = featureKey + '|' + currentServerUuid;
+            if (mcFeatureLoaded === key && document.getElementById('cn-mc-drawer-panel')) return;
+            mcFeatureLoaded = key;
+            ensureTopbar();
+            ensureDrawer(currentServerUuid);
+            openMcModule(currentServerUuid, featureKey);
+            return;
         }
-        stage.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">Loading ' + esc(featureKey) + ' workspace...</div></div>';
 
         var savedId = '';
         try { savedId = localStorage.getItem('cn_last_mc_srv') || ''; } catch (e) {}
@@ -4821,7 +4847,14 @@
             if (parseMcRootRoute() !== featureKey) return;
             var mcItems = resolved.mc || [];
             if (!mcItems.length) {
-                stage.innerHTML =
+                var emptyHost = document.getElementById('cn-mc-drawer-panel');
+                if (!emptyHost) {
+                    emptyHost = document.createElement('div');
+                    emptyHost.id = 'cn-mc-drawer-panel';
+                    emptyHost.className = 'cn-mc-drawer-panel';
+                    document.body.appendChild(emptyHost);
+                }
+                emptyHost.innerHTML =
                     '<div class="cn-sub-card">' +
                         '<div class="cn-sub-card-title">No Minecraft Servers Found</div>' +
                         '<div class="cn-mc-sub" style="margin:6px 0 12px;">Create or access a Minecraft server first to manage ' + esc(featureKey) + '.</div>' +
@@ -4856,53 +4889,28 @@
                 iconDataUrl: null,
                 limits: a.limits || {}
             };
-            standaloneFeatureLoaded = featureKey + '|' + srvId;
+            mcFeatureLoaded = featureKey + '|' + srvId;
+            api('/api/client/servers/' + srvId + '/comet/icon').then(function (ir) {
+                if (ir && ir.has_icon && ir.data_url && currentServerMeta && currentServerUuid === srvId) {
+                    currentServerMeta.iconDataUrl = ir.data_url;
+                    updateServerHeroAndTelemetry();
+                    var pre = document.getElementById('cn-mc-icon-prev');
+                    if (pre) pre.innerHTML = '<img src="' + esc(ir.data_url) + '" alt="Server Icon" />';
+                }
+            }).catch(function () {});
             ensureTopbar();
             ensureDrawer(srvId);
-
-            var featureTitles = {
-                players: 'Players Manager',
-                versions: 'Minecraft Versions',
-                plugins: 'Plugins Installer',
-                mods: 'Mods Browser',
-                modpacks: 'Modpacks Browser',
-                worlds: 'Worlds Manager',
-                addons: 'Addons & Packs',
-                properties: 'Server Properties'
-            };
-
-            var srvOpts = mcItems.map(function (x) {
-                var xa = x.attributes || {};
-                var xe = (resolved.eggs && resolved.eggs[xa.identifier]) || {};
-                return { value: xa.identifier, label: (xa.name || xa.identifier) + ' (' + (xe.egg_name || 'Minecraft') + ')' };
-            });
-
-            stage.innerHTML =
-                '<div class="cn-sub-summary">' +
-                    '<div style="display:flex;align-items:center;gap:12px;min-width:0;">' +
-                        '<div class="cn-ver-ico">' + (ICONS[featureKey] || ICONS.servers) + '</div>' +
-                        '<div><div class="cn-sub-card-title">' + esc(featureTitles[featureKey] || featureKey) + '</div>' +
-                        '<div class="cn-mc-sub">Dedicated module at <code>/' + esc(featureKey) + '</code> &bull; Server: <strong>' + esc(currentServerMeta.name) + '</strong></div></div>' +
-                    '</div>' +
-                    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                        (mcItems.length > 1 ? buildCustomSelectHtml('cn-mc-srv-switch', srvOpts, srvId, 'min-width:210px;') : '') +
-                        '<a href="/server/' + esc(srvId) + '" class="cn-btn" style="text-decoration:none;">Open Console &rarr;</a>' +
-                    '</div>' +
-                '</div>' +
-                '<div id="cn-standalone-slot"></div>';
-
-            bindCustomSelects(stage, function (sid, val) {
-                if (sid === 'cn-mc-srv-switch' && val && val !== srvId) {
-                    try { localStorage.setItem('cn_last_mc_srv', val); } catch (e) {}
-                    standaloneFeatureLoaded = '';
-                    mountStandaloneMcPage(featureKey);
-                }
-            });
-
-            var slot = document.getElementById('cn-standalone-slot');
-            mountMcFeatureInto(srvId, featureKey, slot);
+            openMcModule(srvId, featureKey);
+            startServerPollingTimers();
         }).catch(function (err) {
-            stage.innerHTML = '<div class="cn-sub-card"><div class="cn-mc-sub">' + esc(err.message || 'Failed to load servers') + '</div></div>';
+            var errHost = document.getElementById('cn-mc-drawer-panel');
+            if (!errHost) {
+                errHost = document.createElement('div');
+                errHost.id = 'cn-mc-drawer-panel';
+                errHost.className = 'cn-mc-drawer-panel';
+                document.body.appendChild(errHost);
+            }
+            errHost.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message || 'Failed to load servers') + '</div></div>';
         });
     }
 
@@ -4916,15 +4924,24 @@
         var isMcRoot = !!(mcRoot && user);
         var srvRoute = parseServerRoute();
         var isSrv = !!srvRoute;
-        var isConsoleTab = isSrv && srvRoute.sub === 'console' && !activeMcTab;
+        var isSrvShell = !!(isSrv || isMcRoot);
+        var isConsoleTab = isSrv && srvRoute.sub === 'console' && !activeMcTab && !isMcRoot;
         var isNativeSub = isSrv && !activeMcTab && NATIVE_SUBPAGES.indexOf(srvRoute.sub) !== -1;
+
+        if (!isMcRoot && mcFeatureLoaded) {
+            mcFeatureLoaded = '';
+            activeMcTab = null;
+            var mcHost = document.getElementById('cn-mc-drawer-panel');
+            if (mcHost) mcHost.remove();
+            isConsoleTab = isSrv && srvRoute.sub === 'console';
+        }
 
         document.body.classList.toggle('cn-panel-active', !!user);
         document.body.classList.toggle('cn-route-auth', isAuth);
         document.body.classList.toggle('cn-route-dashboard', isDash && !!user);
         document.body.classList.toggle('cn-route-account', isAcc && !!user);
-        document.body.classList.toggle('cn-route-server', isSrv && !!user);
-        document.body.classList.toggle('cn-mc-standalone', isMcRoot);
+        document.body.classList.toggle('cn-route-server', isSrvShell && !!user);
+        document.body.classList.toggle('cn-mc-active', isMcRoot || (isSrv && !!activeMcTab));
         document.body.classList.toggle('cn-tab-console', isConsoleTab);
         document.body.classList.toggle('cn-subpage-native', isNativeSub && !!user);
 
@@ -4938,11 +4955,6 @@
             var oldSub = document.getElementById('cn-subpage-slot');
             if (oldSub) oldSub.remove();
             activeSubpageKey = '';
-        }
-        if (!isMcRoot) {
-            var stEl = document.getElementById('cn-standalone-stage');
-            if (stEl) stEl.remove();
-            standaloneFeatureLoaded = '';
         }
 
         if (!isAuth) {
@@ -4959,13 +4971,14 @@
             var acc = document.getElementById('cn-live-account');
             if (acc) acc.remove();
         }
-        if (!isSrv && !isMcRoot) {
+        if (!isSrvShell) {
             closeServerWebSocket();
             currentServerUuid = null;
             currentIsMinecraft = false;
             currentServerMeta = null;
             currentServerRes = null;
             activeMcTab = null;
+            mcFeatureLoaded = '';
             consoleLogs = [];
             telemetrySamples = [];
             uptimeBaseMs = 0;
@@ -5023,7 +5036,7 @@
 
         var mcRoot = parseMcRootRoute();
         if (mcRoot && user) {
-            mountStandaloneMcPage(mcRoot);
+            mountMcRouteShell(mcRoot);
             return;
         }
 
@@ -5089,17 +5102,7 @@
                 ensureDrawer(srvRoute.id);
                 renderServerHeroAndTelemetry();
                 mountNativeSubpage(srvRoute.id, srvRoute.sub, true);
-                fetchServerLiveState();
-                if (serverResTimer) clearInterval(serverResTimer);
-                serverResTimer = setInterval(fetchServerLiveState, 2000);
-                if (uptimeTicker) clearInterval(uptimeTicker);
-                uptimeTicker = setInterval(function () {
-                    var upEl = document.getElementById('cn-hero-uptime-val');
-                    if (!upEl) return;
-                    upEl.textContent = (currentServerRes && currentServerRes.current_state === 'running')
-                        ? fmtUptime(getComputedUptimeMs())
-                        : '0s';
-                }, 1000);
+                startServerPollingTimers();
             });
         } else {
             ensureDrawer(srvRoute.id);

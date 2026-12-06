@@ -96,8 +96,7 @@ body.cn-route-account #app,
 body.cn-route-server.cn-tab-console #app,
 body.cn-route-auth.cn-auth-custom #app,
 body.cn-subpage-native #app,
-body.cn-mc-active #app,
-body.cn-mc-standalone #app {
+body.cn-mc-active #app {
     display: none !important;
 }
 
@@ -113,28 +112,14 @@ body.cn-route-auth [class*="Copyright"] {
     display: none !important;
 }
 
-/* Desktop Sidebar Reserve on Server Dashboard & Standalone Feature Pages (matches 260px sidebar) */
+/* Desktop Sidebar Reserve on Server Dashboard (matches 260px sidebar) */
 @media (min-width: 961px) {
-    body.cn-route-server,
-    body.cn-mc-standalone {
+    body.cn-route-server {
         padding-left: 260px !important;
     }
-    body.cn-route-server .cn-live-topbar,
-    body.cn-mc-standalone .cn-live-topbar {
+    body.cn-route-server .cn-live-topbar {
         left: 260px;
     }
-}
-
-.cn-standalone-stage {
-    max-width: 1140px;
-    margin: 22px auto 68px;
-    padding: 0 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-}
-@media (max-width: 600px) {
-    .cn-standalone-stage { padding: 0 14px; margin-top: 16px; }
 }
 
 /* Align React App inside Server Subpages cleanly right below Hero Card */
