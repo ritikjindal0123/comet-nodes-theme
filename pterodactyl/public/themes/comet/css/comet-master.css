@@ -2885,7 +2885,8 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     justify-content: center;
     flex-shrink: 0;
 }
-.cn-sw-ico svg { width: 24px; height: 24px; }
+.cn-sw-ico svg,
+.cn-sw-ico img { width: 26px; height: 26px; object-fit: contain; display: block; }
 
 .cn-ver-card {
     background: #111318;
@@ -2911,7 +2912,8 @@ body.cn-route-server.cn-tab-console #app [class*="PageContentBlock"] {
     justify-content: center;
     flex-shrink: 0;
 }
-.cn-ver-ico svg { width: 20px; height: 20px; }
+.cn-ver-ico svg,
+.cn-ver-ico img { width: 22px; height: 22px; object-fit: contain; display: block; }
 
 /* Subuser Avatar, Permission Groups & Activity Timeline */
 .cn-usr-avatar {

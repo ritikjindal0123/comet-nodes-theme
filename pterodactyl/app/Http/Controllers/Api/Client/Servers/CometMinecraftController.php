@@ -1097,30 +1097,62 @@ class CometMinecraftController extends ClientApiController
         $plat = $this->mc->detectEggPlatform($server);
 
         $versions = [];
+        $hdrs = ['User-Agent' => 'CometNodes-Pterodactyl-Theme/1.0'];
         try {
             if (in_array($software, ['paper', 'folia', 'velocity', 'waterfall'], true)) {
-                $res = Http::timeout(10)->get("https://api.papermc.io/v2/projects/{$software}");
-                $list = array_reverse($res->json('versions', []));
+                $res = Http::timeout(10)->withHeaders($hdrs)->get("https://fill.papermc.io/v3/projects/{$software}");
+                if (!$res->successful()) {
+                    return new JsonResponse(['error' => ucfirst($software) . ' Fill v3 API returned HTTP ' . $res->status()], 502);
+                }
+                $verGroups = $res->json('versions', []);
+                $stable = [];
+                $pre = [];
+                if (is_array($verGroups)) {
+                    foreach ($verGroups as $grpList) {
+                        if (!is_array($grpList)) {
+                            continue;
+                        }
+                        foreach ($grpList as $v) {
+                            $vs = (string) $v;
+                            if (str_contains($vs, '-rc') || str_contains($vs, '-pre') || str_contains($vs, '-SNAPSHOT')) {
+                                $pre[] = $vs;
+                            } else {
+                                $stable[] = $vs;
+                            }
+                        }
+                    }
+                }
+                $ordered = array_merge($stable, $pre);
                 $labelName = ucfirst($software);
-                foreach (array_slice($list, 0, 36) as $v) {
-                    $versions[] = ['version' => (string) $v, 'label' => $labelName . ' ' . $v, 'channel' => 'release'];
+                foreach (array_slice($ordered, 0, 56) as $v) {
+                    $isPre = str_contains($v, '-rc') || str_contains($v, '-pre') || str_contains($v, '-SNAPSHOT');
+                    $versions[] = ['version' => $v, 'label' => $labelName . ' ' . $v, 'channel' => $isPre ? 'beta' : 'release'];
                 }
             } elseif ($software === 'purpur') {
-                $res = Http::timeout(10)->get('https://api.purpurmc.org/v2/purpur');
+                $res = Http::timeout(10)->withHeaders($hdrs)->get('https://api.purpurmc.org/v2/purpur');
+                if (!$res->successful()) {
+                    return new JsonResponse(['error' => 'Purpur API returned HTTP ' . $res->status()], 502);
+                }
                 $list = array_reverse($res->json('versions', []));
-                foreach (array_slice($list, 0, 36) as $v) {
+                foreach (array_slice($list, 0, 56) as $v) {
                     $versions[] = ['version' => (string) $v, 'label' => 'Purpur ' . $v, 'channel' => 'release'];
                 }
             } elseif ($software === 'fabric') {
-                $res = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/game');
+                $res = Http::timeout(10)->withHeaders($hdrs)->get('https://meta.fabricmc.net/v2/versions/game');
+                if (!$res->successful()) {
+                    return new JsonResponse(['error' => 'Fabric Meta API returned HTTP ' . $res->status()], 502);
+                }
                 $list = array_values(array_filter($res->json() ?: [], fn ($x) => !empty($x['stable'])));
-                foreach (array_slice($list, 0, 36) as $x) {
+                foreach (array_slice($list, 0, 56) as $x) {
                     $versions[] = ['version' => (string) $x['version'], 'label' => 'Fabric ' . $x['version'], 'channel' => 'stable'];
                 }
             } else {
-                $res = Http::timeout(10)->get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+                $res = Http::timeout(10)->withHeaders($hdrs)->get('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
+                if (!$res->successful()) {
+                    return new JsonResponse(['error' => 'Mojang version manifest returned HTTP ' . $res->status()], 502);
+                }
                 $list = array_values(array_filter($res->json('versions', []), fn ($x) => ($x['type'] ?? '') === 'release'));
-                foreach (array_slice($list, 0, 36) as $x) {
+                foreach (array_slice($list, 0, 56) as $x) {
                     $versions[] = ['version' => (string) $x['id'], 'label' => 'Vanilla ' . $x['id'], 'channel' => 'release', 'meta_url' => $x['url'] ?? ''];
                 }
             }
@@ -1156,22 +1188,53 @@ class CometMinecraftController extends ClientApiController
         $software = $data['software'];
         $version = $data['version'];
         $jarUrl = null;
+        $hdrs = ['User-Agent' => 'CometNodes-Pterodactyl-Theme/1.0'];
 
         if (in_array($software, ['paper', 'folia', 'velocity', 'waterfall'], true)) {
-            $bRes = Http::timeout(10)->get("https://api.papermc.io/v2/projects/{$software}/versions/{$version}");
-            $builds = $bRes->json('builds', []);
-            if (empty($builds)) {
+            $bRes = Http::timeout(10)->withHeaders($hdrs)->get("https://fill.papermc.io/v3/projects/{$software}/versions/{$version}/builds");
+            if (!$bRes->successful()) {
+                return new JsonResponse(['error' => 'Failed to fetch ' . ucfirst($software) . ' builds (HTTP ' . $bRes->status() . ').'], 502);
+            }
+            $builds = $bRes->json();
+            if (!is_array($builds) || empty($builds)) {
                 return new JsonResponse(['error' => 'No builds available for ' . $version], 404);
             }
-            $build = (int) end($builds);
-            $jarUrl = "https://api.papermc.io/v2/projects/{$software}/versions/{$version}/builds/{$build}/downloads/{$software}-{$version}-{$build}.jar";
+            $chosen = null;
+            foreach ($builds as $b) {
+                if (strtoupper((string) ($b['channel'] ?? '')) === 'STABLE' && !empty($b['downloads'])) {
+                    $chosen = $b;
+                    break;
+                }
+            }
+            if (!$chosen) {
+                $chosen = $builds[0];
+            }
+            $downloads = $chosen['downloads'] ?? [];
+            $dl = $downloads['server:default'] ?? (is_array($downloads) ? reset($downloads) : null);
+            $jarUrl = is_array($dl) ? ($dl['url'] ?? null) : null;
         } elseif ($software === 'purpur') {
             $jarUrl = "https://api.purpurmc.org/v2/purpur/{$version}/latest/download";
         } elseif ($software === 'fabric') {
-            $lRes = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/loader');
-            $iRes = Http::timeout(10)->get('https://meta.fabricmc.net/v2/versions/installer');
-            $loaderVer = $lRes->json('0.version');
-            $instVer = $iRes->json('0.version');
+            $lRes = Http::timeout(10)->withHeaders($hdrs)->get('https://meta.fabricmc.net/v2/versions/loader');
+            $iRes = Http::timeout(10)->withHeaders($hdrs)->get('https://meta.fabricmc.net/v2/versions/installer');
+            $loaders = $lRes->json() ?: [];
+            $installers = $iRes->json() ?: [];
+            $loaderVer = null;
+            foreach ($loaders as $l) {
+                if (!empty($l['stable']) && !empty($l['version'])) {
+                    $loaderVer = $l['version'];
+                    break;
+                }
+            }
+            $loaderVer = $loaderVer ?: ($loaders[0]['version'] ?? null);
+            $instVer = null;
+            foreach ($installers as $ins) {
+                if (!empty($ins['stable']) && !empty($ins['version'])) {
+                    $instVer = $ins['version'];
+                    break;
+                }
+            }
+            $instVer = $instVer ?: ($installers[0]['version'] ?? null);
             if (!$loaderVer || !$instVer) {
                 return new JsonResponse(['error' => 'Unable to resolve Fabric loader version.'], 502);
             }

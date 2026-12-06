@@ -50,6 +50,7 @@ mkdir -p "${PTERO_DIR}/app/Services" \
          "${PTERO_DIR}/resources/views/layouts" \
          "${PTERO_DIR}/public/themes/comet/css" \
          "${PTERO_DIR}/public/themes/comet/js" \
+         "${PTERO_DIR}/public/themes/comet/assets/eggs" \
          "${PTERO_DIR}/public/themes/comet/uploads"
 
 cp "${SCRIPT_DIR}/app/Services/CometMinecraftHelper.php" "${PTERO_DIR}/app/Services/"
@@ -65,6 +66,7 @@ cp "${SCRIPT_DIR}/resources/views/partials/comet-body.blade.php" "${PTERO_DIR}/r
 cp "${SCRIPT_DIR}/resources/views/layouts/comet-admin-nav.blade.php" "${PTERO_DIR}/resources/views/layouts/"
 cp "${SCRIPT_DIR}/public/themes/comet/css/comet-master.css" "${PTERO_DIR}/public/themes/comet/css/"
 cp "${SCRIPT_DIR}/public/themes/comet/js/comet-panel.js" "${PTERO_DIR}/public/themes/comet/js/"
+cp "${SCRIPT_DIR}/public/themes/comet/assets/eggs/"* "${PTERO_DIR}/public/themes/comet/assets/eggs/"
 
 echo "==> Patching routes & Blade layouts idempotently ..."
 python3 - "${PTERO_DIR}" << 'PYEOF'

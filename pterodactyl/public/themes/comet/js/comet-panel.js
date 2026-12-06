@@ -266,7 +266,27 @@
         return 'generic';
     }
 
+    function getEggBrandLogoHtml(txt) {
+        var s = String(txt || '').toLowerCase();
+        var map = [
+            { rx: /\bpurpur\b/, src: '/themes/comet/assets/eggs/purpur.svg?v=3.5.0', alt: 'Purpur' },
+            { rx: /\bfolia\b/, src: '/themes/comet/assets/eggs/folia.svg?v=3.5.0', alt: 'Folia' },
+            { rx: /\bvelocity\b/, src: '/themes/comet/assets/eggs/velocity.svg?v=3.5.0', alt: 'Velocity' },
+            { rx: /\bwaterfall\b/, src: '/themes/comet/assets/eggs/waterfall.svg?v=3.5.0', alt: 'Waterfall' },
+            { rx: /\bfabric\b/, src: '/themes/comet/assets/eggs/fabric.png?v=3.5.0', alt: 'Fabric' },
+            { rx: /\bpaper\b/, src: '/themes/comet/assets/eggs/paper.svg?v=3.5.0', alt: 'Paper' }
+        ];
+        for (var i = 0; i < map.length; i++) {
+            if (map[i].rx.test(s)) {
+                return '<img src="' + map[i].src + '" alt="' + map[i].alt + '" style="width:24px;height:24px;object-fit:contain;border-radius:0;image-rendering:auto;" />';
+            }
+        }
+        return '';
+    }
+
     function getEggBadgeSvg(eggType, eggName, srvName) {
+        var brandImg = getEggBrandLogoHtml((eggName || '') + ' ' + (srvName || ''));
+        if (brandImg) return brandImg;
         var eff = resolveEffectiveEggType(eggType, eggName, srvName);
         if (eff === 'minecraft') {
             return '<svg viewBox="0 0 32 32" fill="none">' +
@@ -2121,37 +2141,37 @@
         {
             id: 'paper', name: 'Paper', category: 'Plugins', badge: 'green',
             desc: 'High-performance Spigot fork with full Bukkit/Paper plugin support.',
-            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
+            icon: '<img src="/themes/comet/assets/eggs/paper.svg?v=3.5.0" alt="Paper" />'
         },
         {
             id: 'purpur', name: 'Purpur', category: 'Plugins', badge: 'purple',
             desc: 'Drop-in Paper fork packed with gameplay tweaks & optimization.',
-            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#c084fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>'
+            icon: '<img src="/themes/comet/assets/eggs/purpur.svg?v=3.5.0" alt="Purpur" />'
         },
         {
             id: 'folia', name: 'Folia', category: 'Plugins', badge: 'cyan',
             desc: 'Regionized multithreaded Paper server for massive player counts.',
-            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66L12 14l4-2 2-6z"/><path d="M2 22c3-5 7-8 15-10"/></svg>'
+            icon: '<img src="/themes/comet/assets/eggs/folia.svg?v=3.5.0" alt="Folia" />'
         },
         {
             id: 'fabric', name: 'Fabric', category: 'Mods', badge: 'amber',
             desc: 'Lightweight modular modding toolchain with fast MC release support.',
-            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>'
+            icon: '<img src="/themes/comet/assets/eggs/fabric.png?v=3.5.0" alt="Fabric" />'
         },
         {
             id: 'vanilla', name: 'Vanilla', category: 'Vanilla', badge: '',
             desc: 'Official unmodified Mojang dedicated server JAR.',
-            icon: '<svg viewBox="0 0 32 32" fill="none"><polygon points="16,4 28,10 16,16 4,10" fill="#59b842"/><polygon points="4,10 16,16 16,28 4,22" fill="#7c5438"/><polygon points="16,16 28,10 28,22 16,28" fill="#5a3b26"/></svg>'
+            icon: '<svg viewBox="0 0 32 32" fill="none"><polygon points="16,3 29,9 16,15 3,9" fill="#59b842"/><polygon points="3,9 16,15 16,29 3,23" fill="#7c5438"/><polygon points="16,15 29,9 29,23 16,29" fill="#5a3b26"/><polygon points="3,9 16,15 16,18 3,12" fill="#469933"/><polygon points="16,15 29,9 29,12 16,18" fill="#377828"/></svg>'
         },
         {
             id: 'velocity', name: 'Velocity', category: 'Proxy', badge: 'cyan',
             desc: 'Modern high-throughput PaperMC proxy network forwarding server.',
-            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+            icon: '<img src="/themes/comet/assets/eggs/velocity.svg?v=3.5.0" alt="Velocity" />'
         },
         {
             id: 'waterfall', name: 'Waterfall', category: 'Proxy', badge: '',
             desc: 'Legacy BungeeCord-compatible proxy fork for older networks.',
-            icon: '<svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>'
+            icon: '<img src="/themes/comet/assets/eggs/waterfall.svg?v=3.5.0" alt="Waterfall" />'
         }
     ];
 
@@ -2388,36 +2408,38 @@
             api('/api/client/servers/' + uuid + '/comet/versions?software=' + encodeURIComponent(swObj.id)).then(function (data) {
                 var list = data.versions || [];
 
+                container.innerHTML =
+                    '<div class="cn-sub-summary">' +
+                        '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
+                            '<button type="button" class="cn-btn" id="cn-ver-back">&larr; Eggs</button>' +
+                            '<div class="cn-ver-ico">' + swObj.icon + '</div>' +
+                            '<div><div class="cn-sub-card-title">' + esc(swObj.name) + ' Versions <span class="cn-badge ' + swObj.badge + '">' + esc(swObj.category) + '</span></div>' +
+                            '<div class="cn-mc-sub">Target JAR: <code>/' + esc(data.current_jar || 'server.jar') + '</code> &bull; <span id="cn-ver-count">' + list.length + '</span> builds</div></div>' +
+                        '</div>' +
+                        '<input type="text" id="cn-ver-search" class="cn-field-input" style="max-width:220px;" value="' + esc(verQuery) + '" placeholder="Filter version (e.g. 1.21)..." />' +
+                    '</div>' +
+                    '<div class="cn-mc-card-grid" id="cn-ver-cards"></div>';
+
                 function drawList() {
+                    var cardsEl = container.querySelector('#cn-ver-cards');
+                    var cntEl = container.querySelector('#cn-ver-count');
+                    if (!cardsEl) return;
                     var q = verQuery.trim().toLowerCase();
                     var filtered = list.filter(function (v) { return !q || v.label.toLowerCase().indexOf(q) !== -1 || v.version.toLowerCase().indexOf(q) !== -1; });
+                    if (cntEl) cntEl.textContent = filtered.length;
 
-                    container.innerHTML =
-                        '<div class="cn-sub-summary">' +
-                            '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">' +
-                                '<button type="button" class="cn-btn" id="cn-ver-back">&larr; Eggs</button>' +
+                    cardsEl.innerHTML = filtered.length ? filtered.map(function (v) {
+                        return '<div class="cn-ver-card">' +
+                            '<div class="cn-ver-left">' +
                                 '<div class="cn-ver-ico">' + swObj.icon + '</div>' +
-                                '<div><div class="cn-sub-card-title">' + esc(swObj.name) + ' Versions <span class="cn-badge ' + swObj.badge + '">' + esc(swObj.category) + '</span></div>' +
-                                '<div class="cn-mc-sub">Target JAR: <code>/' + esc(data.current_jar || 'server.jar') + '</code> &bull; ' + filtered.length + ' builds</div></div>' +
+                                '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(v.label) + ' <span class="cn-badge cyan">' + esc(v.channel || 'release') + '</span></div>' +
+                                '<div class="cn-mc-sub">Installs to /' + esc(data.current_jar || 'server.jar') + '</div></div>' +
                             '</div>' +
-                            '<input type="text" id="cn-ver-search" class="cn-field-input" style="max-width:220px;" value="' + esc(verQuery) + '" placeholder="Filter version (e.g. 1.21)..." />' +
-                        '</div>' +
-                        '<div class="cn-mc-card-grid">' +
-                            (filtered.length ? filtered.map(function (v) {
-                                return '<div class="cn-ver-card">' +
-                                    '<div class="cn-ver-left">' +
-                                        '<div class="cn-ver-ico">' + swObj.icon + '</div>' +
-                                        '<div class="cn-mc-meta"><div class="cn-mc-title">' + esc(v.label) + ' <span class="cn-badge cyan">' + esc(v.channel || 'release') + '</span></div>' +
-                                        '<div class="cn-mc-sub">Installs to /' + esc(data.current_jar || 'server.jar') + '</div></div>' +
-                                    '</div>' +
-                                    '<button type="button" class="cn-btn light act-ver" data-ver="' + esc(v.version) + '" data-meta="' + esc(v.meta_url || '') + '">Install</button>' +
-                                '</div>';
-                            }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No versions matched "' + esc(verQuery) + '".</div></div>') +
+                            '<button type="button" class="cn-btn light act-ver" data-ver="' + esc(v.version) + '" data-meta="' + esc(v.meta_url || '') + '">Install</button>' +
                         '</div>';
+                    }).join('') : '<div class="cn-mc-card"><div class="cn-mc-sub">No versions matched "' + esc(verQuery) + '".</div></div>';
 
-                    container.querySelector('#cn-ver-back').onclick = function () { viewMode = 'eggs'; renderEggsGrid(); };
-                    container.querySelector('#cn-ver-search').oninput = function (e) { verQuery = e.target.value; drawList(); };
-                    container.querySelectorAll('.act-ver').forEach(function (b) {
+                    cardsEl.querySelectorAll('.act-ver').forEach(function (b) {
                         b.onclick = function () {
                             var ver = b.getAttribute('data-ver');
                             var metaUrl = b.getAttribute('data-meta') || '';
@@ -2439,6 +2461,8 @@
                         };
                     });
                 }
+                container.querySelector('#cn-ver-back').onclick = function () { viewMode = 'eggs'; renderEggsGrid(); };
+                container.querySelector('#cn-ver-search').oninput = function (e) { verQuery = e.target.value; drawList(); };
                 drawList();
             }).catch(function (err) {
                 container.innerHTML = '<div class="cn-mc-card"><div class="cn-mc-sub">' + esc(err.message) + '</div>' +
