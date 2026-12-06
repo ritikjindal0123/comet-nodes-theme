@@ -3,11 +3,220 @@
 namespace Pterodactyl\Services;
 
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 use Pterodactyl\Models\Server;
 use Pterodactyl\Repositories\Wings\DaemonFileRepository;
+use Pterodactyl\Contracts\Repository\SettingsRepositoryInterface;
 
 class CometMinecraftHelper
 {
+    private ?array $overrideCache = null;
+
+    /**
+     * Load persisted per-server engine overrides (keyed by server UUID).
+     */
+    private function loadPlatformOverrides(): array
+    {
+        if ($this->overrideCache !== null) {
+            return $this->overrideCache;
+        }
+        try {
+            $raw = app(SettingsRepositoryInterface::class)->get('settings::comet:server_platforms', '{}');
+            $decoded = json_decode((string) $raw, true);
+            $this->overrideCache = is_array($decoded) ? $decoded : [];
+        } catch (\Throwable $ignored) {
+            $this->overrideCache = [];
+        }
+        return $this->overrideCache;
+    }
+
+    /**
+     * Return valid saved software override for a server (auto-invalidates if admin changes egg_id).
+     */
+    public function getServerPlatformOverride(Server $server): ?array
+    {
+        $map = $this->loadPlatformOverrides();
+        $entry = $map[$server->uuid] ?? null;
+        if (!is_array($entry) || empty($entry['software'])) {
+            return null;
+        }
+        if (isset($entry['egg_id']) && (int) $entry['egg_id'] !== (int) $server->egg_id) {
+            return null;
+        }
+        return $entry;
+    }
+
+    /**
+     * Persist detected or user-installed Minecraft engine software & version for a server.
+     */
+    public function setServerPlatformOverride(Server $server, string $software, ?string $version = null): void
+    {
+        $sw = Str::lower(trim($software));
+        if ($sw === '') {
+            return;
+        }
+        $map = $this->loadPlatformOverrides();
+        $map[$server->uuid] = [
+            'software' => $sw,
+            'version' => $version ?: ($map[$server->uuid]['version'] ?? null),
+            'egg_id' => (int) $server->egg_id,
+            'updated_at' => time(),
+        ];
+        $this->overrideCache = $map;
+        try {
+            app(SettingsRepositoryInterface::class)->set('settings::comet:server_platforms', json_encode($map));
+        } catch (\Throwable $ignored) {
+        }
+    }
+
+    /**
+     * Normalized platform metadata & Modrinth loader compatibility map.
+     */
+    public function platformProfile(string $platform): array
+    {
+        $p = Str::lower(trim($platform));
+        $profiles = [
+            'velocity' => ['display_name' => 'Velocity', 'family' => 'proxy', 'plugin_loaders' => ['velocity'], 'mod_loaders' => []],
+            'waterfall' => ['display_name' => 'Waterfall', 'family' => 'proxy', 'plugin_loaders' => ['bungeecord', 'waterfall'], 'mod_loaders' => []],
+            'bungeecord' => ['display_name' => 'BungeeCord', 'family' => 'proxy', 'plugin_loaders' => ['bungeecord', 'waterfall'], 'mod_loaders' => []],
+            'neoforge' => ['display_name' => 'NeoForge', 'family' => 'mods', 'plugin_loaders' => [], 'mod_loaders' => ['neoforge']],
+            'forge' => ['display_name' => 'Forge', 'family' => 'mods', 'plugin_loaders' => [], 'mod_loaders' => ['forge']],
+            'arclight' => ['display_name' => 'Arclight', 'family' => 'hybrid', 'plugin_loaders' => ['paper', 'spigot', 'bukkit'], 'mod_loaders' => ['forge']],
+            'mohist' => ['display_name' => 'Mohist', 'family' => 'hybrid', 'plugin_loaders' => ['paper', 'spigot', 'bukkit'], 'mod_loaders' => ['forge']],
+            'quilt' => ['display_name' => 'Quilt', 'family' => 'mods', 'plugin_loaders' => [], 'mod_loaders' => ['quilt', 'fabric']],
+            'fabric' => ['display_name' => 'Fabric', 'family' => 'mods', 'plugin_loaders' => [], 'mod_loaders' => ['fabric']],
+            'folia' => ['display_name' => 'Folia', 'family' => 'plugins', 'plugin_loaders' => ['folia', 'paper'], 'mod_loaders' => []],
+            'purpur' => ['display_name' => 'Purpur', 'family' => 'plugins', 'plugin_loaders' => ['purpur', 'paper', 'spigot', 'bukkit'], 'mod_loaders' => []],
+            'pufferfish' => ['display_name' => 'Pufferfish', 'family' => 'plugins', 'plugin_loaders' => ['paper', 'spigot', 'bukkit'], 'mod_loaders' => []],
+            'spigot' => ['display_name' => 'Spigot', 'family' => 'plugins', 'plugin_loaders' => ['spigot', 'bukkit', 'paper'], 'mod_loaders' => []],
+            'bedrock' => ['display_name' => 'Bedrock', 'family' => 'bedrock', 'plugin_loaders' => [], 'mod_loaders' => []],
+            'vanilla' => ['display_name' => 'Vanilla', 'family' => 'vanilla', 'plugin_loaders' => [], 'mod_loaders' => []],
+            'paper' => ['display_name' => 'Paper', 'family' => 'plugins', 'plugin_loaders' => ['paper', 'purpur', 'spigot', 'bukkit', 'folia'], 'mod_loaders' => []],
+        ];
+
+        $cfg = $profiles[$p] ?? $profiles['paper'];
+        $resolved = isset($profiles[$p]) ? $p : 'paper';
+
+        return [
+            'platform' => $resolved,
+            'display_name' => $cfg['display_name'],
+            'family' => $cfg['family'],
+            'supports_plugins' => count($cfg['plugin_loaders']) > 0,
+            'supports_mods' => count($cfg['mod_loaders']) > 0,
+            'supports_addons' => ($cfg['family'] !== 'proxy' && $cfg['family'] !== 'bedrock'),
+            'plugin_loaders' => $cfg['plugin_loaders'],
+            'mod_loaders' => $cfg['mod_loaders'],
+        ];
+    }
+
+    /**
+     * Return user-visible engine/egg name (reflecting software switched via Versions installer).
+     */
+    public function effectiveEggName(Server $server): string
+    {
+        $override = $this->getServerPlatformOverride($server);
+        if ($override) {
+            $prof = $this->platformProfile((string) $override['software']);
+            if (!empty($override['version']) && $prof['platform'] === 'vanilla') {
+                return 'Vanilla Minecraft';
+            }
+            return $prof['display_name'];
+        }
+        return $server->egg ? (string) $server->egg->name : 'Server';
+    }
+
+    /**
+     * Inspect root files on Wings when no override exists yet (detects Paper/Purpur/Folia/Fabric/Velocity switched earlier).
+     */
+    public function syncPlatformFromFiles(DaemonFileRepository $fileRepo, Server $server): void
+    {
+        if ($this->getServerPlatformOverride($server) !== null) {
+            return;
+        }
+        $probeKey = 'comet_plat_probe:' . $server->uuid;
+        if (Cache::get($probeKey)) {
+            return;
+        }
+        Cache::put($probeKey, 1, 45);
+
+        try {
+            $repo = $fileRepo->setServer($server);
+            $entries = $repo->getDirectory('/');
+            if (!is_array($entries)) {
+                return;
+            }
+            $names = [];
+            foreach ($entries as $e) {
+                if (!empty($e['name'])) {
+                    $names[Str::lower((string) $e['name'])] = $e;
+                }
+            }
+
+            $detected = null;
+            $version = null;
+
+            if (isset($names['version_history.json'])) {
+                try {
+                    $vh = json_decode($repo->getContent('/version_history.json'), true);
+                    $cur = Str::lower((string) ($vh['currentVersion'] ?? ''));
+                    if (Str::contains($cur, 'folia')) {
+                        $detected = 'folia';
+                    } elseif (Str::contains($cur, 'purpur')) {
+                        $detected = 'purpur';
+                    } elseif (Str::contains($cur, 'pufferfish')) {
+                        $detected = 'pufferfish';
+                    } elseif (Str::contains($cur, 'paper')) {
+                        $detected = 'paper';
+                    }
+                    if (preg_match('/(\d+\.\d+(?:\.\d+)?)/', (string) ($vh['currentVersion'] ?? ''), $vm)) {
+                        $version = $vm[1];
+                    }
+                } catch (\Throwable $ignored) {
+                }
+            }
+
+            if (!$detected) {
+                if (isset($names['velocity.toml'])) {
+                    $detected = 'velocity';
+                } elseif (isset($names['waterfall.yml'])) {
+                    $detected = 'waterfall';
+                } elseif (isset($names['purpur.yml'])) {
+                    $detected = 'purpur';
+                } elseif (isset($names['folia.yml'])) {
+                    $detected = 'folia';
+                } elseif (isset($names['paper.yml']) || isset($names['paper-global.yml'])) {
+                    $detected = 'paper';
+                } elseif (isset($names['config']) && empty($names['config']['file'])) {
+                    try {
+                        $cfgEntries = $repo->getDirectory('/config');
+                        if (is_array($cfgEntries)) {
+                            foreach ($cfgEntries as $ce) {
+                                $cn = Str::lower((string) ($ce['name'] ?? ''));
+                                if ($cn === 'paper-global.yml' || $cn === 'paper-world-defaults.yml') {
+                                    $detected = 'paper';
+                                    break;
+                                }
+                            }
+                        }
+                    } catch (\Throwable $ignored) {
+                    }
+                }
+            }
+
+            if (!$detected) {
+                if (isset($names['.fabric'])) {
+                    $detected = 'fabric';
+                } elseif (isset($names['spigot.yml']) || isset($names['bukkit.yml']) || isset($names['plugins'])) {
+                    $detected = 'paper';
+                }
+            }
+
+            if ($detected) {
+                $this->setServerPlatformOverride($server, $detected, $version);
+            }
+        } catch (\Throwable $ignored) {
+        }
+    }
     /**
      * Strictly determine whether the given server runs a Minecraft Egg.
      * Discord bots, Node.js, Python, Voice, Databases, etc. return false.
@@ -99,6 +308,11 @@ class CometMinecraftHelper
      */
     public function detectEggPlatform(Server $server): array
     {
+        $override = $this->getServerPlatformOverride($server);
+        if ($override) {
+            return $this->platformProfile((string) $override['software']);
+        }
+
         $server->loadMissing(['egg', 'nest', 'variables']);
         $jarVar = $server->variables->firstWhere('env_variable', 'SERVER_JARFILE');
         $jarName = Str::lower((string) (($jarVar ? $jarVar->server_value : null) ?: ''));
@@ -114,74 +328,33 @@ class CometMinecraftHelper
         }
 
         $platform = 'paper';
-        $family = 'plugins';
-        $pluginLoaders = ['paper', 'purpur', 'spigot', 'bukkit', 'folia'];
-        $modLoaders = [];
-
         if (Str::contains($haystack, ['velocity'])) {
             $platform = 'velocity';
-            $family = 'proxy';
-            $pluginLoaders = ['velocity'];
         } elseif (Str::contains($haystack, ['waterfall', 'bungeecord', 'bungee'])) {
             $platform = Str::contains($haystack, 'waterfall') ? 'waterfall' : 'bungeecord';
-            $family = 'proxy';
-            $pluginLoaders = ['bungeecord', 'waterfall'];
         } elseif (Str::contains($haystack, ['neoforge'])) {
             $platform = 'neoforge';
-            $family = 'mods';
-            $pluginLoaders = [];
-            $modLoaders = ['neoforge'];
         } elseif (Str::contains($haystack, ['forge', 'mohist', 'arclight'])) {
-            $isHybrid = Str::contains($haystack, ['mohist', 'arclight']);
-            $platform = $isHybrid ? (Str::contains($haystack, 'arclight') ? 'arclight' : 'mohist') : 'forge';
-            $family = $isHybrid ? 'hybrid' : 'mods';
-            $pluginLoaders = $isHybrid ? ['paper', 'spigot', 'bukkit'] : [];
-            $modLoaders = ['forge'];
+            $platform = Str::contains($haystack, 'arclight') ? 'arclight' : (Str::contains($haystack, 'mohist') ? 'mohist' : 'forge');
         } elseif (Str::contains($haystack, ['quilt'])) {
             $platform = 'quilt';
-            $family = 'mods';
-            $pluginLoaders = [];
-            $modLoaders = ['quilt', 'fabric'];
         } elseif (Str::contains($haystack, ['fabric'])) {
             $platform = 'fabric';
-            $family = 'mods';
-            $pluginLoaders = [];
-            $modLoaders = ['fabric'];
         } elseif (Str::contains($haystack, ['folia'])) {
             $platform = 'folia';
-            $family = 'plugins';
-            $pluginLoaders = ['folia', 'paper'];
         } elseif (Str::contains($haystack, ['purpur'])) {
             $platform = 'purpur';
-            $family = 'plugins';
-            $pluginLoaders = ['purpur', 'paper', 'spigot', 'bukkit'];
         } elseif (Str::contains($haystack, ['pufferfish'])) {
             $platform = 'pufferfish';
-            $family = 'plugins';
-            $pluginLoaders = ['paper', 'spigot', 'bukkit'];
         } elseif (Str::contains($haystack, ['spigot', 'bukkit', 'craftbukkit'])) {
             $platform = 'spigot';
-            $family = 'plugins';
-            $pluginLoaders = ['spigot', 'bukkit', 'paper'];
         } elseif (Str::contains($haystack, ['bedrock', 'pocketmine', 'nukkit'])) {
             $platform = 'bedrock';
-            $family = 'bedrock';
-            $pluginLoaders = [];
         } elseif (Str::contains($haystack, ['vanilla']) && !Str::contains($haystack, ['paper', 'purpur', 'spigot', 'fabric', 'forge'])) {
             $platform = 'vanilla';
-            $family = 'vanilla';
-            $pluginLoaders = [];
         }
 
-        return [
-            'platform' => $platform,
-            'family' => $family,
-            'supports_plugins' => count($pluginLoaders) > 0,
-            'supports_mods' => count($modLoaders) > 0,
-            'supports_addons' => ($family !== 'proxy' && $family !== 'bedrock'),
-            'plugin_loaders' => $pluginLoaders,
-            'mod_loaders' => $modLoaders,
-        ];
+        return $this->platformProfile($platform);
     }
 
     /**

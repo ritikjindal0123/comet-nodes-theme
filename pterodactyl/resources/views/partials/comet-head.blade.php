@@ -26,7 +26,7 @@
 <link rel="icon" type="{{ $cometFavMime }}" sizes="any" href="{{ $cometFavicon }}" data-comet-fav="1" />
 <link rel="shortcut icon" type="{{ $cometFavMime }}" href="{{ $cometFavicon }}" data-comet-fav="1" />
 <link rel="apple-touch-icon" href="{{ $cometFavicon }}" data-comet-fav="1" />
-<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=3.8.0" />
+<link rel="stylesheet" href="/themes/comet/css/comet-master.css?v=3.9.0" />
 
 <script>
     (function () {

@@ -2326,7 +2326,7 @@
             container.innerHTML =
                 '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px;">' +
                     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
-                        '<strong style="font-size:15px;">' + esc(opts.title) + '</strong>' + buildCompatPill() +
+                        '<strong style="font-size:15px;">' + esc(opts.title) + '</strong><span id="cn-modrinth-compat-wrap">' + buildCompatPill() + '</span>' +
                     '</div>' +
                     '<div style="display:flex;gap:6px;">' +
                         '<button type="button" class="cn-mc-nav-pill active" data-plm="browse">Browse Modrinth</button>' +
@@ -2358,6 +2358,12 @@
                 : '/api/client/servers/' + uuid + '/comet/items/browse?type=' + encodeURIComponent(itemType) + '&q=' + encodeURIComponent(query) + '&loader=' + encodeURIComponent(loader) + '&subkind=' + encodeURIComponent(subkind);
 
             api(browseUrl).then(function (data) {
+                if (data && data.platform) {
+                    mcPlat = data.platform;
+                    if (currentServerMeta && currentServerUuid === uuid) currentServerMeta.mcPlatform = data.platform;
+                    var cWrap = container.querySelector('#cn-modrinth-compat-wrap');
+                    if (cWrap) cWrap.innerHTML = buildCompatPill();
+                }
                 var hits = (itemType === 'plugins' ? data.plugins : data.items) || [];
                 var resEl = container.querySelector('#cn-modrinth-results');
                 if (!resEl) return;
@@ -2500,6 +2506,12 @@
                                         body: JSON.stringify({ software: swObj.id, version: ver, meta_url: metaUrl })
                                     }).then(function (r) {
                                         b.textContent = 'Installed';
+                                        if (currentServerMeta && currentServerUuid === uuid) {
+                                            currentServerMeta.eggName = (r && r.egg_name) ? r.egg_name : swObj.name;
+                                            if (r && r.mc_platform) currentServerMeta.mcPlatform = r.mc_platform;
+                                            updateServerHeroAndTelemetry();
+                                            ensureDrawer(uuid);
+                                        }
                                         var szTxt = (r && r.bytes) ? (' (' + fmtBytes(r.bytes) + ')') : '';
                                         toast('Installed ' + swObj.name + ' ' + ver + ' -> /' + ((r && r.file) || 'server.jar') + szTxt, 'success');
                                         setTimeout(function () {

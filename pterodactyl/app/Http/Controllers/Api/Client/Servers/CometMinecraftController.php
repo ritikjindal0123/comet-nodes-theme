@@ -30,6 +30,15 @@ class CometMinecraftController extends ClientApiController
     }
 
     /**
+     * Resolve effective server platform (checking saved override or server root files).
+     */
+    protected function resolvePlatform(Server $server): array
+    {
+        $this->mc->syncPlatformFromFiles($this->fileRepository, $server);
+        return $this->mc->detectEggPlatform($server);
+    }
+
+    /**
      * GET /api/client/comet/eggs
      * Batch egg & Minecraft detection metadata for Server List cards.
      */
@@ -48,7 +57,7 @@ class CometMinecraftController extends ClientApiController
                 'identifier' => $srv->uuidShort,
                 'is_minecraft' => $isMc,
                 'egg_type' => $this->mc->detectEggType($srv),
-                'egg_name' => $srv->egg ? $srv->egg->name : 'Server',
+                'egg_name' => $isMc ? $this->mc->effectiveEggName($srv) : ($srv->egg ? $srv->egg->name : 'Server'),
                 'nest_name' => $srv->nest ? $srv->nest->name : '',
                 'mc_platform' => $isMc ? $this->mc->detectEggPlatform($srv) : null,
             ];
@@ -67,13 +76,14 @@ class CometMinecraftController extends ClientApiController
 
         $isMc = $this->mc->isMinecraftServer($server);
         $eggType = $this->mc->detectEggType($server);
+        $mcPlatform = $isMc ? $this->resolvePlatform($server) : null;
 
         return new JsonResponse([
             'is_minecraft' => $isMc,
             'egg_type' => $eggType,
-            'egg_name' => $server->egg ? $server->egg->name : null,
+            'egg_name' => $isMc ? $this->mc->effectiveEggName($server) : ($server->egg ? $server->egg->name : null),
             'nest_name' => $server->nest ? $server->nest->name : null,
-            'mc_platform' => $isMc ? $this->mc->detectEggPlatform($server) : null,
+            'mc_platform' => $mcPlatform,
         ]);
     }
 
@@ -571,7 +581,7 @@ class CometMinecraftController extends ClientApiController
     {
         $this->ensureMinecraft($server);
 
-        $plat = $this->mc->detectEggPlatform($server);
+        $plat = $this->resolvePlatform($server);
         if (empty($plat['supports_plugins']) || empty($plat['plugin_loaders'])) {
             return new JsonResponse([
                 'plugins' => [],
@@ -632,7 +642,7 @@ class CometMinecraftController extends ClientApiController
             throw new HttpException(403, 'Missing file.create permission.');
         }
 
-        $plat = $this->mc->detectEggPlatform($server);
+        $plat = $this->resolvePlatform($server);
         if (empty($plat['supports_plugins']) || empty($plat['plugin_loaders'])) {
             return new JsonResponse([
                 'error' => 'This server egg (' . ucfirst($plat['platform']) . ') does not support plugins.',
@@ -855,7 +865,7 @@ class CometMinecraftController extends ClientApiController
     {
         $this->ensureMinecraft($server);
 
-        $plat = $this->mc->detectEggPlatform($server);
+        $plat = $this->resolvePlatform($server);
         $type = $request->query('type', 'mods');
         $query = trim((string) $request->query('q', ''));
         $loader = strtolower(trim((string) $request->query('loader', '')));
@@ -950,7 +960,7 @@ class CometMinecraftController extends ClientApiController
             'subkind' => 'nullable|string|max:32',
         ]);
 
-        $plat = $this->mc->detectEggPlatform($server);
+        $plat = $this->resolvePlatform($server);
         $projectId = preg_replace('/[^a-zA-Z0-9_-]/', '', $data['project_id']);
         $type = $data['type'];
         $loaderPref = strtolower(trim((string) ($data['loader'] ?? '')));
@@ -1114,7 +1124,7 @@ class CometMinecraftController extends ClientApiController
 
         $software = strtolower(trim((string) $request->query('software', 'paper')));
         $currentJar = $this->resolveTargetJarName($server);
-        $plat = $this->mc->detectEggPlatform($server);
+        $plat = $this->resolvePlatform($server);
 
         $jarInfo = null;
         try {
@@ -1198,7 +1208,7 @@ class CometMinecraftController extends ClientApiController
             'software' => $software,
             'current_jar' => $currentJar,
             'current_jar_info' => $jarInfo,
-            'egg_name' => $server->egg ? $server->egg->name : 'Minecraft',
+            'egg_name' => $this->mc->effectiveEggName($server),
             'platform' => $plat,
             'versions' => $versions,
         ]);
@@ -1382,12 +1392,17 @@ class CometMinecraftController extends ClientApiController
         } catch (\Throwable $ignored) {
         }
 
+        // Persist installed engine software/version so Server List, Status, Plugins, Mods & Versions reflect the new engine
+        $this->mc->setServerPlatformOverride($server, $software, $version);
+
         return new JsonResponse([
             'ok' => true,
             'file' => $targetJar,
             'bytes' => $bytes,
             'software' => $software,
             'version' => $version,
+            'egg_name' => $this->mc->effectiveEggName($server),
+            'mc_platform' => $this->mc->detectEggPlatform($server),
             'restart_required' => true,
         ]);
     }
