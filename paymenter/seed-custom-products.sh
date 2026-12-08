@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # ==============================================================================
-# Comet Nodes — Seed Custom Build Products (With Sliders & Addons) in Every Category
+# Comet Nodes — Seed Custom Build Products (With Separate Per-Category Pricing)
 # Usage: sudo bash seed-custom-products.sh [/var/www/paymenter]
 # ==============================================================================
 
@@ -20,7 +20,7 @@ elif command -v php8.2 >/dev/null 2>&1; then
     PHP_BIN="php8.2"
 fi
 
-echo "==> Seeding Custom Build products & interactive sliders across categories ..."
+echo "==> Seeding Custom Build products with separate Minecraft / Discord Bot / Database pricing ..."
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan tinker --execute="
 use App\Models\Category;
 use App\Models\Product;
@@ -33,7 +33,6 @@ use Illuminate\Support\Facades\Http;
     ->first() ?? Server::first();
 \$pteroServerId = \$pteroServer?->id;
 
-// Optionally pull real Pterodactyl Locations & Eggs so customer choices map 1:1
 \$pteroLocations = [];
 \$pteroEggsByNest = [];
 if (\$pteroServer) {
@@ -95,7 +94,6 @@ if (\$pteroServer) {
     );
 };
 
-// Filter discovered Pterodactyl eggs by category keywords when available
 \$mcEggs = array_values(array_filter(\$pteroEggsByNest, fn(\$e) => str_contains(\$e['nest_name'], 'minecraft') || str_contains(strtolower(\$e['name']), 'paper') || str_contains(strtolower(\$e['name']), 'vanilla') || str_contains(strtolower(\$e['name']), 'purpur') || str_contains(strtolower(\$e['name']), 'fabric')));
 \$botEggs = array_values(array_filter(\$pteroEggsByNest, fn(\$e) => str_contains(\$e['nest_name'], 'bot') || str_contains(\$e['nest_name'], 'discord') || str_contains(strtolower(\$e['name']), 'node') || str_contains(strtolower(\$e['name']), 'python')));
 \$dbEggs = array_values(array_filter(\$pteroEggsByNest, fn(\$e) => str_contains(\$e['nest_name'], 'data') || str_contains(strtolower(\$e['name']), 'maria') || str_contains(strtolower(\$e['name']), 'mysql') || str_contains(strtolower(\$e['name']), 'postgres') || str_contains(strtolower(\$e['name']), 'redis')));
@@ -109,6 +107,7 @@ if (\$pteroServer) {
 
 \$productsSpec = [
     [
+        'tag' => 'Minecraft',
         'cat_slug' => 'minecraft-hosting',
         'slug' => 'custom-build-minecraft-java',
         'name' => 'Custom Build Minecraft Java',
@@ -122,21 +121,65 @@ if (\$pteroServer) {
             ['name' => 'Purpur', 'env' => '3', 'm' => 0, 'q' => 0],
             ['name' => 'Fabric', 'env' => '4', 'm' => 0, 'q' => 0],
         ]),
+        'ram' => [
+            ['name' => '2 GB', 'env' => '2048', 'm' => 0, 'q' => 0],
+            ['name' => '4 GB', 'env' => '4096', 'm' => 50, 'q' => 140],
+            ['name' => '8 GB', 'env' => '8192', 'm' => 140, 'q' => 390],
+            ['name' => '16 GB', 'env' => '16384', 'm' => 300, 'q' => 840],
+            ['name' => '32 GB', 'env' => '32768', 'm' => 620, 'q' => 1740],
+        ],
+        'cpu' => [
+            ['name' => '100%', 'env' => '100', 'm' => 0, 'q' => 0],
+            ['name' => '200%', 'env' => '200', 'm' => 40, 'q' => 110],
+            ['name' => '400%', 'env' => '400', 'm' => 110, 'q' => 300],
+            ['name' => '600%', 'env' => '600', 'm' => 190, 'q' => 520],
+        ],
+        'disk' => [
+            ['name' => '10 GB', 'env' => '10240', 'm' => 0, 'q' => 0],
+            ['name' => '25 GB', 'env' => '25600', 'm' => 35, 'q' => 95],
+            ['name' => '50 GB', 'env' => '51200', 'm' => 80, 'q' => 220],
+            ['name' => '100 GB', 'env' => '102400', 'm' => 160, 'q' => 440],
+        ],
+        'backup_m' => 50,
+        'backup_q' => 140,
     ],
     [
+        'tag' => 'Discord Bots',
         'cat_slug' => 'discord-bots',
         'slug' => 'custom-build-discord-bot',
         'name' => 'Custom Build Discord Bot',
         'description' => '<p><strong>Custom Build 24/7 Bot Hosting</strong></p><ul><li>Always-online Node.js, Python &amp; Java containers</li><li>Instant Web Console, File Manager &amp; Git Auto-Pull</li><li>Customize RAM, CPU &amp; NVMe Storage with real-time sliders</li></ul>',
-        'base_m' => 39,
-        'base_q' => 110,
+        'base_m' => 29,
+        'base_q' => 80,
         'software_label' => 'Bot Runtime',
         'software_opts' => \$toOpts(\$botEggs, [
             ['name' => 'Node.js (Discord.js)', 'env' => '15', 'm' => 0, 'q' => 0],
             ['name' => 'Python (discord.py / Pycord)', 'env' => '16', 'm' => 0, 'q' => 0],
         ]),
+        'ram' => [
+            ['name' => '512 MB', 'env' => '512', 'm' => 0, 'q' => 0],
+            ['name' => '1 GB', 'env' => '1024', 'm' => 20, 'q' => 55],
+            ['name' => '2 GB', 'env' => '2048', 'm' => 45, 'q' => 125],
+            ['name' => '4 GB', 'env' => '4096', 'm' => 95, 'q' => 260],
+            ['name' => '8 GB', 'env' => '8192', 'm' => 190, 'q' => 520],
+        ],
+        'cpu' => [
+            ['name' => '50%', 'env' => '50', 'm' => 0, 'q' => 0],
+            ['name' => '100%', 'env' => '100', 'm' => 20, 'q' => 55],
+            ['name' => '200%', 'env' => '200', 'm' => 55, 'q' => 150],
+            ['name' => '400%', 'env' => '400', 'm' => 115, 'q' => 315],
+        ],
+        'disk' => [
+            ['name' => '5 GB', 'env' => '5120', 'm' => 0, 'q' => 0],
+            ['name' => '10 GB', 'env' => '10240', 'm' => 15, 'q' => 40],
+            ['name' => '25 GB', 'env' => '25600', 'm' => 40, 'q' => 110],
+            ['name' => '50 GB', 'env' => '51200', 'm' => 80, 'q' => 220],
+        ],
+        'backup_m' => 30,
+        'backup_q' => 80,
     ],
     [
+        'tag' => 'Database',
         'cat_slug' => 'database-hosting',
         'slug' => 'custom-build-database-host',
         'name' => 'Custom Build Database Instance',
@@ -149,8 +192,44 @@ if (\$pteroServer) {
             ['name' => 'PostgreSQL', 'env' => '18', 'm' => 0, 'q' => 0],
             ['name' => 'Redis Cache', 'env' => '19', 'm' => 0, 'q' => 0],
         ]),
+        'ram' => [
+            ['name' => '1 GB', 'env' => '1024', 'm' => 0, 'q' => 0],
+            ['name' => '2 GB', 'env' => '2048', 'm' => 35, 'q' => 95],
+            ['name' => '4 GB', 'env' => '4096', 'm' => 85, 'q' => 235],
+            ['name' => '8 GB', 'env' => '8192', 'm' => 185, 'q' => 510],
+            ['name' => '16 GB', 'env' => '16384', 'm' => 375, 'q' => 1030],
+        ],
+        'cpu' => [
+            ['name' => '100%', 'env' => '100', 'm' => 0, 'q' => 0],
+            ['name' => '200%', 'env' => '200', 'm' => 35, 'q' => 95],
+            ['name' => '400%', 'env' => '400', 'm' => 95, 'q' => 260],
+            ['name' => '600%', 'env' => '600', 'm' => 170, 'q' => 470],
+        ],
+        'disk' => [
+            ['name' => '10 GB', 'env' => '10240', 'm' => 0, 'q' => 0],
+            ['name' => '25 GB', 'env' => '25600', 'm' => 30, 'q' => 85],
+            ['name' => '50 GB', 'env' => '51200', 'm' => 70, 'q' => 195],
+            ['name' => '100 GB', 'env' => '102400', 'm' => 145, 'q' => 400],
+        ],
+        'backup_m' => 45,
+        'backup_q' => 125,
     ],
 ];
+
+// Detach old shared config options if migrating from v1 seeder
+\$oldSharedNames = ['Memory (RAM)', 'CPU Performance', 'SSD Disk Space', 'Automated Cloud Backup'];
+foreach (ConfigOption::whereNull('parent_id')->whereIn('name', \$oldSharedNames)->get() as \$oldOpt) {
+    \$oldOpt->products()->detach();
+    foreach (\$oldOpt->children as \$ch) {
+        \$ch->plans()->delete();
+        \$ch->delete();
+    }
+    \$oldOpt->delete();
+}
+
+\$locChildren = count(\$pteroLocations) > 0
+    ? array_map(fn(\$l) => ['name' => \$l['name'], 'env' => \$l['id'], 'm' => 0, 'q' => 0], \$pteroLocations)
+    : [['name' => 'India (Default Node)', 'env' => '1', 'm' => 0, 'q' => 0]];
 
 \$productIds = [];
 
@@ -172,25 +251,80 @@ foreach (\$productsSpec as \$spec) {
     \$makePlans(\$product, \$spec['base_m'], \$spec['base_q']);
     \$productIds[] = \$product->id;
 
-    // Customer-selectable Server Software / Egg dropdown
-    \$softOpt = ConfigOption::updateOrCreate(
-        ['name' => \$spec['software_label'] . ' (' . \$cat->name . ')', 'parent_id' => null],
+    // Dedicated RAM, CPU, Disk, Software & Backup per product/category
+    \$perProductConfigs = [
         [
-            'description' => 'Choose your preferred ' . strtolower(\$spec['software_label']),
+            'name' => 'Memory (RAM) — ' . \$spec['tag'],
+            'env_variable' => 'memory',
+            'type' => 'slider',
+            'sort' => 1,
+            'upgradable' => true,
+            'description' => 'Adjust dedicated RAM allocation',
+            'children' => \$spec['ram'],
+        ],
+        [
+            'name' => 'CPU Performance — ' . \$spec['tag'],
+            'env_variable' => 'cpu',
+            'type' => 'slider',
+            'sort' => 2,
+            'upgradable' => true,
+            'description' => 'Select dedicated vCPU thread allocation',
+            'children' => \$spec['cpu'],
+        ],
+        [
+            'name' => 'SSD Disk Space — ' . \$spec['tag'],
+            'env_variable' => 'disk',
+            'type' => 'slider',
+            'sort' => 3,
+            'upgradable' => true,
+            'description' => 'Enterprise NVMe SSD storage capacity',
+            'children' => \$spec['disk'],
+        ],
+        [
+            'name' => \$spec['software_label'] . ' (' . \$cat->name . ')',
             'env_variable' => 'egg_id',
             'type' => 'select',
             'sort' => 4,
-            'hidden' => false,
             'upgradable' => false,
-        ]
-    );
-    \$softOpt->products()->syncWithoutDetaching([\$product->id]);
-    foreach (\$spec['software_opts'] as \$sIdx => \$so) {
-        \$c = \$softOpt->children()->updateOrCreate(
-            ['name' => \$so['name']],
-            ['env_variable' => \$so['env'], 'type' => 'select', 'sort' => \$sIdx + 1, 'hidden' => false]
+            'description' => 'Choose your preferred ' . strtolower(\$spec['software_label']),
+            'children' => \$spec['software_opts'],
+        ],
+        [
+            'name' => 'Automated Cloud Backup — ' . \$spec['tag'],
+            'env_variable' => 'backups',
+            'type' => 'checkbox',
+            'sort' => 7,
+            'upgradable' => false,
+            'description' => 'Includes 3 automated off-site backup slots',
+            'children' => [
+                ['name' => 'Enable Cloud Backups (3 Slots)', 'env' => '3', 'm' => \$spec['backup_m'], 'q' => \$spec['backup_q']],
+            ],
+        ],
+    ];
+
+    foreach (\$perProductConfigs as \$cfg) {
+        \$opt = ConfigOption::updateOrCreate(
+            ['name' => \$cfg['name'], 'parent_id' => null],
+            [
+                'description' => \$cfg['description'],
+                'env_variable' => \$cfg['env_variable'],
+                'type' => \$cfg['type'],
+                'sort' => \$cfg['sort'],
+                'hidden' => false,
+                'upgradable' => \$cfg['upgradable'],
+            ]
         );
-        \$makePlans(\$c, \$so['m'], \$so['q']);
+        \$opt->products()->syncWithoutDetaching([\$product->id]);
+        foreach (\$cfg['children'] as \$cIdx => \$ch) {
+            \$c = \$opt->children()->updateOrCreate(
+                ['name' => \$ch['name']],
+                ['env_variable' => \$ch['env'], 'type' => \$cfg['type'], 'sort' => \$cIdx + 1, 'hidden' => false]
+            );
+            // Keep admin-configured price if already exists; set default only if missing
+            if (\$c->plans()->count() === 0) {
+                \$makePlans(\$c, \$ch['m'], \$ch['q']);
+            }
+        }
     }
 }
 
@@ -198,61 +332,13 @@ if (count(\$productIds) === 0) {
     throw new \RuntimeException('No categories found! Run seed-categories.sh first.');
 }
 
-// Location options (auto-synced from Pterodactyl or fallback)
-\$locChildren = count(\$pteroLocations) > 0
-    ? array_map(fn(\$l) => ['name' => \$l['name'], 'env' => \$l['id'], 'm' => 0, 'q' => 0], \$pteroLocations)
-    : [['name' => 'India (Default Node)', 'env' => '1', 'm' => 0, 'q' => 0]];
-
-\$sharedConfigs = [
-    [
-        'name' => 'Memory (RAM)',
-        'env_variable' => 'memory',
-        'type' => 'slider',
-        'sort' => 1,
-        'upgradable' => true,
-        'description' => 'Adjust dedicated DDR4/DDR5 RAM allocation',
-        'children' => [
-            ['name' => '2 GB', 'env' => '2048', 'm' => 0, 'q' => 0],
-            ['name' => '4 GB', 'env' => '4096', 'm' => 50, 'q' => 140],
-            ['name' => '8 GB', 'env' => '8192', 'm' => 140, 'q' => 390],
-            ['name' => '16 GB', 'env' => '16384', 'm' => 300, 'q' => 840],
-            ['name' => '32 GB', 'env' => '32768', 'm' => 620, 'q' => 1740],
-        ],
-    ],
-    [
-        'name' => 'CPU Performance',
-        'env_variable' => 'cpu',
-        'type' => 'slider',
-        'sort' => 2,
-        'upgradable' => true,
-        'description' => 'Select dedicated vCPU thread allocation',
-        'children' => [
-            ['name' => '100%', 'env' => '100', 'm' => 0, 'q' => 0],
-            ['name' => '200%', 'env' => '200', 'm' => 40, 'q' => 110],
-            ['name' => '400%', 'env' => '400', 'm' => 110, 'q' => 300],
-            ['name' => '600%', 'env' => '600', 'm' => 190, 'q' => 520],
-        ],
-    ],
-    [
-        'name' => 'SSD Disk Space',
-        'env_variable' => 'disk',
-        'type' => 'slider',
-        'sort' => 3,
-        'upgradable' => true,
-        'description' => 'Enterprise NVMe SSD storage capacity',
-        'children' => [
-            ['name' => '10 GB', 'env' => '10240', 'm' => 0, 'q' => 0],
-            ['name' => '25 GB', 'env' => '25600', 'm' => 35, 'q' => 95],
-            ['name' => '50 GB', 'env' => '51200', 'm' => 80, 'q' => 220],
-            ['name' => '100 GB', 'env' => '102400', 'm' => 160, 'q' => 440],
-        ],
-    ],
+// Shared Location & Server Name fields (zero price)
+foreach ([
     [
         'name' => 'Server Location',
         'env_variable' => 'location',
         'type' => 'select',
         'sort' => 5,
-        'upgradable' => false,
         'description' => 'Choose your preferred deployment node location',
         'children' => \$locChildren,
     ],
@@ -261,50 +347,38 @@ if (count(\$productIds) === 0) {
         'env_variable' => 'servername',
         'type' => 'text',
         'sort' => 6,
-        'upgradable' => false,
         'description' => 'Display name for your server on the control panel',
         'children' => [],
     ],
-    [
-        'name' => 'Automated Cloud Backup',
-        'env_variable' => 'backups',
-        'type' => 'checkbox',
-        'sort' => 7,
-        'upgradable' => false,
-        'description' => 'Includes 3 automated off-site backup slots',
-        'children' => [
-            ['name' => 'Enable Cloud Backups (3 Slots)', 'env' => '3', 'm' => 50, 'q' => 140],
-        ],
-    ],
-];
-
-foreach (\$sharedConfigs as \$cfg) {
+] as \$sharedMeta) {
     \$opt = ConfigOption::updateOrCreate(
-        ['name' => \$cfg['name'], 'parent_id' => null],
+        ['name' => \$sharedMeta['name'], 'parent_id' => null],
         [
-            'description' => \$cfg['description'],
-            'env_variable' => \$cfg['env_variable'],
-            'type' => \$cfg['type'],
-            'sort' => \$cfg['sort'],
+            'description' => \$sharedMeta['description'],
+            'env_variable' => \$sharedMeta['env_variable'],
+            'type' => \$sharedMeta['type'],
+            'sort' => \$sharedMeta['sort'],
             'hidden' => false,
-            'upgradable' => \$cfg['upgradable'],
+            'upgradable' => false,
         ]
     );
     \$opt->products()->syncWithoutDetaching(\$productIds);
-    foreach (\$cfg['children'] as \$cIdx => \$ch) {
+    foreach (\$sharedMeta['children'] as \$cIdx => \$ch) {
         \$c = \$opt->children()->updateOrCreate(
             ['name' => \$ch['name']],
-            ['env_variable' => \$ch['env'], 'type' => \$cfg['type'], 'sort' => \$cIdx + 1, 'hidden' => false]
+            ['env_variable' => \$ch['env'], 'type' => \$sharedMeta['type'], 'sort' => \$cIdx + 1, 'hidden' => false]
         );
-        \$makePlans(\$c, \$ch['m'], \$ch['q']);
+        if (\$c->plans()->count() === 0) {
+            \$makePlans(\$c, 0, 0);
+        }
     }
 }
 
-echo 'SEEDED_CUSTOM_PRODUCTS_OK (synced ' . count(\$pteroEggsByNest) . ' Pterodactyl eggs, ' . count(\$pteroLocations) . ' locations)';
+echo 'SEEDED_SEPARATE_CUSTOM_BUILDS_OK';
 ")
 
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan cache:clear && "${PHP_BIN}" artisan view:clear)
 
 echo ""
-echo "[DONE] Custom Build products with RAM/CPU/Disk sliders, Software selector, Location & Backups addon ready!"
-echo "Open Admin -> Products -> Server tab on each Custom Build product once to select default Nest/Node settings."
+echo "[DONE] Separate Custom Build pricing per category (Minecraft, Discord Bots, Database) ready!"
+echo "Manage individual RAM/CPU/Disk prices anytime in Admin -> Configuration -> Custom Build Pricing."

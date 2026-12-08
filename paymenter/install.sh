@@ -42,6 +42,14 @@ cp -f "${SCRIPT_DIR}/themes/comet/theme.php" "${THEME_DST}/theme.php"
 cp -rf "${SCRIPT_DIR}/themes/comet/views/"* "${THEME_DST}/views/"
 cp -rf "${SCRIPT_DIR}/public/themes/comet/"* "${PUB_DST}/"
 
+# Install Admin Custom Build Pricing page (per-category RAM/CPU/Disk pricing editor)
+if [[ -f "${SCRIPT_DIR}/admin/Pages/CustomBuildPricing.php" ]]; then
+    mkdir -p "${PAY_DIR}/app/Admin/Pages" "${PAY_DIR}/resources/views/admin/pages"
+    cp -f "${SCRIPT_DIR}/admin/Pages/CustomBuildPricing.php" "${PAY_DIR}/app/Admin/Pages/CustomBuildPricing.php"
+    cp -f "${SCRIPT_DIR}/admin/views/custom-build-pricing.blade.php" "${PAY_DIR}/resources/views/admin/pages/custom-build-pricing.blade.php"
+    "${PHP_BIN}" -l "${PAY_DIR}/app/Admin/Pages/CustomBuildPricing.php" >/dev/null
+fi
+
 if [[ -f "${PAY_DIR}/themes/default/vite.config.js" && ! -f "${THEME_DST}/vite.config.js" ]]; then
     cp "${PAY_DIR}/themes/default/vite.config.js" "${THEME_DST}/vite.config.js"
 fi
@@ -54,7 +62,7 @@ elif id "apache" &>/dev/null && ! id "www-data" &>/dev/null; then
     WEB_USER="apache"
 fi
 
-chown -R "${WEB_USER}:${WEB_USER}" "${THEME_DST}" "${PUB_DST}" "${PAY_DIR}/public/comet" 2>/dev/null || true
+chown -R "${WEB_USER}:${WEB_USER}" "${THEME_DST}" "${PUB_DST}" "${PAY_DIR}/public/comet" "${PAY_DIR}/app/Admin/Pages/CustomBuildPricing.php" "${PAY_DIR}/resources/views/admin/pages/custom-build-pricing.blade.php" 2>/dev/null || true
 chmod -R 755 "${THEME_DST}" "${PUB_DST}" "${PAY_DIR}/public/comet" 2>/dev/null || true
 
 echo "==> Activating 'comet' theme in Paymenter settings ..."

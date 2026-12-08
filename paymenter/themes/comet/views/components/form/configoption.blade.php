@@ -1,9 +1,18 @@
+@php
+    $rawLabel = (string) ($config->label ?? $config->name);
+    $displayLabel = trim(preg_replace('/\s*(?:—|-|\()\s*(?:Minecraft(?:\s+Hosting)?|Discord\s*Bots?|Database(?:\s+Hosting)?)\)?$/i', '', $rawLabel));
+    if ($displayLabel === '') {
+        $displayLabel = $rawLabel;
+    }
+    $displayLabel = __($displayLabel);
+@endphp
+
 <div class="flex flex-col gap-2">
     @switch($config->type)
         @case('select')
             <div class="flex flex-col gap-1.5">
                 <label for="{{ $name }}" class="cm-field-label">
-                    {{ __($config->label ?? $config->name) }}
+                    {{ $displayLabel }}
                     @if(!empty($config->required))<span class="text-sky-300">*</span>@endif
                 </label>
                 <div class="relative">
@@ -20,69 +29,79 @@
 
         @case('slider')
             @php
-                $sliderChildren = $config->children ?? collect();
+                $sliderChildren = ($config->children ?? collect())->values();
                 $sliderCount = $sliderChildren->count();
                 $midIdx = $sliderCount > 2 ? (int) floor(($sliderCount - 1) / 2) : -1;
+                $sliderOptions = $sliderChildren->map(function ($child) use ($showPriceTag, $plan) {
+                    $p = $child->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit);
+                    $hasPaidPrice = $showPriceTag && $p->available && !$p->is_free && ((float) $p->price > 0 || (float) $p->setup_fee > 0);
+                    return [
+                        'option' => $child->name,
+                        'value' => $child->id,
+                        'price' => $hasPaidPrice ? (string) $p : '',
+                    ];
+                })->values();
             @endphp
             <div x-data="{
-                options: @js($sliderChildren->values()->map(fn($child) => [
-                    'option' => $child->name,
-                    'value' => $child->id,
-                    'price' => ($showPriceTag && $child->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)->available)
-                        ? (string) $child->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)
-                        : ''
-                ])),
+                options: @js($sliderOptions),
                 showPriceTag: @js($showPriceTag),
                 selectedOption: 0,
                 backendOption: $wire.entangle('{{ $name }}').live,
                 progressOption: '0%',
 
                 init() {
-                    const initialValue = this.$wire.get('{{ $name }}');
-                    const foundIndex = this.options.findIndex(opt => opt.value == initialValue);
+                    this.syncFromBackend();
+                    $watch('backendOption', () => this.syncFromBackend());
+                    $watch('selectedOption', Alpine.debounce(() => {
+                        const idx = parseInt(this.selectedOption, 10) || 0;
+                        if (this.options[idx] && String(this.backendOption) !== String(this.options[idx].value)) {
+                            this.backendOption = this.options[idx].value;
+                        }
+                    }, 180));
+                },
+
+                syncFromBackend() {
+                    const current = this.backendOption ?? this.$wire.get('{{ $name }}');
+                    const foundIndex = this.options.findIndex(opt => String(opt.value) === String(current));
                     if (foundIndex !== -1) {
                         this.selectedOption = foundIndex;
                     }
                     this.updateSliderVisuals();
-                    $watch('selectedOption', Alpine.debounce(() => {
-                        if (this.options[this.selectedOption]) {
-                            this.backendOption = this.options[this.selectedOption].value;
-                        }
-                    }, 220));
                 },
 
                 updateSliderVisuals() {
+                    const idx = parseInt(this.selectedOption, 10) || 0;
                     const denom = Math.max(1, this.options.length - 1);
-                    this.progressOption = `${(this.selectedOption / denom) * 100}%`;
+                    this.progressOption = `${(idx / denom) * 100}%`;
                 },
 
                 setOptionValue(index) {
                     this.selectedOption = parseInt(index, 10) || 0;
                     this.updateSliderVisuals();
                 }
-            }" class="cm-slider-box" wire:ignore>
+            }" class="cm-slider-box">
                 <div class="flex items-center justify-between gap-3 mb-3">
                     <label for="{{ $name }}" class="text-sm font-semibold text-white">
-                        {{ __($config->label ?? $config->name) }}
+                        {{ $displayLabel }}
                     </label>
                     <div class="cm-slider-pill">
                         <span x-text="options[selectedOption] ? options[selectedOption].option : ''"></span>
                         <template x-if="showPriceTag && options[selectedOption] && options[selectedOption].price">
-                            <span class="text-sky-300 font-bold ml-1.5" x-text="'· ' + options[selectedOption].price"></span>
+                            <span class="text-sky-300 font-bold ml-1.5" x-text="'· +' + options[selectedOption].price"></span>
                         </template>
                     </div>
                 </div>
 
-                <div class="relative py-1">
+                <div class="relative py-1" wire:ignore>
                     <input
                         class="cm-range-input w-full"
                         type="range"
                         min="0"
                         :max="Math.max(0, options.length - 1)"
-                        x-model="selectedOption"
+                        x-model.number="selectedOption"
                         @input="setOptionValue(selectedOption)"
                         :style="`--cm-progress: ${progressOption};`"
-                        aria-label="{{ $config->label ?? $config->name }}"
+                        aria-label="{{ $displayLabel }}"
                         name="{{ $name }}"
                         id="{{ $name }}"
                     />
@@ -91,7 +110,7 @@
                 @if($sliderCount > 0)
                 <div class="flex items-center justify-between gap-2 mt-2 text-xs text-slate-400">
                     @if($sliderCount <= 4)
-                        @foreach($sliderChildren->values() as $child)
+                        @foreach($sliderChildren as $child)
                             <button type="button" @click="setOptionValue({{ $loop->index }})"
                                 :class="selectedOption == {{ $loop->index }} ? 'text-sky-300 font-semibold' : 'text-slate-500 hover:text-slate-300'"
                                 class="transition text-center">
@@ -102,19 +121,19 @@
                         <button type="button" @click="setOptionValue(0)"
                             :class="selectedOption == 0 ? 'text-sky-300 font-semibold' : 'text-slate-500 hover:text-slate-300'"
                             class="transition">
-                            {{ $sliderChildren->values()[0]->name }}
+                            {{ $sliderChildren[0]->name }}
                         </button>
                         @if($midIdx > 0)
                         <button type="button" @click="setOptionValue({{ $midIdx }})"
                             :class="selectedOption == {{ $midIdx }} ? 'text-sky-300 font-semibold' : 'text-slate-500 hover:text-slate-300'"
                             class="transition">
-                            {{ $sliderChildren->values()[$midIdx]->name }}
+                            {{ $sliderChildren[$midIdx]->name }}
                         </button>
                         @endif
                         <button type="button" @click="setOptionValue({{ $sliderCount - 1 }})"
                             :class="selectedOption == {{ $sliderCount - 1 }} ? 'text-sky-300 font-semibold' : 'text-slate-500 hover:text-slate-300'"
                             class="transition">
-                            {{ $sliderChildren->values()[$sliderCount - 1]->name }}
+                            {{ $sliderChildren[$sliderCount - 1]->name }}
                         </button>
                     @endif
                 </div>
@@ -126,17 +145,16 @@
         @case('number')
             <div class="flex flex-col gap-1.5">
                 <label for="{{ $name }}" class="cm-field-label">
-                    {{ __($config->label ?? $config->name) }}
-                    @if(!empty($config->required))<span class="text-sky-300">*</span>@endif
+                    {{ $displayLabel }}
+                    <span class="text-sky-300">*</span>
                 </label>
                 <input
                     type="{{ $config->type }}"
                     id="{{ $name }}"
                     name="{{ $name }}"
                     wire:model.live="{{ $name }}"
-                    placeholder="{{ $config->placeholder ?? ('Enter ' . strtolower($config->label ?? $config->name)) }}"
+                    placeholder="{{ $config->placeholder ?? ('Enter ' . strtolower($displayLabel)) }}"
                     class="cm-field-input w-full"
-                    @if(!empty($config->required)) required @endif
                 />
             </div>
         @break
@@ -144,8 +162,11 @@
         @case('checkbox')
             @php
                 $addonChild = isset($config->children) ? $config->children->first() : null;
-                $addonPrice = ($addonChild && !empty($showPriceTag) && isset($plan) && $addonChild->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)->available)
-                    ? (string) $addonChild->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)
+                $addonPriceObj = ($addonChild && !empty($showPriceTag) && isset($plan))
+                    ? $addonChild->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)
+                    : null;
+                $addonPrice = ($addonPriceObj && $addonPriceObj->available && !$addonPriceObj->is_free && (float) $addonPriceObj->price > 0)
+                    ? (string) $addonPriceObj
                     : '';
                 $isChecked = (bool) data_get($this, $name, false);
             @endphp
@@ -153,10 +174,10 @@
                 <input type="checkbox" name="{{ $name }}" wire:model.live="{{ $name }}" class="sr-only" />
                 <div class="min-w-0 flex-1 pr-3">
                     <div class="text-sm font-semibold text-white">
-                        {{ __($config->label ?? $config->name) }}
+                        {{ $displayLabel }}
                     </div>
                     @if($addonPrice !== '')
-                        <div class="text-xs text-slate-400 mt-0.5">{{ $addonPrice }}</div>
+                        <div class="text-xs text-slate-400 mt-0.5">+{{ $addonPrice }}</div>
                     @elseif(!empty($config->description))
                         <div class="text-xs text-slate-400 mt-0.5">{{ $config->description }}</div>
                     @endif
@@ -174,7 +195,7 @@
         @case('radio')
             <div class="flex flex-col gap-2">
                 <span class="cm-field-label">
-                    {{ __($config->label ?? $config->name) }}
+                    {{ $displayLabel }}
                     @if(!empty($config->required))<span class="text-sky-300">*</span>@endif
                 </span>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">

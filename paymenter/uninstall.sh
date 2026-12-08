@@ -18,6 +18,7 @@ fi
 echo "==> Reverting Paymenter theme back to 'default' ..."
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan tinker --execute="\App\Models\Setting::updateOrCreate(['key' => 'theme', 'settingable_id' => null, 'settingable_type' => null], ['value' => 'default', 'type' => 'string', 'encrypted' => false]);") >/dev/null 2>&1 || true
 rm -rf "${PAY_DIR}/themes/comet" "${PAY_DIR}/public/themes/comet" "${PAY_DIR}/public/comet"
+rm -f "${PAY_DIR}/app/Admin/Pages/CustomBuildPricing.php" "${PAY_DIR}/resources/views/admin/pages/custom-build-pricing.blade.php"
 rm -f "${PAY_DIR}/storage/framework/views/"*.php || true
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan view:clear && "${PHP_BIN}" artisan cache:clear)
 

@@ -101,55 +101,67 @@
                 {{-- Primary Configurable Options (Sliders, Dropdowns, Radios, Text) --}}
                 @foreach ($primaryOptions as $configOption)
                     @php
-                        $showPriceTag = $configOption->children->filter(fn ($value) => !$value->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)->is_free)->count() > 0;
+                        $showPriceTag = $configOption->children->filter(function ($value) use ($plan) {
+                            $p = $value->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit);
+                            return !$p->is_free && ((float) $p->price > 0 || (float) $p->setup_fee > 0);
+                        })->count() > 0;
                     @endphp
-                    <x-form.configoption :config="$configOption" :name="'configOptions.' . $configOption->id" :showPriceTag="$showPriceTag" :plan="$plan">
-                        @if ($configOption->type == 'select')
-                            @foreach ($configOption->children as $configOptionValue)
-                                <option value="{{ $configOptionValue->id }}">
-                                    {{ $configOptionValue->name }}
-                                    {{ ($showPriceTag && $configOptionValue->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)->available) ? ' - ' . $configOptionValue->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit) : '' }}
-                                </option>
-                            @endforeach
-                        @elseif($configOption->type == 'radio')
-                            @foreach ($configOption->children as $configOptionValue)
-                                @php $isRadioActive = ((string) ($configOptions[$configOption->id] ?? '') === (string) $configOptionValue->id); @endphp
-                                <label class="cm-radio-card {{ $isRadioActive ? 'is-active' : '' }}">
-                                    <input type="radio" id="opt_{{ $configOptionValue->id }}" name="config_{{ $configOption->id }}"
-                                        wire:model.live="configOptions.{{ $configOption->id }}"
-                                        value="{{ $configOptionValue->id }}" class="sr-only" />
-                                    <span class="text-sm font-semibold text-white">{{ $configOptionValue->name }}</span>
-                                    @if($showPriceTag && $configOptionValue->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)->available)
-                                        <span class="text-xs font-semibold text-sky-300 ml-auto">
-                                            {{ $configOptionValue->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit) }}
-                                        </span>
-                                    @endif
-                                </label>
-                            @endforeach
-                        @endif
-                    </x-form.configoption>
+                    <div wire:key="cfg-opt-{{ $configOption->id }}-{{ $plan->id }}">
+                        <x-form.configoption :config="$configOption" :name="'configOptions.' . $configOption->id" :showPriceTag="$showPriceTag" :plan="$plan">
+                            @if ($configOption->type == 'select')
+                                @foreach ($configOption->children as $configOptionValue)
+                                    @php
+                                        $valPrice = $configOptionValue->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit);
+                                        $hasExtraPrice = $showPriceTag && $valPrice->available && !$valPrice->is_free && (float) $valPrice->price > 0;
+                                    @endphp
+                                    <option value="{{ $configOptionValue->id }}">
+                                        {{ $configOptionValue->name }}{{ $hasExtraPrice ? ' (+' . $valPrice . ')' : '' }}
+                                    </option>
+                                @endforeach
+                            @elseif($configOption->type == 'radio')
+                                @foreach ($configOption->children as $configOptionValue)
+                                    @php
+                                        $isRadioActive = ((string) ($configOptions[$configOption->id] ?? '') === (string) $configOptionValue->id);
+                                        $valPrice = $configOptionValue->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit);
+                                        $hasExtraPrice = $showPriceTag && $valPrice->available && !$valPrice->is_free && (float) $valPrice->price > 0;
+                                    @endphp
+                                    <label class="cm-radio-card {{ $isRadioActive ? 'is-active' : '' }}">
+                                        <input type="radio" id="opt_{{ $configOptionValue->id }}" name="config_{{ $configOption->id }}"
+                                            wire:model.live="configOptions.{{ $configOption->id }}"
+                                            value="{{ $configOptionValue->id }}" class="sr-only" />
+                                        <span class="text-sm font-semibold text-white">{{ $configOptionValue->name }}</span>
+                                        @if($hasExtraPrice)
+                                            <span class="text-xs font-semibold text-sky-300 ml-auto">+{{ $valPrice }}</span>
+                                        @endif
+                                    </label>
+                                @endforeach
+                            @endif
+                        </x-form.configoption>
+                    </div>
                 @endforeach
 
                 {{-- Server / Extension Checkout Fields --}}
                 @foreach ($extConfigs as $configOption)
                     @php $configOption = (object) $configOption; @endphp
-                    <x-form.configoption :config="$configOption" :name="'checkoutConfig.' . $configOption->name">
-                        @if ($configOption->type == 'select')
-                            @foreach ($configOption->options as $configOptionValue => $configOptionValueName)
-                                <option value="{{ $configOptionValue }}">{{ $configOptionValueName }}</option>
-                            @endforeach
-                        @elseif($configOption->type == 'radio')
-                            @foreach ($configOption->options as $configOptionValue => $configOptionValueName)
-                                @php $isExtRadio = ((string) ($checkoutConfig[$configOption->name] ?? '') === (string) $configOptionValue); @endphp
-                                <label class="cm-radio-card {{ $isExtRadio ? 'is-active' : '' }}">
-                                    <input type="radio" id="ext_{{ $configOptionValue }}" name="ext_{{ $configOption->name }}"
-                                        wire:model.live="checkoutConfig.{{ $configOption->name }}"
-                                        value="{{ $configOptionValue }}" class="sr-only" />
-                                    <span class="text-sm font-semibold text-white">{{ $configOptionValueName }}</span>
-                                </label>
-                            @endforeach
-                        @endif
-                    </x-form.configoption>
+                    <div wire:key="ext-cfg-{{ $configOption->name }}-{{ $plan->id }}">
+                        <x-form.configoption :config="$configOption" :name="'checkoutConfig.' . $configOption->name">
+                            @if ($configOption->type == 'select')
+                                @foreach ($configOption->options as $configOptionValue => $configOptionValueName)
+                                    <option value="{{ $configOptionValue }}">{{ $configOptionValueName }}</option>
+                                @endforeach
+                            @elseif($configOption->type == 'radio')
+                                @foreach ($configOption->options as $configOptionValue => $configOptionValueName)
+                                    @php $isExtRadio = ((string) ($checkoutConfig[$configOption->name] ?? '') === (string) $configOptionValue); @endphp
+                                    <label class="cm-radio-card {{ $isExtRadio ? 'is-active' : '' }}">
+                                        <input type="radio" id="ext_{{ $configOptionValue }}" name="ext_{{ $configOption->name }}"
+                                            wire:model.live="checkoutConfig.{{ $configOption->name }}"
+                                            value="{{ $configOptionValue }}" class="sr-only" />
+                                        <span class="text-sm font-semibold text-white">{{ $configOptionValueName }}</span>
+                                    </label>
+                                @endforeach
+                            @endif
+                        </x-form.configoption>
+                    </div>
                 @endforeach
 
                 {{-- Optional Server Addons --}}
@@ -161,9 +173,14 @@
                     <div class="space-y-2.5">
                         @foreach ($addonOptions as $configOption)
                             @php
-                                $showPriceTag = $configOption->children->filter(fn ($value) => !$value->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit)->is_free)->count() > 0;
+                                $showPriceTag = $configOption->children->filter(function ($value) use ($plan) {
+                                    $p = $value->price(billing_period: $plan->billing_period, billing_unit: $plan->billing_unit);
+                                    return !$p->is_free && ((float) $p->price > 0 || (float) $p->setup_fee > 0);
+                                })->count() > 0;
                             @endphp
-                            <x-form.configoption :config="$configOption" :name="'configOptions.' . $configOption->id" :showPriceTag="$showPriceTag" :plan="$plan" />
+                            <div wire:key="addon-opt-{{ $configOption->id }}-{{ $plan->id }}">
+                                <x-form.configoption :config="$configOption" :name="'configOptions.' . $configOption->id" :showPriceTag="$showPriceTag" :plan="$plan" />
+                            </div>
                         @endforeach
                     </div>
                 </div>
@@ -216,8 +233,14 @@
                 <div class="text-2xl font-extrabold text-sky-300 tracking-tight">{{ $total }}</div>
             </div>
 
+            @if ($errors->any())
+            <div class="rounded-xl bg-rose-500/15 border border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-300">
+                {{ $errors->first() }}
+            </div>
+            @endif
+
             @if (($product->stock > 0 || !$product->stock) && $product->price()->available)
-            <div class="pt-2">
+            <div class="pt-1">
                 <button type="button" wire:click="checkout" wire:loading.attr="disabled"
                     class="cm-btn-hero-primary w-full rounded-full py-3.5 text-sm font-bold justify-center">
                     <span wire:loading wire:target="checkout">

@@ -132,7 +132,7 @@
 
     function initAnimations() {
         var targets = document.querySelectorAll(
-            '.cm-cat-card, .cm-plan-card, .cm-infra-card, .cm-tech-tile, .cm-service-card, .cm-invoice-card, .cm-dash-hero, .cm-card, [data-cm-reveal]'
+            '.cm-cat-card, .cm-plan-card, .cm-infra-card, .cm-tech-tile, .cm-service-card, .cm-invoice-card, [data-cm-reveal]'
         );
         if (!targets.length) return;
 

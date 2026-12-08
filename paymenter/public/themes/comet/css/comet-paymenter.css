@@ -849,18 +849,16 @@ h1, h2, h3, .cm-hero-h1 {
     to { opacity: 1; transform: translateY(0); }
 }
 
-/* Scroll / Mount Reveal for Cards */
+/* Scroll / Mount Reveal for Static Showcase Cards (never hide livewire .cm-card forms) */
 html.cm-anim-ready .cm-cat-card,
 html.cm-anim-ready .cm-plan-card,
 html.cm-anim-ready .cm-infra-card,
 html.cm-anim-ready .cm-tech-tile,
 html.cm-anim-ready .cm-service-card,
 html.cm-anim-ready .cm-invoice-card,
-html.cm-anim-ready .cm-dash-hero,
-html.cm-anim-ready .cm-card,
 html.cm-anim-ready [data-cm-reveal] {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(14px);
 }
 html.cm-anim-ready .cm-cat-card.cm-in,
 html.cm-anim-ready .cm-plan-card.cm-in,
@@ -868,13 +866,11 @@ html.cm-anim-ready .cm-infra-card.cm-in,
 html.cm-anim-ready .cm-tech-tile.cm-in,
 html.cm-anim-ready .cm-service-card.cm-in,
 html.cm-anim-ready .cm-invoice-card.cm-in,
-html.cm-anim-ready .cm-dash-hero.cm-in,
-html.cm-anim-ready .cm-card.cm-in,
 html.cm-anim-ready [data-cm-reveal].cm-in {
     opacity: 1;
     transform: translateY(0);
-    transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
-                transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
                 border-color 0.2s ease,
                 box-shadow 0.22s ease;
 }
