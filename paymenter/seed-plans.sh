@@ -266,7 +266,9 @@ foreach (\$plansCatalog as \$p) {
         ->whereIn('name', [\$p['soft'], 'Automated Cloud Backup — ' . \$p['tag']])
         ->pluck('id')->toArray();
 
-    \$product->configOptions()->syncWithoutDetaching(array_unique(array_merge(\$catSpecificIds, \$sharedOptIds)));
+    foreach (ConfigOption::whereIn('id', array_unique(array_merge(\$catSpecificIds, \$sharedOptIds)))->get() as \$attachOpt) {
+        \$attachOpt->products()->syncWithoutDetaching([\$product->id]);
+    }
 }
 
 // Ensure Custom Build products also have default Pterodactyl fallback settings
