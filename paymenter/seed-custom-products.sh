@@ -111,9 +111,10 @@ if (\$pteroServer) {
         'cat_slug' => 'minecraft-hosting',
         'slug' => 'custom-build-minecraft-java',
         'name' => 'Custom Build Minecraft Java',
+        'image' => 'categories/minecraft-hosting.jpg',
         'description' => '<p><strong>Custom Build Minecraft Java (NVMe Tier)</strong></p><ul><li>High-Frequency Ryzen &amp; EPYC Compute Cores</li><li>Enterprise Gen4 NVMe SSD Storage &amp; Low-Latency Routing</li><li>One-click Paper / Purpur / Fabric / Vanilla Installer</li><li>Customize RAM, vCPU, Storage &amp; Software in real time below</li></ul>',
-        'base_m' => 60,
-        'base_q' => 170,
+        'base_m' => 44,
+        'base_q' => 125,
         'software_label' => 'Server Type',
         'software_opts' => \$toOpts(\$mcEggs, [
             ['name' => 'Paper (Recommended)', 'env' => '1', 'm' => 0, 'q' => 0],
@@ -123,22 +124,22 @@ if (\$pteroServer) {
         ]),
         'ram' => [
             ['name' => '2 GB', 'env' => '2048', 'm' => 0, 'q' => 0],
-            ['name' => '4 GB', 'env' => '4096', 'm' => 50, 'q' => 140],
-            ['name' => '8 GB', 'env' => '8192', 'm' => 140, 'q' => 390],
-            ['name' => '16 GB', 'env' => '16384', 'm' => 300, 'q' => 840],
-            ['name' => '32 GB', 'env' => '32768', 'm' => 620, 'q' => 1740],
+            ['name' => '4 GB', 'env' => '4096', 'm' => 35, 'q' => 98],
+            ['name' => '8 GB', 'env' => '8192', 'm' => 95, 'q' => 265],
+            ['name' => '16 GB', 'env' => '16384', 'm' => 220, 'q' => 615],
+            ['name' => '32 GB', 'env' => '32768', 'm' => 540, 'q' => 1510],
         ],
         'cpu' => [
             ['name' => '100%', 'env' => '100', 'm' => 0, 'q' => 0],
-            ['name' => '200%', 'env' => '200', 'm' => 40, 'q' => 110],
-            ['name' => '400%', 'env' => '400', 'm' => 110, 'q' => 300],
-            ['name' => '600%', 'env' => '600', 'm' => 190, 'q' => 520],
+            ['name' => '200%', 'env' => '200', 'm' => 30, 'q' => 84],
+            ['name' => '400%', 'env' => '400', 'm' => 80, 'q' => 224],
+            ['name' => '600%', 'env' => '600', 'm' => 160, 'q' => 448],
         ],
         'disk' => [
             ['name' => '10 GB', 'env' => '10240', 'm' => 0, 'q' => 0],
-            ['name' => '25 GB', 'env' => '25600', 'm' => 35, 'q' => 95],
-            ['name' => '50 GB', 'env' => '51200', 'm' => 80, 'q' => 220],
-            ['name' => '100 GB', 'env' => '102400', 'm' => 160, 'q' => 440],
+            ['name' => '25 GB', 'env' => '25600', 'm' => 20, 'q' => 56],
+            ['name' => '50 GB', 'env' => '51200', 'm' => 55, 'q' => 154],
+            ['name' => '100 GB', 'env' => '102400', 'm' => 100, 'q' => 280],
         ],
         'backup_m' => 50,
         'backup_q' => 140,
@@ -148,9 +149,10 @@ if (\$pteroServer) {
         'cat_slug' => 'discord-bots',
         'slug' => 'custom-build-discord-bot',
         'name' => 'Custom Build Discord Bot',
+        'image' => 'categories/discord-bots.jpg',
         'description' => '<p><strong>Custom Build 24/7 Bot Hosting</strong></p><ul><li>Always-online Node.js, Python &amp; Java containers</li><li>Instant Web Console, File Manager &amp; Git Auto-Pull</li><li>Customize RAM, CPU &amp; NVMe Storage with real-time sliders</li></ul>',
-        'base_m' => 29,
-        'base_q' => 80,
+        'base_m' => 25,
+        'base_q' => 70,
         'software_label' => 'Bot Runtime',
         'software_opts' => \$toOpts(\$botEggs, [
             ['name' => 'Node.js (Discord.js)', 'env' => '15', 'm' => 0, 'q' => 0],
@@ -158,22 +160,22 @@ if (\$pteroServer) {
         ]),
         'ram' => [
             ['name' => '512 MB', 'env' => '512', 'm' => 0, 'q' => 0],
-            ['name' => '1 GB', 'env' => '1024', 'm' => 20, 'q' => 55],
-            ['name' => '2 GB', 'env' => '2048', 'm' => 45, 'q' => 125],
-            ['name' => '4 GB', 'env' => '4096', 'm' => 95, 'q' => 260],
-            ['name' => '8 GB', 'env' => '8192', 'm' => 190, 'q' => 520],
+            ['name' => '1 GB', 'env' => '1024', 'm' => 14, 'q' => 39],
+            ['name' => '2 GB', 'env' => '2048', 'm' => 34, 'q' => 95],
+            ['name' => '4 GB', 'env' => '4096', 'm' => 79, 'q' => 220],
+            ['name' => '8 GB', 'env' => '8192', 'm' => 149, 'q' => 415],
         ],
         'cpu' => [
             ['name' => '50%', 'env' => '50', 'm' => 0, 'q' => 0],
-            ['name' => '100%', 'env' => '100', 'm' => 20, 'q' => 55],
-            ['name' => '200%', 'env' => '200', 'm' => 55, 'q' => 150],
-            ['name' => '400%', 'env' => '400', 'm' => 115, 'q' => 315],
+            ['name' => '100%', 'env' => '100', 'm' => 10, 'q' => 28],
+            ['name' => '200%', 'env' => '200', 'm' => 20, 'q' => 56],
+            ['name' => '400%', 'env' => '400', 'm' => 45, 'q' => 126],
         ],
         'disk' => [
             ['name' => '5 GB', 'env' => '5120', 'm' => 0, 'q' => 0],
-            ['name' => '10 GB', 'env' => '10240', 'm' => 15, 'q' => 40],
-            ['name' => '25 GB', 'env' => '25600', 'm' => 40, 'q' => 110],
-            ['name' => '50 GB', 'env' => '51200', 'm' => 80, 'q' => 220],
+            ['name' => '10 GB', 'env' => '10240', 'm' => 8, 'q' => 22],
+            ['name' => '25 GB', 'env' => '25600', 'm' => 25, 'q' => 70],
+            ['name' => '50 GB', 'env' => '51200', 'm' => 50, 'q' => 140],
         ],
         'backup_m' => 30,
         'backup_q' => 80,
@@ -183,9 +185,10 @@ if (\$pteroServer) {
         'cat_slug' => 'database-hosting',
         'slug' => 'custom-build-database-host',
         'name' => 'Custom Build Database Instance',
+        'image' => 'categories/database-hosting.jpg',
         'description' => '<p><strong>Custom Build Managed Database</strong></p><ul><li>Dedicated MySQL, MariaDB, PostgreSQL &amp; Redis Engine</li><li>Private Low-Latency Network + Automated Snapshots</li><li>Scale RAM, CPU &amp; Storage dynamically below</li></ul>',
-        'base_m' => 49,
-        'base_q' => 139,
+        'base_m' => 39,
+        'base_q' => 109,
         'software_label' => 'Database Engine',
         'software_opts' => \$toOpts(\$dbEggs, [
             ['name' => 'MariaDB / MySQL', 'env' => '17', 'm' => 0, 'q' => 0],
@@ -194,22 +197,22 @@ if (\$pteroServer) {
         ]),
         'ram' => [
             ['name' => '1 GB', 'env' => '1024', 'm' => 0, 'q' => 0],
-            ['name' => '2 GB', 'env' => '2048', 'm' => 35, 'q' => 95],
-            ['name' => '4 GB', 'env' => '4096', 'm' => 85, 'q' => 235],
-            ['name' => '8 GB', 'env' => '8192', 'm' => 185, 'q' => 510],
-            ['name' => '16 GB', 'env' => '16384', 'm' => 375, 'q' => 1030],
+            ['name' => '2 GB', 'env' => '2048', 'm' => 25, 'q' => 70],
+            ['name' => '4 GB', 'env' => '4096', 'm' => 75, 'q' => 210],
+            ['name' => '8 GB', 'env' => '8192', 'm' => 170, 'q' => 475],
+            ['name' => '16 GB', 'env' => '16384', 'm' => 390, 'q' => 1090],
         ],
         'cpu' => [
             ['name' => '100%', 'env' => '100', 'm' => 0, 'q' => 0],
-            ['name' => '200%', 'env' => '200', 'm' => 35, 'q' => 95],
-            ['name' => '400%', 'env' => '400', 'm' => 95, 'q' => 260],
-            ['name' => '600%', 'env' => '600', 'm' => 170, 'q' => 470],
+            ['name' => '200%', 'env' => '200', 'm' => 20, 'q' => 56],
+            ['name' => '400%', 'env' => '400', 'm' => 55, 'q' => 154],
+            ['name' => '600%', 'env' => '600', 'm' => 110, 'q' => 308],
         ],
         'disk' => [
             ['name' => '10 GB', 'env' => '10240', 'm' => 0, 'q' => 0],
-            ['name' => '25 GB', 'env' => '25600', 'm' => 30, 'q' => 85],
-            ['name' => '50 GB', 'env' => '51200', 'm' => 70, 'q' => 195],
-            ['name' => '100 GB', 'env' => '102400', 'm' => 145, 'q' => 400],
+            ['name' => '25 GB', 'env' => '25600', 'm' => 25, 'q' => 70],
+            ['name' => '50 GB', 'env' => '51200', 'm' => 65, 'q' => 182],
+            ['name' => '100 GB', 'env' => '102400', 'm' => 100, 'q' => 280],
         ],
         'backup_m' => 45,
         'backup_q' => 125,
@@ -242,6 +245,7 @@ foreach (\$productsSpec as \$spec) {
         [
             'name' => \$spec['name'],
             'description' => \$spec['description'],
+            'image' => \$spec['image'],
             'category_id' => \$cat->id,
             'allow_quantity' => 'separated',
             'hidden' => false,
@@ -320,10 +324,7 @@ foreach (\$productsSpec as \$spec) {
                 ['name' => \$ch['name']],
                 ['env_variable' => \$ch['env'], 'type' => \$cfg['type'], 'sort' => \$cIdx + 1, 'hidden' => false]
             );
-            // Keep admin-configured price if already exists; set default only if missing
-            if (\$c->plans()->count() === 0) {
-                \$makePlans(\$c, \$ch['m'], \$ch['q']);
-            }
+            \$makePlans(\$c, \$ch['m'], \$ch['q']);
         }
     }
 }
@@ -332,16 +333,18 @@ if (count(\$productIds) === 0) {
     throw new \RuntimeException('No categories found! Run seed-categories.sh first.');
 }
 
-// Shared Location & Server Name fields (zero price)
+// Detach old changeable Server Location option (region is now fixed IN for Minecraft, US for Bots/DB)
+foreach (ConfigOption::whereNull('parent_id')->where('name', 'Server Location')->get() as \$oldLocOpt) {
+    \$oldLocOpt->products()->detach();
+    foreach (\$oldLocOpt->children as \$ch) {
+        \$ch->plans()->delete();
+        \$ch->delete();
+    }
+    \$oldLocOpt->delete();
+}
+
+// Shared Server Name & Additional Ports fields
 foreach ([
-    [
-        'name' => 'Server Location',
-        'env_variable' => 'location',
-        'type' => 'select',
-        'sort' => 5,
-        'description' => 'Choose your preferred deployment node location',
-        'children' => \$locChildren,
-    ],
     [
         'name' => 'Server Name',
         'env_variable' => 'servername',

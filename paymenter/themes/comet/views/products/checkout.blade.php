@@ -164,6 +164,26 @@
                     </div>
                 @endforeach
 
+                {{-- Fixed Region Display (Read-Only per Category) --}}
+                @php
+                    $isMcCat = str_contains(strtolower($category->slug . ' ' . $category->name), 'minecraft');
+                    $fixedRegionLabel = $isMcCat ? 'India (IN)' : 'United States (US)';
+                    $fixedRegionSub = $isMcCat ? 'Low-Latency Indian Node · Fixed Region' : 'High-Availability US Node · Fixed Region';
+                @endphp
+                <div class="flex flex-col gap-1.5">
+                    <span class="cm-field-label">Server Location</span>
+                    <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#0a0c10] border border-[#1e222b]">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="cm-dot-pulse"></span>
+                            <div>
+                                <div class="text-sm font-semibold text-white">{{ $fixedRegionLabel }}</div>
+                                <div class="text-[11px] text-slate-400">{{ $fixedRegionSub }}</div>
+                            </div>
+                        </div>
+                        <span class="cm-badge cm-badge-cyan text-[10px] uppercase tracking-wider shrink-0">Fixed</span>
+                    </div>
+                </div>
+
                 {{-- Optional Server Addons --}}
                 @if ($addonOptions->count() > 0)
                 <div class="pt-4 border-t border-[#1e222b] space-y-3">

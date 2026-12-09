@@ -22,10 +22,17 @@ elif command -v php8.2 >/dev/null 2>&1; then
     PHP_BIN="php8.2"
 fi
 
-# Ensure custom build & shared options (eggs, locations, extra ports, backups) exist first
+# Ensure custom build & shared options (eggs, extra ports, backups) exist first
 if [[ -f "${SCRIPT_DIR}/seed-custom-products.sh" ]]; then
     bash "${SCRIPT_DIR}/seed-custom-products.sh" "${PAY_DIR}" >/dev/null
 fi
+
+# Copy all banner artwork into storage/app/public/categories & storage/app/public/products
+mkdir -p "${PAY_DIR}/storage/app/public/categories" "${PAY_DIR}/storage/app/public/products"
+cp -f "${SCRIPT_DIR}/banners/"*.jpg "${PAY_DIR}/storage/app/public/categories/"
+cp -f "${SCRIPT_DIR}/banners/"*.jpg "${PAY_DIR}/storage/app/public/products/"
+chown -R www-data:www-data "${PAY_DIR}/storage/app/public/categories" "${PAY_DIR}/storage/app/public/products" 2>/dev/null || true
+chmod -R 755 "${PAY_DIR}/storage/app/public/categories" "${PAY_DIR}/storage/app/public/products" 2>/dev/null || true
 
 echo "==> Seeding 19 Cosmic Hosting Plans across Minecraft, Discord Bots & Database ..."
 (cd "${PAY_DIR}" && "${PHP_BIN}" artisan tinker --execute="
@@ -40,8 +47,10 @@ use Illuminate\Support\Facades\Http;
     ->first() ?? Server::first();
 \$pteroServerId = \$pteroServer?->id;
 
-// Discover default Pterodactyl nest, egg & location IDs cleanly
+// Discover default Pterodactyl nest, egg & region-specific location IDs (IN for Minecraft, US for Bots/DB)
 \$defaultLocIds = [];
+\$inLocIds = [];
+\$usLocIds = [];
 \$mcNest = '1'; \$mcEgg = '1';
 \$botNest = '1'; \$botEgg = '15';
 \$dbNest = '1'; \$dbEgg = '17';
@@ -55,8 +64,16 @@ if (\$pteroServer) {
             \$locRes = Http::timeout(6)->withHeaders(\$hdrs)->get(\$base . '/api/application/locations');
             if (\$locRes->successful()) {
                 foreach (\$locRes->json('data', []) as \$loc) {
-                    if (!empty(\$loc['attributes']['id'])) {
-                        \$defaultLocIds[] = (string) \$loc['attributes']['id'];
+                    \$lid = (string) (\$loc['attributes']['id'] ?? '');
+                    \$short = strtolower((string) (\$loc['attributes']['short'] ?? ''));
+                    \$long = strtolower((string) (\$loc['attributes']['long'] ?? ''));
+                    if (!\$lid) continue;
+                    \$defaultLocIds[] = \$lid;
+                    if (\$short === 'in' || str_contains(\$long, 'india') || str_contains(\$long, 'noida') || str_contains(\$long, 'mumbai')) {
+                        \$inLocIds[] = \$lid;
+                    }
+                    if (\$short === 'us' || str_contains(\$long, 'united states') || str_contains(\$long, 'usa')) {
+                        \$usLocIds[] = \$lid;
                     }
                 }
             }
@@ -80,9 +97,11 @@ if (\$pteroServer) {
     }
 }
 if (empty(\$defaultLocIds)) { \$defaultLocIds = ['1']; }
+if (empty(\$inLocIds)) { \$inLocIds = [\$defaultLocIds[0]]; }
+if (empty(\$usLocIds)) { \$usLocIds = [\$defaultLocIds[1] ?? \$defaultLocIds[0]]; }
 
 \$sharedOptIds = ConfigOption::whereNull('parent_id')
-    ->whereIn('name', ['Server Location', 'Server Name', 'Additional Server Ports'])
+    ->whereIn('name', ['Server Name', 'Additional Server Ports'])
     ->pluck('id')->toArray();
 
 \$plansCatalog = [
@@ -212,11 +231,23 @@ foreach (\$plansCatalog as \$p) {
     \$cat = Category::where('slug', \$p['cat'])->first();
     if (!\$cat) continue;
 
+    \$tierSlug = explode('-', \$p['slug'])[0];
+    \$bannerImg = match (\$tierSlug) {
+        'pico', 'volt' => 'products/tier-volt.jpg',
+        'ember' => 'products/tier-ember.jpg',
+        'apex' => 'products/tier-apex.jpg',
+        'vortex' => 'products/tier-vortex.jpg',
+        'kronos' => 'products/tier-kronos.jpg',
+        'omega' => 'products/tier-omega.jpg',
+        default => 'products/tier-volt.jpg',
+    };
+
     \$product = Product::updateOrCreate(
         ['slug' => \$p['slug']],
         [
             'name' => \$p['name'],
             'description' => \$p['desc'],
+            'image' => \$bannerImg,
             'category_id' => \$cat->id,
             'allow_quantity' => 'separated',
             'hidden' => false,
@@ -249,7 +280,7 @@ foreach (\$plansCatalog as \$p) {
         ['key' => 'additional_allocations', 'value' => '0', 'type' => 'integer'],
         ['key' => 'nest_id', 'value' => \$p['nest'], 'type' => 'string'],
         ['key' => 'egg_id', 'value' => \$p['egg'], 'type' => 'string'],
-        ['key' => 'location_ids', 'value' => \$defaultLocIds, 'type' => 'array'],
+        ['key' => 'location_ids', 'value' => (\$p['cat'] === 'minecraft-hosting' ? \$inLocIds : \$usLocIds), 'type' => 'array'],
         ['key' => 'start_on_completion', 'value' => true, 'type' => 'boolean'],
         ['key' => 'oom_killer', 'value' => false, 'type' => 'boolean'],
         ['key' => 'skip_scripts', 'value' => false, 'type' => 'boolean'],
@@ -271,11 +302,11 @@ foreach (\$plansCatalog as \$p) {
     }
 }
 
-// Ensure Custom Build products also have default Pterodactyl fallback settings
+// Ensure Custom Build products also have default Pterodactyl fallback settings & region lock
 foreach ([
-    'custom-build-minecraft-java' => ['nest' => \$mcNest, 'egg' => \$mcEgg, 'mem' => 2048, 'cpu' => 100, 'disk' => 10240, 'db' => 2, 'bak' => 1],
-    'custom-build-discord-bot' => ['nest' => \$botNest, 'egg' => \$botEgg, 'mem' => 512, 'cpu' => 50, 'disk' => 5120, 'db' => 1, 'bak' => 1],
-    'custom-build-database-host' => ['nest' => \$dbNest, 'egg' => \$dbEgg, 'mem' => 1024, 'cpu' => 100, 'disk' => 10240, 'db' => 2, 'bak' => 1],
+    'custom-build-minecraft-java' => ['nest' => \$mcNest, 'egg' => \$mcEgg, 'mem' => 2048, 'cpu' => 100, 'disk' => 10240, 'db' => 2, 'bak' => 1, 'locs' => \$inLocIds],
+    'custom-build-discord-bot' => ['nest' => \$botNest, 'egg' => \$botEgg, 'mem' => 512, 'cpu' => 50, 'disk' => 5120, 'db' => 1, 'bak' => 1, 'locs' => \$usLocIds],
+    'custom-build-database-host' => ['nest' => \$dbNest, 'egg' => \$dbEgg, 'mem' => 1024, 'cpu' => 100, 'disk' => 10240, 'db' => 2, 'bak' => 1, 'locs' => \$usLocIds],
 ] as \$cbSlug => \$cb) {
     \$cbProd = Product::where('slug', \$cbSlug)->first();
     if (!\$cbProd) continue;
@@ -290,7 +321,7 @@ foreach ([
         ['key' => 'additional_allocations', 'value' => '0', 'type' => 'integer'],
         ['key' => 'nest_id', 'value' => \$cb['nest'], 'type' => 'string'],
         ['key' => 'egg_id', 'value' => \$cb['egg'], 'type' => 'string'],
-        ['key' => 'location_ids', 'value' => \$defaultLocIds, 'type' => 'array'],
+        ['key' => 'location_ids', 'value' => \$cb['locs'], 'type' => 'array'],
         ['key' => 'start_on_completion', 'value' => true, 'type' => 'boolean'],
         ['key' => 'oom_killer', 'value' => false, 'type' => 'boolean'],
         ['key' => 'skip_scripts', 'value' => false, 'type' => 'boolean'],
