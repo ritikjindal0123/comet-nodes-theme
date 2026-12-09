@@ -89,7 +89,19 @@
                 <div class="cm-plan-scrim"></div>
 
                 <div class="relative z-10 h-full flex flex-col justify-end p-5">
-                    <h2 class="text-xl font-bold text-white leading-snug">{{ $product->name }}</h2>
+                    @php
+                        $isPopularPlan = str_contains($product->name, '★') || stripos((string) $product->description, 'popular') !== false;
+                        $isCustomPlan = stripos($product->name, 'custom') !== false;
+                        $cleanPlanName = trim(str_replace('★', '', $product->name));
+                    @endphp
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h2 class="text-xl font-bold text-white leading-snug">{{ $cleanPlanName }}</h2>
+                        @if($isPopularPlan)
+                            <span class="cm-badge cm-badge-amber text-[10px] uppercase tracking-wider">★ Popular</span>
+                        @elseif($isCustomPlan)
+                            <span class="cm-badge cm-badge-cyan text-[10px] uppercase tracking-wider">Custom</span>
+                        @endif
+                    </div>
 
                     <div class="flex items-end justify-between gap-3 mt-2.5">
                         <div>

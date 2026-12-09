@@ -293,11 +293,11 @@ foreach (\$productsSpec as \$spec) {
             'name' => 'Automated Cloud Backup — ' . \$spec['tag'],
             'env_variable' => 'backups',
             'type' => 'checkbox',
-            'sort' => 7,
+            'sort' => 8,
             'upgradable' => false,
-            'description' => 'Includes 3 automated off-site backup slots',
+            'description' => 'Includes 10 automated off-site backup slots',
             'children' => [
-                ['name' => 'Enable Cloud Backups (3 Slots)', 'env' => '3', 'm' => \$spec['backup_m'], 'q' => \$spec['backup_q']],
+                ['name' => 'Enable Cloud Backups (10 Slots)', 'env' => '10', 'm' => \$spec['backup_m'], 'q' => \$spec['backup_q']],
             ],
         ],
     ];
@@ -347,8 +347,24 @@ foreach ([
         'env_variable' => 'servername',
         'type' => 'text',
         'sort' => 6,
+        'upgradable' => false,
         'description' => 'Display name for your server on the control panel',
         'children' => [],
+    ],
+    [
+        'name' => 'Additional Server Ports',
+        'env_variable' => 'additional_allocations',
+        'type' => 'select',
+        'sort' => 7,
+        'upgradable' => true,
+        'description' => 'Add extra dedicated ports (for Geyser/Bedrock, Votifier, Voicechat, APIs)',
+        'children' => [
+            ['name' => '0 Extra Ports (Default)', 'env' => '0', 'm' => 0, 'q' => 0],
+            ['name' => '+1 Extra Port', 'env' => '1', 'm' => 45, 'q' => 125],
+            ['name' => '+2 Extra Ports', 'env' => '2', 'm' => 85, 'q' => 235],
+            ['name' => '+3 Extra Ports', 'env' => '3', 'm' => 120, 'q' => 330],
+            ['name' => '+5 Extra Ports', 'env' => '5', 'm' => 185, 'q' => 510],
+        ],
     ],
 ] as \$sharedMeta) {
     \$opt = ConfigOption::updateOrCreate(
@@ -359,7 +375,7 @@ foreach ([
             'type' => \$sharedMeta['type'],
             'sort' => \$sharedMeta['sort'],
             'hidden' => false,
-            'upgradable' => false,
+            'upgradable' => \$sharedMeta['upgradable'] ?? false,
         ]
     );
     \$opt->products()->syncWithoutDetaching(\$productIds);
@@ -369,7 +385,7 @@ foreach ([
             ['env_variable' => \$ch['env'], 'type' => \$sharedMeta['type'], 'sort' => \$cIdx + 1, 'hidden' => false]
         );
         if (\$c->plans()->count() === 0) {
-            \$makePlans(\$c, 0, 0);
+            \$makePlans(\$c, \$ch['m'] ?? 0, \$ch['q'] ?? 0);
         }
     }
 }

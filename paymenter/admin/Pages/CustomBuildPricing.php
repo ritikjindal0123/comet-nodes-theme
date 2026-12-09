@@ -91,7 +91,7 @@ class CustomBuildPricing extends Page implements HasForms
             $state["rate_{$catKey}_qdisc"] = 8;
 
             foreach ($product->configOptions as $opt) {
-                if (!in_array($opt->env_variable, ['memory', 'cpu', 'disk', 'backups'], true)) {
+                if (!in_array($opt->env_variable, ['memory', 'cpu', 'disk', 'backups', 'additional_allocations', 'databases'], true)) {
                     continue;
                 }
                 foreach ($opt->children as $child) {
@@ -159,7 +159,7 @@ class CustomBuildPricing extends Page implements HasForms
             ];
 
             foreach ($product->configOptions->sortBy('sort') as $opt) {
-                if (!in_array($opt->env_variable, ['memory', 'cpu', 'disk', 'backups'], true)) {
+                if (!in_array($opt->env_variable, ['memory', 'cpu', 'disk', 'backups', 'additional_allocations', 'databases'], true)) {
                     continue;
                 }
 
