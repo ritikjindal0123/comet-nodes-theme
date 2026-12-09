@@ -554,7 +554,15 @@ h1, h2, h3, .cm-hero-h1 {
     box-shadow: 0 24px 56px rgba(0, 0, 0, 0.88) !important;
     color: var(--cm-text);
 }
-.cm-notif-panel { padding: 0; overflow: hidden; }
+.cm-notif-panel {
+    padding: 0;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    max-height: min(65vh, 380px) !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+}
 .cm-dd-item {
     display: flex;
     align-items: center;

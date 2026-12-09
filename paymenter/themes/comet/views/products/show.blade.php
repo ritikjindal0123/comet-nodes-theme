@@ -6,12 +6,7 @@
         </a>
     </div>
 
-    <div class="cm-card p-6 sm:p-8 grid grid-cols-1 @if($product->image) lg:grid-cols-2 gap-8 @endif">
-        @if ($product->image)
-        <div class="rounded-2xl bg-[#0a0c10] border border-[#1e222b] overflow-hidden flex items-center justify-center p-4">
-            <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}" class="w-full max-h-80 object-contain rounded-xl" />
-        </div>
-        @endif
+    <div class="cm-card p-6 sm:p-8 grid grid-cols-1 gap-8">
 
         <div class="flex flex-col">
             <div class="flex flex-wrap items-center gap-2 mb-3">

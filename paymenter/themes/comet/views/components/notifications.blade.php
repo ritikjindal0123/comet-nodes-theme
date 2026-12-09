@@ -15,7 +15,7 @@
             </div>
         </x-slot:trigger>
         <x-slot:content>
-            <div class="cm-notif-panel w-full max-h-96 overflow-y-auto">
+            <div class="cm-notif-panel w-full max-h-96 overflow-y-auto overscroll-contain" @touchmove.stop @wheel.stop>
                 <div class="flex items-center justify-between px-4 py-3 border-b border-[#1e222b] bg-[#0c0f15]">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-300">Notifications</span>
                     @if($unreadCount > 0)

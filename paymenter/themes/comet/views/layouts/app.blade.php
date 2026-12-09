@@ -17,7 +17,7 @@
     @livewireStyles
     @vite(['themes/default/js/app.js', 'themes/default/css/app.css'], 'default')
     @include('layouts.colors')
-    <link rel="stylesheet" href="/themes/comet/css/comet-paymenter.css?v=1.4.0">
+    <link rel="stylesheet" href="/themes/comet/css/comet-paymenter.css?v=1.5.0">
 
     @if (config('settings.favicon'))
     <link rel="icon" href="{{ Storage::url(config('settings.favicon')) }}">
@@ -88,7 +88,7 @@
     </div>
 
     @livewireScriptConfig
-    <script src="/themes/comet/js/comet-paymenter.js?v=1.4.0" defer></script>
+    <script src="/themes/comet/js/comet-paymenter.js?v=1.5.0" defer></script>
     {!! hook('footer') !!}
 </body>
 

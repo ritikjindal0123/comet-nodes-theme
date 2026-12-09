@@ -28,7 +28,7 @@
         <a href="{{ route('category.show', ['category' => $childCategory->slug]) }}" wire:navigate class="cm-cat-card group">
             <div class="cm-cat-art">
                 @if ($childCategory->image)
-                    <img src="{{ Storage::url($childCategory->image) }}" alt="{{ $childCategory->name }}" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" />
+                    <img src="{{ Storage::url($childCategory->image) }}" alt="{{ $childCategory->name }}" class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" />
                 @else
                     <div class="cm-cat-fallback"></div>
                 @endif
@@ -62,7 +62,7 @@
         <div class="cm-plan-card group {{ $outOfStock ? 'opacity-80' : '' }}">
             <a href="{{ $primaryUrl }}" wire:navigate class="cm-plan-banner block relative overflow-hidden">
                 @if ($product->image)
-                    <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}" class="w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" />
+                    <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}" class="absolute inset-0 w-full h-full object-cover object-center group-hover:scale-105 transition duration-500" />
                 @else
                     <div class="cm-plan-fallback">
                         <svg viewBox="0 0 400 200" class="w-full h-full opacity-50" fill="none">

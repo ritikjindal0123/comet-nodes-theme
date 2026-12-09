@@ -19,10 +19,6 @@
             {{-- Card 1: Product Header --}}
             <div class="cm-card p-6">
                 <div class="flex items-center gap-4">
-                    @if ($product->image)
-                        <img src="{{ Storage::url($product->image) }}" alt="{{ $product->name }}"
-                             class="w-16 h-16 rounded-2xl object-cover border border-[#1e222b] shrink-0" />
-                    @endif
                     <div class="min-w-0 flex-1">
                         <div class="cm-pill-eyebrow mb-2.5">
                             <span class="cm-dot-pulse"></span>
