@@ -263,7 +263,7 @@ foreach (\$plansCatalog as \$p) {
 
     // Attach Egg selector + Backup addon + Shared Location / Server Name / Additional Ports
     \$catSpecificIds = ConfigOption::whereNull('parent_id')
-        ->whereIn('name', [\$p['soft'], 'Automated Cloud Backup — ' . \$p['tag']])
+        ->whereIn('name', [\$p['soft'], 'Cloud Backup Slots — ' . \$p['tag'], 'Automated Cloud Backup — ' . \$p['tag']])
         ->pluck('id')->toArray();
 
     foreach (ConfigOption::whereIn('id', array_unique(array_merge(\$catSpecificIds, \$sharedOptIds)))->get() as \$attachOpt) {

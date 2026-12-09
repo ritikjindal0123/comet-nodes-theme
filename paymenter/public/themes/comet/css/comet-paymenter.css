@@ -1159,6 +1159,98 @@ html.cm-anim-ready [data-cm-reveal].cm-in {
     color: #7dd3fc !important;
 }
 
+/* Notifications & Dropdown Responsive Sizing */
+.cm-dropdown-box {
+    border-radius: 16px;
+    background: #0f1218;
+    border: 1px solid #222938;
+    box-shadow: 0 24px 56px rgba(0, 0, 0, 0.88);
+}
+.cm-notif-width {
+    width: min(355px, calc(100vw - 24px)) !important;
+    min-width: 285px !important;
+}
+@media (max-width: 639px) {
+    .cm-notif-width {
+        position: fixed !important;
+        top: 74px !important;
+        left: 12px !important;
+        right: 12px !important;
+        width: auto !important;
+        max-width: 400px !important;
+        margin-left: auto !important;
+    }
+}
+
+/* Custom Comet Obsidian Dropdown Selector (Replaces ugly OS select pickers) */
+.cm-select-trigger {
+    width: 100%;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: #0a0c10;
+    border: 1px solid #222734;
+    color: #f8fafc;
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+.cm-select-trigger:hover {
+    border-color: #334155;
+    background: #0d1016;
+}
+.cm-select-trigger.is-open {
+    border-color: #38bdf8;
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.16);
+}
+.cm-select-menu {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    z-index: 60;
+    max-height: 250px;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 14px;
+    background: #0f1218;
+    border: 1px solid #252c3b;
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.9);
+}
+.cm-select-opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: #cbd5e1;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.13s ease, color 0.13s ease;
+}
+.cm-select-opt:hover:not(:disabled) {
+    background: rgba(125, 211, 252, 0.1);
+    color: #ffffff;
+}
+.cm-select-opt.is-active {
+    background: rgba(56, 189, 248, 0.14);
+    color: #7dd3fc;
+    font-weight: 600;
+}
+.cm-select-opt:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .cm-pay-main, .cm-hero-orb, .cm-hero-accent, .cm-hero-section *, .cm-dot-pulse, .cm-dash-glow {
         animation: none !important;

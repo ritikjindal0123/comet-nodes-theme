@@ -290,14 +290,14 @@ foreach (\$productsSpec as \$spec) {
             'children' => \$spec['software_opts'],
         ],
         [
-            'name' => 'Automated Cloud Backup — ' . \$spec['tag'],
+            'name' => 'Cloud Backup Slots — ' . \$spec['tag'],
             'env_variable' => 'backups',
             'type' => 'checkbox',
             'sort' => 8,
             'upgradable' => false,
-            'description' => 'Includes 10 automated off-site backup slots',
+            'description' => 'Unlocks 10 backup slots in your Game Panel (supports scheduled auto-backups)',
             'children' => [
-                ['name' => 'Enable Cloud Backups (10 Slots)', 'env' => '10', 'm' => \$spec['backup_m'], 'q' => \$spec['backup_q']],
+                ['name' => 'Enable 10 Backup Slots', 'env' => '10', 'm' => \$spec['backup_m'], 'q' => \$spec['backup_q']],
             ],
         ],
     ];

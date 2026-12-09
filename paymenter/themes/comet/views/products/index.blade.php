@@ -1,22 +1,13 @@
 <div class="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
     {{-- Category Header --}}
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-        <div class="flex items-start gap-3.5">
-            @if ($category->image)
-                <img src="{{ Storage::url($category->image) }}" alt="{{ $category->name }}" class="w-12 h-12 rounded-xl object-cover border border-[#1e222b] shrink-0" />
-            @else
-                <div class="w-12 h-12 rounded-xl bg-[#141821] border border-[#1e222b] flex items-center justify-center text-sky-300 shrink-0">
-                    <x-ri-server-line class="size-6" />
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">{{ $category->name }}</h1>
+            @if(theme('show_category_description', true) && $category->description)
+                <div class="text-xs sm:text-sm text-slate-400 mt-1.5 max-w-2xl prose dark:prose-invert prose-p:my-0 leading-relaxed">
+                    {!! $category->description !!}
                 </div>
             @endif
-            <div>
-                <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">{{ $category->name }}</h1>
-                @if(theme('show_category_description', true) && $category->description)
-                    <div class="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl prose dark:prose-invert prose-p:my-0">
-                        {!! $category->description !!}
-                    </div>
-                @endif
-            </div>
         </div>
     </div>
 
@@ -126,7 +117,12 @@
 
             <div class="p-4 border-t border-[#1e222b] bg-[#111318] flex items-center justify-between gap-3 mt-auto">
                 <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                    {{ $product->description ? Str::limit(trim(strip_tags($product->description)), 105) : 'Instant deployment • Enterprise NVMe SSD • DDoS protected' }}
+                    @php
+                        $cleanDesc = $product->description
+                            ? trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace(['</p>', '</li>', '<br>', '<br/>'], ' · ', $product->description)), ENT_QUOTES, 'UTF-8')), " ·\t\n\r\0\x0B")
+                            : '';
+                    @endphp
+                    {{ $cleanDesc !== '' ? Str::limit($cleanDesc, 110) : 'Instant deployment · Enterprise NVMe SSD · DDoS protected' }}
                 </p>
                 @if ($canCheckout)
                 <a href="{{ route('products.checkout', ['category' => $category, 'product' => $product->slug]) }}" wire:navigate
